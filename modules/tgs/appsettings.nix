@@ -1,0 +1,25 @@
+# The Nix store is world readable, no secrets here.
+# The database connection comes from Database__ConnectionString in the environmentFile.
+{globals}: {
+  Database = {
+    DatabaseType = "MariaDB";
+    ResetAdminPassword = false;
+  };
+  General = {
+    # Config version the TGS release expects (v6.19.2 release notes: Configuration 5.9.0)
+    ConfigVersion = "5.9.0";
+    ValidInstancePaths = [globals.tgs.instances-path];
+  };
+  FileLogging.Disable = false;
+  # Listens on all interfaces, the firewall only opens it on the VPN.
+  Kestrel.Endpoints.Http.Url = "http://0.0.0.0:${toString globals.tgs.port}";
+  ControlPanel = {
+    Enable = true;
+    AllowAnyOrigin = true;
+  };
+  # TGS raises live DreamDaemon processes to AboveNormal (needs CAP_SYS_NICE, which the
+  # module grants) so the game stays ahead of other services on the host. TGS itself
+  # stays at normal priority, and deployments run below it (LowPriorityDeploymentProcesses, on by default).
+  # Applied when DreamDaemon launches.
+  Session.HighPriorityLiveDreamDaemon = true;
+}

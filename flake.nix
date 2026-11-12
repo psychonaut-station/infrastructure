@@ -1,0 +1,77 @@
+{
+  description = "psychonaut infrastructure";
+
+  inputs = {
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    colmena = {
+      url = "github:zhaofengli/colmena";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    agenix = {
+      url = "github:ryantm/agenix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # Rust toolchain for building the game's libraries in PreCompile. Pin its rev if a
+    # newer Rust can no longer build the crates the codebase pins.
+    fenix = {
+      url = "github:nix-community/fenix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # Only bumped on a TGS major update, regular updates go through TGS's own system.
+    # Pinned to a master commit after v6.19.2 for the Nix module fixes. The Host Console and
+    # watchdog code are the same as in v6.19.2. Go back to a release tag once one includes these commits.
+    tgstation-server = {
+      url = "github:tgstation/tgstation-server/e4ca54dd6ac94aede9fc1b605b955b76a5d5ccd8?dir=build/package/nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs = inputs @ {
+    self,
+    nixpkgs,
+    colmena,
+    fenix,
+    ...
+  }: let
+    globals = import ./globals.nix;
+  in {
+    colmena = {
+      meta = {
+        nixpkgs = import nixpkgs {system = "x86_64-linux";};
+        # Passed to every module as an argument. The official TGS module expects `nixpkgs`.
+        specialArgs = {inherit inputs nixpkgs fenix globals;};
+      };
+
+      # Applied to every node
+      defaults = {
+        imports = [inputs.agenix.nixosModules.default];
+      };
+
+      vm = {
+        deployment = {
+          targetHost = "5.10.223.246";
+          targetUser = "deploy";
+          # The local link to cache.nixos.org is slow, let the server fetch and build itself.
+          buildOnTarget = true;
+        };
+        imports = [./systems/vm];
+      };
+    };
+
+    colmenaHive = colmena.lib.makeHive self.outputs.colmena;
+    nixosConfigurations = self.colmenaHive.nodes;
+
+    devShells.x86_64-linux.default = nixpkgs.legacyPackages.x86_64-linux.mkShell {
+      packages = [
+        colmena.packages.x86_64-linux.colmena
+        inputs.agenix.packages.x86_64-linux.default
+      ];
+    };
+
+    formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.alejandra;
+  };
+}
