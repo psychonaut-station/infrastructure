@@ -1,7 +1,7 @@
 # BIOS boot (no /sys/firmware/efi on the provider), single virtio disk.
 # disko adds the EF02 partition's disk to boot.loader.grub.devices by itself.
 # Datasets and the @blank snapshot are what modules/impermanence.nix expects.
-_: {
+{globals, ...}: {
   disko.devices = {
     disk.main = {
       type = "disk";
@@ -67,16 +67,15 @@ _: {
           type = "zfs_fs";
           mountpoint = "/nix";
         };
-        # globals.persist.root
         persist = {
           type = "zfs_fs";
-          mountpoint = "/persist";
+          mountpoint = globals.persist.root;
         };
         # The restic repository and the database dumps (modules/backup.nix). Not under
         # /persist so the backup does not back up itself.
         backup = {
           type = "zfs_fs";
-          mountpoint = "/backup";
+          mountpoint = globals.backup.root;
         };
         # Never mounted. ZFS needs free space even to delete (copy-on-write), so this
         # keeps a full pool recoverable: lower the reservation to make room.

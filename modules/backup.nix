@@ -12,8 +12,6 @@
   globals,
   ...
 }: let
-  # Its own dataset (systems/<host>/disko.nix)
-  backup-root = "/backup";
   # Where impermanence keeps a persisted path
   persisted = path: "${globals.persist.system}${path}";
   tgs-root = persisted globals.tgs.root-path;
@@ -25,16 +23,17 @@ in {
   # that does not start. InnoDB dumps in one transaction without locking the tables.
   services.mysqlBackup = {
     enable = true;
-    databases = ["tgstation_server"];
+    # Every database a module declares
+    databases = config.services.mysql.ensureDatabases;
     singleTransaction = true;
     compressionAlg = "zstd";
-    location = "${backup-root}/mysql";
+    location = "${globals.backup.root}/mysql";
   };
   # Dumps run right before each restic backup (below), not on their own timer.
   systemd.timers.mysql-backup.enable = false;
 
   services.restic.backups.local = {
-    repository = "${backup-root}/restic";
+    repository = globals.backup.repo;
     passwordFile = config.age.secrets.restic-password.path;
     initialize = true;
     # Everything the host keeps across reboots.
@@ -49,8 +48,8 @@ in {
       "${tgs-root}/.tgstation-server/lib" # TGS itself
       "${tgs-root}/.bun"
       "${tgs-root}/.cargo"
-      "${tgs-instances}/*/Repository" # the cloned codebase
       "${tgs-instances}/*/Game" # compiled deployments
+      "${tgs-instances}/*/Repository" # the cloned codebase
       "${tgs-instances}/*/Configuration/EventScriptsScratch" # Rust checkouts and build caches
     ];
     timerConfig = {

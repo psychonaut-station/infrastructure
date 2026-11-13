@@ -1,11 +1,15 @@
 # The Nix store is world readable, no secrets here. Secrets would go in the module's
 # environmentFile (from agenix) as environment variables, e.g. Database__ConnectionString.
-{globals}: {
+{
+  globals,
+  database,
+  user,
+}: {
   Database = {
     DatabaseType = "MariaDB";
     # Over the socket, MariaDB authenticates the tgstation-server system user
     # (unix_socket), so there is no password to keep out of the store.
-    ConnectionString = "Server=/run/mysqld/mysqld.sock;Protocol=Unix;Database=tgstation_server;User ID=tgstation-server";
+    ConnectionString = "Server=/run/mysqld/mysqld.sock;Protocol=Unix;Database=${database};User ID=${user}";
     ResetAdminPassword = false;
   };
   General = {

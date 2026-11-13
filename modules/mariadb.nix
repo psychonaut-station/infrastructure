@@ -7,19 +7,12 @@
   services.mysql = {
     enable = true;
     package = pkgs.mariadb;
-    # Listens on all interfaces so the desktop can reach it over the VPN, the firewall
-    # limits access. Binding to wg0's address would make MariaDB depend on WireGuard being up.
-    settings.mysqld.bind-address = "0.0.0.0";
-
-    # These users authenticate with unix_socket, no password needed.
-    # The desktop user is created by hand: 'sefa'@'10.x.x.%' IDENTIFIED BY '...'
-    ensureDatabases = ["tgstation_server"];
-    ensureUsers = [
-      {
-        name = "tgstation-server";
-        ensurePermissions."tgstation_server.*" = "ALL PRIVILEGES";
-      }
-    ];
+    settings.mysqld = {
+      # Listens on all interfaces so it can be reached over the VPN.
+      bind-address = "0.0.0.0";
+      port = globals.mariadb.port;
+    };
+    # Each service declares its own database and user next to it (ensureDatabases, ensureUsers).
   };
 
   environment.persistence.${globals.persist.system}.directories = [
@@ -30,5 +23,5 @@
     })
   ];
 
-  networking.firewall.interfaces.${globals.vpn.interface}.allowedTCPPorts = [globals.db.port];
+  networking.firewall.interfaces.${globals.vpn.interface}.allowedTCPPorts = [globals.mariadb.port];
 }

@@ -7,7 +7,10 @@
   globals,
   ...
 }: let
-  appsettings = import ./appsettings.nix {inherit globals;};
+  database = "tgstation_server";
+  # MariaDB's unix_socket auth matches it against the system user's name
+  user = config.services.tgstation-server.username;
+  appsettings = import ./appsettings.nix {inherit globals database user;};
   cc32 = pkgs.pkgsi686Linux.stdenv.cc;
 in {
   imports = [inputs.tgstation-server.nixosModules.default];
@@ -36,6 +39,16 @@ in {
         bun
       ]
     );
+  };
+
+  services.mysql = {
+    ensureDatabases = [database];
+    ensureUsers = [
+      {
+        name = user;
+        ensurePermissions."${database}.*" = "ALL PRIVILEGES";
+      }
+    ];
   };
 
   environment.persistence.${globals.persist.system}.directories = [
@@ -86,6 +99,7 @@ in {
     tgs = config.services.tgstation-server;
     dir = "${globals.tgs.root-path}/.tgstation-server";
   in {
+    # Fixes the owner on every boot, impermanence sets it only on creation
     ${globals.tgs.root-path}.d = {
       user = tgs.username;
       group = tgs.groupname;
