@@ -13,10 +13,11 @@
   ...
 }: let
   # Its own dataset (systems/<host>/disko.nix)
-  backup-root = "/var/backup";
+  backup-root = "/backup";
   # Where impermanence keeps a persisted path
   persisted = path: "${globals.persist.system}${path}";
   tgs-root = persisted globals.tgs.root-path;
+  tgs-instances = persisted globals.tgs.instances-path;
 in {
   age.secrets.restic-password.file = ../secrets/restic-password.age;
 
@@ -44,12 +45,13 @@ in {
     exclude = [
       # The dumps above cover it
       (persisted config.services.mysql.dataDir)
-      # Caches that rebuild themselves.
-      (persisted "${globals.tgs.instances-path}/*/Configuration/EventScriptsScratch")
+      # TGS downloads or rebuilds these. To restore, clone from the panel, then deploy.
+      "${tgs-root}/.tgstation-server/lib" # TGS itself
       "${tgs-root}/.bun"
       "${tgs-root}/.cargo"
-      # Huge log files that take up most of the space.
-      (persisted "${globals.tgs.instances-path}/*/Configuration/GameStaticFiles/data/logs")
+      "${tgs-instances}/*/Repository" # the cloned codebase
+      "${tgs-instances}/*/Game" # compiled deployments
+      "${tgs-instances}/*/Configuration/EventScriptsScratch" # Rust checkouts and build caches
     ];
     timerConfig = {
       OnCalendar = "06:00";

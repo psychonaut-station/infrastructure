@@ -6,8 +6,8 @@ rec {
     sefa-wsl = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJ7eHLUpL80TOw4Iv2GVnw2i8pdp+ad2ORoHZ/wpI598";
   };
 
-  # Host keys (/etc/ssh/ssh_host_ed25519_key.pub). They change on reinstall,
-  # then the secrets must be rekeyed with `agenix -r`.
+  # Host keys (/persist/ssh/ssh_host_ed25519_key.pub). A reinstall generates a new one
+  # unless the old key is carried over; then update it here and rekey with `agenix -r`.
   systems = {
     vm = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBrFc7Ot4ihyZMZWr2TNhFeup+/HaRTcV2d0z77jrF2w";
   };

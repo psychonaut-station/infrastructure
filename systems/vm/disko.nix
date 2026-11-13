@@ -24,7 +24,8 @@ _: {
               mountpoint = "/boot";
             };
           };
-          # Headroom for in any case. Swap on ZFS can deadlock.
+          # Headroom when memory runs out.
+          # A partition, not a zvol because swap on ZFS can deadlock.
           swap = {
             size = "4G";
             content.type = "swap";
@@ -75,7 +76,7 @@ _: {
         # /persist so the backup does not back up itself.
         backup = {
           type = "zfs_fs";
-          mountpoint = "/var/backup";
+          mountpoint = "/backup";
         };
         # Never mounted. ZFS needs free space even to delete (copy-on-write), so this
         # keeps a full pool recoverable: lower the reservation to make room.

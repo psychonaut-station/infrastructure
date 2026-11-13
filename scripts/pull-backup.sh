@@ -14,7 +14,20 @@
 set -euo pipefail
 
 host="${BACKUP_HOST:-deploy@10.248.0.1}"
+repo="${BACKUP_REPO:-/backup/restic}"
 dest="${1:-$HOME/backups/psychonaut-vm/restic}"
+
+# A reinstalled host starts a new repository, with another id and key. Pulled over the
+# old copy, its config would replace the old one and no old snapshot could be read again.
+if [[ -f "$dest/config" ]]; then
+  remote_id=$(ssh "$host" sudo sha256sum "$repo/config" | cut -d' ' -f1)
+  local_id=$(sha256sum "$dest/config" | cut -d' ' -f1)
+  if [[ "$remote_id" != "$local_id" ]]; then
+    echo "$dest holds another repository than $host:$repo." >&2
+    echo "Move it aside (e.g. to $dest-old) or pull into another destination." >&2
+    exit 1
+  fi
+fi
 
 mkdir -p "$dest"
 # The repository is root-only on the host; deploy has passwordless sudo.
@@ -22,4 +35,4 @@ mkdir -p "$dest"
 rsync -a --info=stats1,progress2 \
   --exclude=/locks/ \
   --rsync-path="sudo rsync" \
-  "$host:/var/backup/restic/" "$dest/"
+  "$host:$repo/" "$dest/"

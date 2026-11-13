@@ -41,7 +41,8 @@ in {
   environment.persistence.${globals.persist.system}.directories = [
     (with config.services.tgstation-server; {
       directory = home-directory;
-      inherit username groupname;
+      user = username;
+      group = groupname;
       mode = "0700";
     })
   ];
