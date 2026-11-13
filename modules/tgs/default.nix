@@ -86,6 +86,11 @@ in {
     tgs = config.services.tgstation-server;
     dir = "${globals.tgs.root-path}/.tgstation-server";
   in {
+    ${globals.tgs.root-path}.d = {
+      user = tgs.username;
+      group = tgs.groupname;
+      mode = "0700";
+    };
     ${dir}.d = {
       user = tgs.username;
       group = tgs.groupname;
