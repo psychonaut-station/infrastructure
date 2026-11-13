@@ -69,11 +69,13 @@ _: {
         # globals.persist.root
         persist = {
           type = "zfs_fs";
+          mountpoint = "/persist";
         };
         # The restic repository and the database dumps (modules/backup.nix). Not under
         # /persist so the backup does not back up itself.
         backup = {
           type = "zfs_fs";
+          mountpoint = "/var/backup";
         };
         # Never mounted. ZFS needs free space even to delete (copy-on-write), so this
         # keeps a full pool recoverable: lower the reservation to make room.

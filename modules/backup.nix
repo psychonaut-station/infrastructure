@@ -12,8 +12,11 @@
   globals,
   ...
 }: let
-  root = "/var/backup";
-  tgs = globals.tgs.root-path;
+  # Its own dataset (systems/<host>/disko.nix)
+  backup-root = "/var/backup";
+  # Where impermanence keeps a persisted path
+  persisted = path: "${globals.persist.system}${path}";
+  tgs-root = persisted globals.tgs.root-path;
 in {
   age.secrets.restic-password.file = ../secrets/restic-password.age;
 
@@ -24,35 +27,29 @@ in {
     databases = ["tgstation_server"];
     singleTransaction = true;
     compressionAlg = "zstd";
-    location = "${root}/mysql";
+    location = "${backup-root}/mysql";
   };
   # Dumps run right before each restic backup (below), not on their own timer.
   systemd.timers.mysql-backup.enable = false;
 
   services.restic.backups.local = {
-    repository = "${root}/restic";
+    repository = "${backup-root}/restic";
     passwordFile = config.age.secrets.restic-password.path;
     initialize = true;
+    # Everything the host keeps across reboots.
     paths = [
-      tgs
+      globals.persist.root
       config.services.mysqlBackup.location
-      # Hand-made until it moves to agenix
-      config.services.tgstation-server.environmentFile
-      # Host identity: agenix decrypts with the host key, the VPN peers know the
-      # WireGuard key. Keeping both lets a reinstall come back unchanged.
-      "/etc/ssh/ssh_host_ed25519_key"
-      "/etc/ssh/ssh_host_ed25519_key.pub"
-      "/var/lib/wireguard"
-      # UID/GID map, so restored files keep their owners
-      "/var/lib/nixos"
     ];
-    # Caches that rebuild themselves. Without EventScriptsScratch the first compile
-    # after a restore rebuilds the Rust libraries (~20 min). The repository clone and
-    # the compiled game stay: re-cloning takes ~20 min and GitHub can stall.
     exclude = [
-      "${globals.tgs.instances-path}/*/Configuration/EventScriptsScratch"
-      "${tgs}/.bun"
-      "${tgs}/.cargo"
+      # The dumps above cover it
+      (persisted config.services.mysql.dataDir)
+      # Caches that rebuild themselves.
+      (persisted "${globals.tgs.instances-path}/*/Configuration/EventScriptsScratch")
+      "${tgs-root}/.bun"
+      "${tgs-root}/.cargo"
+      # Huge log files that take up most of the space.
+      (persisted "${globals.tgs.instances-path}/*/Configuration/GameStaticFiles/data/logs")
     ];
     timerConfig = {
       OnCalendar = "06:00";

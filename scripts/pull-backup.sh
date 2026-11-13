@@ -7,7 +7,7 @@
 # Files are only added, never deleted here: restic never changes a file once written,
 # so the local copy stays a valid repository that also keeps the snapshots the host
 # has since pruned. It grows over time; to trim it, run `restic forget --prune` on it.
-# Don't pull around 04:00 UTC, when the host writes to the repository.
+# Don't pull around 06:00 UTC, when the host writes to the repository.
 #
 # The first pull needs the host's VPN address in ~/.ssh/known_hosts, with the host key
 # from keys.nix: echo "10.248.0.1 ssh-ed25519 AAAA..." >> ~/.ssh/known_hosts

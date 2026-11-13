@@ -3,6 +3,9 @@
 {globals}: {
   Database = {
     DatabaseType = "MariaDB";
+    # Over the socket, MariaDB authenticates the tgstation-server system user
+    # (unix_socket), so there is no password to keep out of the store.
+    ConnectionString = "Server=/run/mysqld/mysqld.sock;Protocol=Unix;Database=tgstation_server;User ID=tgstation-server";
     ResetAdminPassword = false;
   };
   General = {
