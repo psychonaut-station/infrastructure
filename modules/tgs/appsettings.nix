@@ -1,5 +1,5 @@
-# The Nix store is world readable, no secrets here.
-# The database connection comes from Database__ConnectionString in the environmentFile.
+# The Nix store is world readable, no secrets here. Secrets would go in the module's
+# environmentFile (from agenix) as environment variables, e.g. Database__ConnectionString.
 {globals}: {
   Database = {
     DatabaseType = "MariaDB";

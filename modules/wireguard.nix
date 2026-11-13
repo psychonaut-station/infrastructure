@@ -6,6 +6,11 @@
   inherit (globals) vpn;
   key-dir = "/var/lib/wireguard";
   key-file = "${key-dir}/private.key";
+  key-dir-perms = {
+    user = "root";
+    group = "systemd-network";
+    mode = "0750";
+  };
 in {
   # The private key is generated on the host and never enters the repo or the Nix store.
   # Read the public key with: sudo wg show ${vpn.interface} public-key
@@ -29,11 +34,12 @@ in {
   };
 
   # networkd must be able to enter the directory to read the key
-  systemd.tmpfiles.settings."10-wireguard".${key-dir}.d = {
-    user = "root";
-    group = "systemd-network";
-    mode = "0750";
-  };
+  systemd.tmpfiles.settings."10-wireguard".${key-dir}.d = key-dir-perms;
+
+  # A new key on every boot would cut off every client
+  environment.persistence.${globals.persist.system}.directories = [
+    (key-dir-perms // {directory = key-dir;})
+  ];
 
   systemd.network = {
     netdevs."50-${vpn.interface}" = {

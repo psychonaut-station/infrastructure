@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   globals,
   ...
@@ -20,6 +21,14 @@
       }
     ];
   };
+
+  environment.persistence.${globals.persist.system}.directories = [
+    (with config.services.mysql; {
+      directory = dataDir;
+      inherit user group;
+      mode = "0700";
+    })
+  ];
 
   networking.firewall.interfaces.${globals.vpn.interface}.allowedTCPPorts = [globals.db.port];
 }

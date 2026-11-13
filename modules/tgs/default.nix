@@ -16,10 +16,6 @@ in {
     enable = true;
     production-appsettings = pkgs.writeText "appsettings.Production.yml" (lib.generators.toYAML {} appsettings);
     home-directory = globals.tgs.root-path;
-    # systemd reads this as root, so it can be 0600 root:root.
-    # Created by hand for now, moves to agenix later. Contents:
-    #   Database__ConnectionString=Server=/run/mysqld/mysqld.sock;Protocol=Unix;Database=tgstation_server;User ID=tgstation-server
-    environmentFile = "/etc/tgstation-server.env";
     extra-path = lib.makeBinPath (
       with pkgs; [
         (with fenix.packages.x86_64-linux;
@@ -41,6 +37,14 @@ in {
       ]
     );
   };
+
+  environment.persistence.${globals.persist.system}.directories = [
+    (with config.services.tgstation-server; {
+      directory = home-directory;
+      inherit username groupname;
+      mode = "0700";
+    })
+  ];
 
   # Cross-compiling the game's Rust libraries for i686 in PreCompile
   systemd.services.tgstation-server.environment = {

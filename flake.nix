@@ -15,6 +15,12 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    impermanence = {
+      url = "github:nix-community/impermanence";
+      inputs.nixpkgs.follows = "nixpkgs";
+      # Only its tests use home-manager, don't fetch it
+      inputs.home-manager.follows = "";
+    };
     # Rust toolchain for building the game's libraries in PreCompile. Pin its rev if a
     # newer Rust can no longer build the crates the codebase pins.
     fenix = {
