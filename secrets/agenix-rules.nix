@@ -11,4 +11,13 @@ in {
   # it, so keep a copy outside this repository too (a password manager).
   #   openssl rand -base64 32 | tr -d '\n' | agenix -e restic-password.age
   "restic-password.age".publicKeys = keys.all-users ++ [keys.systems.vm];
+
+  # Grafana's admin password (modules/monitoring). Grafana reads it only when it creates
+  # its database, later changes need `grafana cli admin reset-admin-password`.
+  #   openssl rand -base64 24 | tr -d '\n' | agenix -e grafana-admin-password.age
+  "grafana-admin-password.age".publicKeys = keys.all-users ++ [keys.systems.vm];
+
+  # Grafana's secret_key, encrypts the secrets it keeps in its database
+  #   openssl rand -hex 32 | tr -d '\n' | agenix -e grafana-secret-key.age
+  "grafana-secret-key.age".publicKeys = keys.all-users ++ [keys.systems.vm];
 }

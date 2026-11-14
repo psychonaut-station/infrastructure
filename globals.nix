@@ -19,6 +19,10 @@
 
   cockpit.port = 9090;
 
+  # Metrics history (modules/monitoring).
+  grafana.port = 3000;
+  prometheus.port = 9091;
+
   mariadb.port = 3306;
 
   ssh = {
