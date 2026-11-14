@@ -12,14 +12,24 @@
   # the container module's RuntimeDirectory
   config-file = "/run/bot/config.toml";
   config-template = (pkgs.formats.toml {}).generate "bot-config.toml" (import ./config.nix {inherit globals;});
+  inherit (globals.bot.container) uid;
 in {
   imports = [../podman.nix];
 
   age.secrets.bot-token.file = ../../secrets/bot-token.age;
   age.secrets.bot-api-token.file = ../../secrets/bot-api-token.age;
 
+  # Instead of the image's bun (globals.nix). It writes nothing.
+  users.users.bot = {
+    isSystemUser = true;
+    inherit uid;
+    group = "bot";
+  };
+  users.groups.bot.gid = uid;
+
   virtualisation.oci-containers.containers.bot = {
     image = "ghcr.io/psychonaut-station/bot:master";
+    user = "${toString uid}:${toString uid}";
     labels."io.containers.autoupdate" = "registry";
     volumes = [
       "${config-file}:/app/config.toml:ro"
@@ -30,6 +40,10 @@ in {
     # so auto-update goes back. Podman is ready at the first passing check, hence a wait.
     podman.sdnotify = "healthy";
     extraOptions = [
+      # Hardening, it writes nothing
+      "--cap-drop=all"
+      "--security-opt=no-new-privileges"
+      "--read-only"
       ''--health-startup-cmd=["sleep", "20"]''
       "--health-startup-interval=2s"
       "--health-cmd=${health-check}"
@@ -38,9 +52,9 @@ in {
   };
 
   systemd.services.podman-bot = {
-    # Readable by the image's bun group (1000) only
+    # Readable by the bot's group only
     preStart = ''
-      install -m 0440 -g 1000 ${config-template} ${config-file}
+      install -m 0440 -g bot ${config-template} ${config-file}
       ${pkgs.replace-secret}/bin/replace-secret @BOT_TOKEN@ ${config.age.secrets.bot-token.path} ${config-file}
       ${pkgs.replace-secret}/bin/replace-secret @API_TOKEN@ ${config.age.secrets.bot-api-token.path} ${config-file}
     '';

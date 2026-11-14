@@ -8,7 +8,7 @@
   ...
 }: let
   inherit (globals.website) domain game-github;
-  inherit (globals.website.container) address mac;
+  inherit (globals.website.container) address mac uid;
   port = 3000; # set by the image
   health-check = "curl -fsS -o /dev/null http://localhost:${toString port}/";
 in {
@@ -16,8 +16,17 @@ in {
 
   age.secrets.website-env.file = ../secrets/website-env.age;
 
+  # Instead of the image's bun (globals.nix). It writes only to .next/cache (0777).
+  users.users.website = {
+    isSystemUser = true;
+    inherit uid;
+    group = "website";
+  };
+  users.groups.website.gid = uid;
+
   virtualisation.oci-containers.containers.website = {
     image = "ghcr.io/psychonaut-station/website:master";
+    user = "${toString uid}:${toString uid}";
     labels."io.containers.autoupdate" = "registry";
     environment = {
       PRODUCTION_URL = "https://${domain}";
@@ -36,6 +45,12 @@ in {
       # the host's ARP entry valid, otherwise it points at the old container for ~30s.
       "--ip=${address}"
       "--mac-address=${mac}"
+      # Hardening. Next.js writes only to its cache (images, fetches), empty on each start
+      # like the container's own layer was.
+      "--cap-drop=all"
+      "--security-opt=no-new-privileges"
+      "--read-only"
+      "--tmpfs=/app/.next/cache:size=64m,mode=1777"
       # Every 2s until it first passes, so a start takes seconds instead of a full
       # interval, then every 30s
       "--health-startup-cmd=${health-check}"

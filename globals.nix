@@ -28,6 +28,7 @@
   # Web services. Caddy listens on localhost only, cloudflared brings the traffic in from
   # Cloudflare (modules/caddy.nix, modules/cloudflared.nix). Containers get fixed
   # addresses on podman's network from 10.88.100.0/24 (podman hands out 10.88.0.x).
+  # Containers run as their own host user, `uid` is its uid and gid.
   caddy = {
     port = 80;
     admin-port = 2019; # admin API, also serves Caddy's metrics
@@ -37,12 +38,14 @@
     container = {
       address = "10.88.100.1";
       mac = "02:00:0a:58:64:01";
+      uid = 2001;
     };
     domain = "testing.sefa.moe";
     game-github = "https://github.com/psychonaut-station/PsychonautStation";
   };
   # The Discord bot's application and the server it serves (modules/bot).
   bot = {
+    container.uid = 2002;
     application-id = "1221854290226970786";
     guild-id = "605154109452189717";
     channels = {
