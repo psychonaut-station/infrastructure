@@ -41,7 +41,6 @@
       uid = 2001;
     };
     domain = "testing.sefa.moe";
-    game-github = "https://github.com/psychonaut-station/PsychonautStation";
   };
   # The Discord bot's application and the server it serves (modules/bot).
   bot = {

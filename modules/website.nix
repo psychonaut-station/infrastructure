@@ -7,7 +7,7 @@
   globals,
   ...
 }: let
-  inherit (globals.website) domain game-github;
+  inherit (globals.website) domain;
   inherit (globals.website.container) address mac uid;
   port = 3000; # set by the image
   health-check = "curl -fsS -o /dev/null http://localhost:${toString port}/";
@@ -33,7 +33,6 @@ in {
       NEXTAUTH_URL = "https://${domain}";
       CDN_URL = "https://${globals.cdn.domain}";
       API_URL = "https://${globals.api.domain}";
-      SERVER_GITHUB = game-github;
     };
     environmentFiles = [config.age.secrets.website-env.path];
     # The service counts as started only once the site answers. A new image that never
