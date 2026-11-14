@@ -12,6 +12,7 @@ _: {
     ../../modules/backup.nix
     ../../modules/cloudflared.nix
     ../../modules/website.nix
+    ../../modules/bot
     ./hardware.nix
   ];
 

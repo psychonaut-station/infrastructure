@@ -41,6 +41,26 @@
     domain = "testing.sefa.moe";
     game-github = "https://github.com/psychonaut-station/PsychonautStation";
   };
+  # The Discord bot's application and the server it serves (modules/bot).
+  bot = {
+    application-id = "1221854290226970786";
+    guild-id = "605154109452189717";
+    channels = {
+      verify = "864092758025568257";
+      submissions = "1300782796482154538";
+    };
+    submission = {
+      role = "1284510448351318161";
+      help-thread = "1571256096927256697";
+      questions = [
+        "BYOND ckeyiniz (küçük harflerle bitişik olan) nedir, kullandığınız başka hesaplar var mı?"
+        "SS13 ile ne zaman ve nasıl tanıştınız, oynadığınız başka sunucular var mı?"
+        "Eğer arkadaş tavsiyesi ile buradaysanız, arkadaşınızın Discord ve BYOND hesapları nelerdir?"
+        "Daha önceden sunucuda bulundunuz mu, bulunduysanız neden ayrıldınız ve tekrar girmek istiyorsunuz?"
+        "Daha önce Discord veya SS13 sunucumuzdan banlandınız mı, banlandıysanız sebepleri nelerdir?"
+      ];
+    };
+  };
   # Still served by the production server (Coolify), the website links to them
   cdn.domain = "cdn.ss13.tr";
   api.domain = "api.ss13.tr";

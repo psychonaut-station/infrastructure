@@ -26,6 +26,12 @@ in {
   #   agenix -e website-env.age
   "website-env.age".publicKeys = keys.all-users ++ [keys.systems.vm];
 
+  # The Discord bot's token and its API token (modules/bot.nix), each a bare value.
+  # vm runs a separate test bot, never the production one.
+  #   agenix -e bot-token.age
+  "bot-token.age".publicKeys = keys.all-users ++ [keys.systems.vm];
+  "bot-api-token.age".publicKeys = keys.all-users ++ [keys.systems.vm];
+
   # vm's Cloudflare tunnel credentials (modules/cloudflared.nix), the JSON that
   # `cloudflared tunnel create` writes
   "cloudflared-vm.age".publicKeys = keys.all-users ++ [keys.systems.vm];
