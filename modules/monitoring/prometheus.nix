@@ -2,13 +2,15 @@
 # reads Prometheus from there.
 {
   config,
+  lib,
   globals,
   ...
 }: let
   inherit (config.services.prometheus) exporters stateDir;
-  # The module has no user option: its unit names the user, the user its group
+
   user = config.systemd.services.prometheus.serviceConfig.User;
   inherit (config.users.users.${user}) group;
+
   scrape = job: port: {
     job_name = job;
     static_configs = [{targets = ["127.0.0.1:${toString port}"];}];
@@ -43,47 +45,24 @@ in {
       ];
     };
 
-    # CPU, memory and swap per program. Runs unprivileged, so it can't read other users'
-    # per-process I/O (that needs CAP_SYS_PTRACE); node_exporter has the disk totals.
-    # Groups match the kernel's process name (comm, at most 15 characters). The first
-    # match wins, the last group collects the rest. overview-dashboard.nix shows them by name.
+    # CPU, memory and swap per program group. Modules add groups for their programs,
+    # matched by process name (comm, max 15 chars). First match wins, catch-all last.
     exporters.process = {
       enable = true;
       listenAddress = "127.0.0.1";
-      settings.process_names = [
-        {
-          name = "DreamDaemon";
-          comm = ["DreamDaemon"];
-        }
-        {
-          name = "tgstation-server";
-          comm = ["dotnet"];
-        }
-        {
-          name = "MariaDB";
-          comm = ["mysqld" "mariadbd"];
-        }
-        {
-          # Deploys: compiling the game, its Rust libraries and tgui
-          name = "build";
-          comm = ["DreamMaker" "cargo" "rustc" "bun" "node"];
-        }
-        {
-          name = "backup";
-          comm = ["restic" "mariadb-dump" "mysqldump" "zstd"];
-        }
-        {
-          name = "Cockpit";
-          comm = ["cockpit-ws" "cockpit-bridge" ".cockpit-bridge" "cockpit-session"];
-        }
-        {
-          name = "monitoring";
-          comm = ["grafana" "prometheus" "node_exporter" "process-exporte"];
-        }
-        {
-          name = "other";
-          cmdline = [".+"];
-        }
+      settings.process_names = lib.mkMerge [
+        [
+          {
+            name = "monitoring";
+            comm = ["grafana" "prometheus" "node_exporter" "process-exporte"];
+          }
+        ]
+        (lib.mkAfter [
+          {
+            name = "other";
+            cmdline = [".+"];
+          }
+        ])
       ];
     };
   };

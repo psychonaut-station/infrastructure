@@ -83,4 +83,12 @@ in {
 
   # The desktop pulls the repository with rsync, which must exist on both ends.
   environment.systemPackages = [pkgs.rsync];
+
+  # Program group for the process exporter (modules/monitoring), unused without it
+  services.prometheus.exporters.process.settings.process_names = [
+    {
+      name = "backup";
+      comm = ["restic" "mariadb-dump" "mysqldump" "zstd"];
+    }
+  ];
 }

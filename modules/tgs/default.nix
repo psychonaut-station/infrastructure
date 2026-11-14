@@ -122,6 +122,24 @@ in {
     };
   };
 
+  # Program groups for the process exporter (modules/monitoring), unused without it
+  services.prometheus.exporters.process.settings.process_names = [
+    {
+      name = "DreamDaemon";
+      comm = ["DreamDaemon"];
+    }
+    {
+      # The host console and the server
+      name = "tgstation-server";
+      comm = ["dotnet"];
+    }
+    {
+      # Deploys: compiling the game, its Rust libraries and tgui
+      name = "build";
+      comm = ["DreamMaker" "cargo" "rustc" "bun" "node"];
+    }
+  ];
+
   networking.firewall.interfaces.${globals.vpn.interface}.allowedTCPPorts = [globals.tgs.port];
 
   # DreamDaemon, game traffic is TCP only. Must match the port set on the TGS instance.

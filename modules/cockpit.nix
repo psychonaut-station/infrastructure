@@ -28,5 +28,13 @@ in {
   # Record logins in lastlog2.
   security.pam.services.cockpit.lastlog.enable = true;
 
+  # Program group for the process exporter (modules/monitoring), unused without it
+  services.prometheus.exporters.process.settings.process_names = [
+    {
+      name = "Cockpit";
+      comm = ["cockpit-ws" "cockpit-bridge" ".cockpit-bridge" "cockpit-session"];
+    }
+  ];
+
   networking.firewall.interfaces.${globals.vpn.interface}.allowedTCPPorts = [port];
 }

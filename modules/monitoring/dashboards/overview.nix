@@ -1,10 +1,10 @@
 # Grafana dashboard for what Node Exporter Full lacks: memory and CPU per program (the
-# groups in prometheus.nix), restarts, failed units and the ZFS ARC.
+# process exporter's groups, which modules declare), restarts, failed units and the ZFS ARC.
 let
   inherit (builtins) elemAt genList length;
   indexed = f: list: genList (i: f i (elemAt list i)) (length list);
 
-  # The data source provisioned in grafana.nix
+  # The data source provisioned in ../grafana.nix
   datasource = {
     type = "prometheus";
     uid = "prometheus";
@@ -181,7 +181,7 @@ let
     })
     (timeseries {
       title = "Uptime";
-      description = "Drops to zero when the program restarts, and disappears while it is not running.";
+      description = "Per program group, except \"other\". Drops to zero when the program restarts, and disappears while it is not running.";
       unit = "s";
       gridPos = {
         x = 0;
@@ -191,7 +191,7 @@ let
       };
       queries = [
         {
-          expr = ''(time() - namedprocess_namegroup_oldest_start_time_seconds{groupname=~"DreamDaemon|tgstation-server|MariaDB"}) and (namedprocess_namegroup_num_procs > 0)'';
+          expr = ''(time() - namedprocess_namegroup_oldest_start_time_seconds{groupname!="other"}) and (namedprocess_namegroup_num_procs > 0)'';
           legend = perProgram;
         }
       ];

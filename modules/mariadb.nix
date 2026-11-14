@@ -23,5 +23,13 @@
     })
   ];
 
+  # Program group for the process exporter (modules/monitoring), unused without it
+  services.prometheus.exporters.process.settings.process_names = [
+    {
+      name = "MariaDB";
+      comm = ["mysqld" "mariadbd"];
+    }
+  ];
+
   networking.firewall.interfaces.${globals.vpn.interface}.allowedTCPPorts = [globals.mariadb.port];
 }

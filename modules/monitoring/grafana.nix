@@ -6,26 +6,8 @@
   ...
 }: let
   prometheus = config.services.prometheus;
-
   user = config.systemd.services.grafana.serviceConfig.User;
   inherit (config.users.users.${user}) group;
-
-  dashboards = pkgs.linkFarm "grafana-dashboards" [
-    {
-      name = "node-exporter-full.json";
-      # grafana.com/grafana/dashboards/1860. It picks the default Prometheus data source
-      # on its own (a datasource variable, no import inputs), so it is served as is.
-      path = pkgs.fetchurl {
-        name = "node-exporter-full.json";
-        url = "https://grafana.com/api/dashboards/1860/revisions/46/download";
-        hash = "sha256-5Y3cXcU11MkB+U2pZIvD49Wue2946Y4YW86LKJlhzqM=";
-      };
-    }
-    {
-      name = "overview.json";
-      path = pkgs.writeText "overview.json" (builtins.toJSON (import ./overview-dashboard.nix));
-    }
-  ];
 in {
   age.secrets.grafana-admin-password = {
     file = ../../secrets/grafana-admin-password.age;
@@ -72,7 +54,7 @@ in {
         {
           name = "Prometheus";
           type = "prometheus";
-          # Referenced by overview-dashboard.nix
+          # Referenced by dashboards/overview.nix
           uid = "prometheus";
           url = "http://127.0.0.1:${toString prometheus.port}";
           isDefault = true;
@@ -82,11 +64,11 @@ in {
         }
       ];
       # Read from the store, edits made in the UI are not kept. To keep one, export the
-      # dashboard's JSON into this module.
+      # dashboard's JSON into dashboards/.
       dashboards.settings.providers = [
         {
           name = "repo";
-          options.path = dashboards;
+          options.path = pkgs.callPackage ./dashboards {};
         }
       ];
     };
