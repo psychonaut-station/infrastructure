@@ -24,8 +24,9 @@ in {
   # The firewall drops forwarded traffic (filterForward in base.nix), which includes
   # connections containers open to the outside (APIs, Discord). Replies and port
   # forwards to containers are already allowed. podman0 is podman's default network.
+  # Not into the VPN: podman masquerades, so the peers would see the host connecting.
   networking.firewall.extraForwardRules = ''
-    iifname "podman0" accept comment "containers reach out"
+    iifname "podman0" oifname != "${globals.vpn.interface}" accept comment "containers reach out, not into the VPN"
   '';
 
   # Program group for the process exporter (modules/monitoring), unused without it.

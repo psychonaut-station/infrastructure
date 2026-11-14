@@ -50,6 +50,8 @@ in {
       "--security-opt=no-new-privileges"
       "--read-only"
       "--tmpfs=/app/.next/cache:size=64m,mode=1777"
+      # A leak guard, not a budget
+      "--memory=2g"
       # Every 2s until it first passes, so a start takes seconds instead of a full
       # interval, then every 30s
       "--health-startup-cmd=${health-check}"

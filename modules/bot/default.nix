@@ -44,6 +44,8 @@ in {
       "--cap-drop=all"
       "--security-opt=no-new-privileges"
       "--read-only"
+      # A leak guard, not a budget
+      "--memory=1g"
       ''--health-startup-cmd=["sleep", "20"]''
       "--health-startup-interval=2s"
       "--health-cmd=${health-check}"
