@@ -16,6 +16,8 @@
     # Config version the TGS release expects (v6.19.2 release notes: Configuration 5.9.0)
     ConfigVersion = "5.9.0";
     ValidInstancePaths = [globals.tgs.instances-path];
+    # Serves /metrics on its own port (all interfaces, only localhost scrapes it)
+    PrometheusPort = globals.tgs.prometheus-port;
   };
   FileLogging.Disable = false;
   # Listens on all interfaces, the firewall only opens it on the VPN.

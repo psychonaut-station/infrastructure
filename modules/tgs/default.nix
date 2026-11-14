@@ -122,7 +122,15 @@ in {
     };
   };
 
-  # Program groups for the process exporter (modules/monitoring), unused without it
+  # For the Prometheus in modules/monitoring, unused without it.
+  # TGS's own metrics: game status, deployments, sessions, jobs.
+  services.prometheus.scrapeConfigs = [
+    {
+      job_name = "tgstation-server";
+      static_configs = [{targets = ["127.0.0.1:${toString globals.tgs.prometheus-port}"];}];
+    }
+  ];
+  # Program groups for the process exporter
   services.prometheus.exporters.process.settings.process_names = [
     {
       name = "DreamDaemon";
@@ -137,6 +145,13 @@ in {
       # Deploys: compiling the game, its Rust libraries and tgui
       name = "build";
       comm = ["DreamMaker" "cargo" "rustc" "bun" "node"];
+    }
+  ];
+  # A Grafana dashboard for TGS's metrics
+  services.grafana.provision.dashboards.settings.providers = [
+    {
+      name = "tgstation-server";
+      options.path = pkgs.writeTextDir "tgstation-server.json" (builtins.toJSON (import ./dashboard.nix));
     }
   ];
 

@@ -33,6 +33,8 @@
   tgs = rec {
     port = 5000;
     game-port = 3131;
+    # TGS's Prometheus metrics, scraped on localhost, not opened in the firewall
+    prometheus-port = 5001;
     root-path = "/var/lib/tgstation-server";
     instances-path = "${root-path}/instances";
   };

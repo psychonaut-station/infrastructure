@@ -1,102 +1,7 @@
 # Grafana dashboard for what Node Exporter Full lacks: memory and CPU per program (the
 # process exporter's groups, which modules declare), restarts, failed units and the ZFS ARC.
 let
-  inherit (builtins) elemAt genList length;
-  indexed = f: list: genList (i: f i (elemAt list i)) (length list);
-
-  # The data source provisioned in ../grafana.nix
-  datasource = {
-    type = "prometheus";
-    uid = "prometheus";
-  };
-
-  targets = indexed (i: q: {
-    inherit datasource;
-    refId = elemAt ["A" "B" "C" "D"] i;
-    inherit (q) expr;
-    legendFormat = q.legend;
-  });
-
-  timeseries = {
-    title,
-    description ? "",
-    unit,
-    gridPos,
-    queries,
-    stack ? false,
-  }: {
-    type = "timeseries";
-    inherit title description datasource gridPos;
-    targets = targets queries;
-    fieldConfig = {
-      defaults = {
-        inherit unit;
-        custom = {
-          fillOpacity =
-            if stack
-            then 30
-            else 10;
-          stacking = {
-            mode =
-              if stack
-              then "normal"
-              else "none";
-            group = "A";
-          };
-          showPoints = "never";
-        };
-      };
-      overrides = [];
-    };
-    options = {
-      legend = {
-        displayMode = "list";
-        placement = "bottom";
-        showLegend = true;
-      };
-      tooltip = {
-        mode = "multi";
-        sort = "desc";
-      };
-    };
-  };
-
-  stat = {
-    title,
-    description ? "",
-    unit,
-    gridPos,
-    queries,
-    steps,
-    # Shown when the query returns nothing
-    noValue ? "No data",
-    textMode ? "auto",
-  }: {
-    type = "stat";
-    inherit title description datasource gridPos;
-    targets = targets queries;
-    fieldConfig = {
-      defaults = {
-        inherit unit noValue;
-        color.mode = "thresholds";
-        thresholds = {
-          mode = "absolute";
-          inherit steps;
-        };
-      };
-      overrides = [];
-    };
-    options = {
-      reduceOptions = {
-        calcs = ["lastNotNull"];
-        fields = "";
-        values = false;
-      };
-      colorMode = "background";
-      graphMode = "none";
-      inherit textMode;
-    };
-  };
+  inherit (import ./lib.nix) dashboard timeseries stat;
 
   perProgram = "{{groupname}}";
 
@@ -290,16 +195,10 @@ let
       ];
     })
   ];
-in {
-  uid = "overview";
-  title = "Overview";
-  tags = ["overview"];
-  schemaVersion = 39;
-  editable = true;
-  refresh = "1m";
-  time = {
-    from = "now-24h";
-    to = "now";
-  };
-  panels = indexed (i: panel: panel // {id = i + 1;}) panels;
-}
+in
+  dashboard {
+    uid = "overview";
+    title = "Overview";
+    tags = ["overview"];
+    inherit panels;
+  }
