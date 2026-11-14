@@ -91,7 +91,14 @@ in {
     # Shown when the query returns nothing
     noValue ? "No data",
     textMode ? "auto",
+    # "background" fills the tile, "value" only colors the number
+    colorMode ? "background",
+    # "percentage" places the steps between min and max (by default those of all
+    # values in the panel)
+    thresholdsMode ? "absolute",
+    min ? null,
     mappings ? [],
+    overrides ? [],
   }: {
     type = "stat";
     inherit title description datasource gridPos;
@@ -102,12 +109,17 @@ in {
           inherit unit noValue;
           color.mode = "thresholds";
           thresholds = {
-            mode = "absolute";
+            mode = thresholdsMode;
             inherit steps;
           };
         }
-        // withMappings mappings;
-      overrides = [];
+        // withMappings mappings
+        // (
+          if min == null
+          then {}
+          else {inherit min;}
+        );
+      inherit overrides;
     };
     options = {
       reduceOptions = {
@@ -115,9 +127,8 @@ in {
         fields = "";
         values = false;
       };
-      colorMode = "background";
       graphMode = "none";
-      inherit textMode;
+      inherit colorMode textMode;
     };
   };
 

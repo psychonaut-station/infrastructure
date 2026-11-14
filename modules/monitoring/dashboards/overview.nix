@@ -4,6 +4,8 @@ let
   inherit (import ./lib.nix) dashboard timeseries stat;
 
   perProgram = "{{groupname}}";
+  # The data in the ZFS datasets, without the bind mounts of persisted directories
+  poolUsed = ''sum(node_filesystem_size_bytes{fstype="zfs"} - node_filesystem_avail_bytes{fstype="zfs"})'';
 
   panels = [
     (timeseries {
@@ -129,9 +131,9 @@ let
       ];
     })
     (stat {
-      title = "Free space in the pool";
-      description = "Share of the ZFS pool that is free. All datasets share it.";
-      unit = "percentunit";
+      title = "Disk usage";
+      description = "The ZFS pool as its datasets see it: the data in them, and that data plus the free space they share. Used reaches total when the datasets cannot write anymore; snapshots and reservations take space but count in neither. Used turns orange above 80% of total, red above 90%.";
+      unit = "bytes";
       gridPos = {
         x = 18;
         y = 17;
@@ -140,28 +142,49 @@ let
       };
       queries = [
         {
-          # node_exporter has no pool size, add up the datasets' data and the free space
-          # they share. Leaves out snapshots and reservations, so it errs towards full.
-          expr = ''
-            max(node_filesystem_avail_bytes{fstype="zfs"})
-            / (sum(node_filesystem_size_bytes{fstype="zfs"} - node_filesystem_avail_bytes{fstype="zfs"})
-              + max(node_filesystem_avail_bytes{fstype="zfs"}))
-          '';
-          legend = "";
+          expr = poolUsed;
+          legend = "used";
+        }
+        {
+          # node_exporter has no pool size
+          expr = "${poolUsed} + max(node_filesystem_avail_bytes{fstype=\"zfs\"})";
+          legend = "total";
         }
       ];
+      textMode = "value_and_name";
+      colorMode = "value";
+      # Colors "used" by its share of "total", the largest value in the panel
+      thresholdsMode = "percentage";
+      min = 0;
       steps = [
         {
-          color = "red";
+          color = "green";
           value = null;
         }
         {
           color = "orange";
-          value = 0.1;
+          value = 80;
         }
         {
-          color = "green";
-          value = 0.2;
+          color = "red";
+          value = 90;
+        }
+      ];
+      overrides = [
+        {
+          matcher = {
+            id = "byName";
+            options = "total";
+          };
+          properties = [
+            {
+              id = "color";
+              value = {
+                mode = "fixed";
+                fixedColor = "text";
+              };
+            }
+          ];
         }
       ];
     })
