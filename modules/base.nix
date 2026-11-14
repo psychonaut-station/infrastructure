@@ -37,6 +37,7 @@
     btop
     git
     htop
+    jq
     ncdu
     neovim
     ripgrep

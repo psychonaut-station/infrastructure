@@ -10,8 +10,16 @@ _: {
     ../../modules/monitoring
     ../../modules/tgs
     ../../modules/backup.nix
+    ../../modules/cloudflared.nix
+    ../../modules/website.nix
     ./hardware.nix
   ];
+
+  # Cloudflare tunnel psychonaut-vm
+  psychonaut.tunnel = {
+    id = "e031924e-4675-4e08-8621-55cfc88a0ef8";
+    credentials = ../../secrets/cloudflared-vm.age;
+  };
 
   networking.hostName = "psychonaut-vm";
   # Marks the ZFS pool as this host's. Random, unique per host, never changed.

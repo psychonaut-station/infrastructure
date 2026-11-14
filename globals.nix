@@ -25,6 +25,26 @@
 
   mariadb.port = 3306;
 
+  # Web services. Caddy listens on localhost only, cloudflared brings the traffic in from
+  # Cloudflare (modules/caddy.nix, modules/cloudflared.nix). Containers get fixed
+  # addresses on podman's network from 10.88.100.0/24 (podman hands out 10.88.0.x).
+  caddy = {
+    port = 80;
+    admin-port = 2019; # admin API, also serves Caddy's metrics
+  };
+  cloudflared.metrics-port = 20241;
+  website = {
+    container = {
+      address = "10.88.100.1";
+      mac = "02:00:0a:58:64:01";
+    };
+    domain = "testing.sefa.moe";
+    game-github = "https://github.com/psychonaut-station/PsychonautStation";
+  };
+  # Still served by the production server (Coolify), the website links to them
+  cdn.domain = "cdn.ss13.tr";
+  api.domain = "api.ss13.tr";
+
   ssh = {
     port = 22;
     openFirewall = true; # false

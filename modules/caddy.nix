@@ -1,0 +1,66 @@
+# Reverse proxy for the web services. Behind cloudflared (cloudflared.nix). Cloudflare
+# terminates TLS, so Caddy serves plain HTTP on localhost only and holds no certificates.
+# Service modules add their own virtualHosts as "http://<host>", with the host from
+# globals.nix. cloudflared.nix routes exactly these hosts to Caddy.
+{
+  config,
+  lib,
+  globals,
+  ...
+}: let
+  inherit (globals.caddy) port admin-port;
+  inherit (config.services.caddy) logDir;
+in {
+  # One access log per site, named after the host without the http:// prefix
+  options.services.caddy.virtualHosts = lib.mkOption {
+    type = lib.types.attrsOf (lib.types.submodule ({config, ...}: {
+      logFormat = lib.mkDefault ''
+        output file ${logDir}/access-${lib.removePrefix "http://" config.hostName}.log
+      '';
+    }));
+  };
+
+  config = {
+    services.caddy = {
+      enable = true;
+      httpPort = port;
+      globalConfig = ''
+        # Only http:// site addresses, no certificates
+        auto_https off
+        default_bind 127.0.0.1
+        admin 127.0.0.1:${toString admin-port}
+        # Request metrics per site, served by the admin endpoint at /metrics
+        metrics {
+          per_host
+        }
+        servers {
+          # cloudflared connects from localhost and passes the visitor's address in this
+          # header, so logs and X-Forwarded-For show the visitor instead of 127.0.0.1
+          trusted_proxies static 127.0.0.1/32
+          client_ip_headers Cf-Connecting-IP
+        }
+      '';
+      # Hostnames of the domain that no service claims
+      virtualHosts."http://" = {
+        logFormat = null;
+        extraConfig = "respond 404";
+      };
+    };
+
+    # For the Prometheus in modules/monitoring, unused without it
+    services.prometheus.scrapeConfigs = [
+      {
+        job_name = "caddy";
+        static_configs = [{targets = ["127.0.0.1:${toString admin-port}"];}];
+      }
+    ];
+    services.prometheus.exporters.process.settings.process_names = [
+      {
+        name = "Caddy";
+        comm = ["caddy"];
+      }
+    ];
+
+    networking.firewall.interfaces.${globals.vpn.interface}.allowedTCPPorts = [port];
+  };
+}

@@ -20,4 +20,13 @@ in {
   # Grafana's secret_key, encrypts the secrets it keeps in its database
   #   openssl rand -hex 32 | tr -d '\n' | agenix -e grafana-secret-key.age
   "grafana-secret-key.age".publicKeys = keys.all-users ++ [keys.systems.vm];
+
+  # The website's secrets (modules/website.nix), an env file of KEY=value lines:
+  # NEXTAUTH_SECRET, AUTH_DISCORD_ID, AUTH_DISCORD_SECRET, API_KEY, VERIFY_WEBHOOK_URL.
+  #   agenix -e website-env.age
+  "website-env.age".publicKeys = keys.all-users ++ [keys.systems.vm];
+
+  # vm's Cloudflare tunnel credentials (modules/cloudflared.nix), the JSON that
+  # `cloudflared tunnel create` writes
+  "cloudflared-vm.age".publicKeys = keys.all-users ++ [keys.systems.vm];
 }

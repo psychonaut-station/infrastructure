@@ -1,0 +1,71 @@
+# Cloudflare Tunnel: cloudflared connects out to Cloudflare and brings the web traffic in
+# through that connection, so no web port is open on the host. Cloudflare terminates TLS.
+# Every host Caddy serves (caddy.nix) goes to Caddy, which routes by Host. Others get 404.
+# DNS: each host (or a wildcard over them) is a proxied CNAME to <tunnel id>.cfargotunnel.com,
+# `cloudflared tunnel route dns` creates it.
+{
+  config,
+  lib,
+  globals,
+  ...
+}: let
+  cfg = config.psychonaut.tunnel;
+  caddy = "http://127.0.0.1:${toString globals.caddy.port}";
+  # The service modules' "http://<host>" sites, without Caddy's catch-all "http://"
+  hosts = lib.pipe config.services.caddy.virtualHosts [
+    lib.attrValues
+    (lib.concatMap (site: [site.hostName] ++ site.serverAliases))
+    (map (lib.removePrefix "http://"))
+    (lib.filter (host: host != ""))
+  ];
+  metrics-port = toString globals.cloudflared.metrics-port;
+in {
+  imports = [./caddy.nix];
+
+  options.psychonaut.tunnel = {
+    id = lib.mkOption {
+      type = lib.types.str;
+      description = "ID of this host's tunnel (`cloudflared tunnel list`).";
+    };
+    credentials = lib.mkOption {
+      type = lib.types.path;
+      description = "agenix file with the tunnel's credentials, the JSON `cloudflared tunnel create` writes.";
+    };
+  };
+
+  config = {
+    age.secrets.cloudflared-credentials.file = cfg.credentials;
+
+    services.cloudflared = {
+      enable = true;
+      tunnels.${cfg.id} = {
+        credentialsFile = config.age.secrets.cloudflared-credentials.path;
+        ingress = lib.genAttrs hosts (_: caddy);
+        default = "http_status:404";
+      };
+    };
+
+    # Connections to Cloudflare, requests and errors, for the Prometheus in
+    # modules/monitoring. Without it cloudflared picks the first free port of 20241-20245.
+    systemd.services."cloudflared-tunnel-${cfg.id}".environment.TUNNEL_METRICS = "127.0.0.1:${metrics-port}";
+    services.prometheus.scrapeConfigs = [
+      {
+        job_name = "cloudflared";
+        static_configs = [{targets = ["127.0.0.1:${metrics-port}"];}];
+      }
+    ];
+    services.prometheus.exporters.process.settings.process_names = [
+      {
+        name = "cloudflared";
+        comm = ["cloudflared"];
+      }
+    ];
+
+    # The tunnel runs over QUIC, whose library warns below these UDP buffer sizes
+    # (github.com/quic-go/quic-go/wiki/UDP-Buffer-Sizes). The Caddy module sets lower defaults.
+    boot.kernel.sysctl = {
+      "net.core.rmem_max" = 7500000;
+      "net.core.wmem_max" = 7500000;
+    };
+  };
+}
