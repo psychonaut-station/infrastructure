@@ -8,7 +8,7 @@
   globals,
   ...
 }: let
-  inherit (globals.caddy) port admin-port;
+  inherit (globals.caddy) port metrics-port;
   inherit (config.services.caddy) logDir;
 in {
   # One access log per site, named after the host without the http:// prefix
@@ -28,8 +28,10 @@ in {
         # Only http:// site addresses, no certificates
         auto_https off
         default_bind 127.0.0.1
-        admin 127.0.0.1:${toString admin-port}
-        # Request metrics per site, served by the admin endpoint at /metrics
+        # On a TCP port any local process could load a new config.
+        # The socket is the caddy user's only.
+        admin unix//run/caddy/admin.sock
+        # Request metrics per site, served on metrics-port below
         metrics {
           per_host
         }
@@ -45,13 +47,19 @@ in {
         logFormat = null;
         extraConfig = "respond 404";
       };
+      # Not a virtualHost, or cloudflared would route it
+      extraConfig = ''
+        http://:${toString metrics-port} {
+          metrics /metrics
+        }
+      '';
     };
 
     # For the Prometheus in modules/monitoring, unused without it
     services.prometheus.scrapeConfigs = [
       {
         job_name = "caddy";
-        static_configs = [{targets = ["127.0.0.1:${toString admin-port}"];}];
+        static_configs = [{targets = ["127.0.0.1:${toString metrics-port}"];}];
       }
     ];
     services.prometheus.exporters.process.settings.process_names = [
@@ -62,10 +70,12 @@ in {
     ];
 
     systemd.services.caddy.serviceConfig = import ../lib/hardening.nix {
-      # Only cloudflared and Prometheus on localhost and the containers' fixed addresses
-      # (globals.nix). No certificates, so it never goes out.
+      # Only localhost (cloudflared, Prometheus) and the containers.
+      # No certificates, so it never goes out.
       IPAddressDeny = "any";
-      IPAddressAllow = ["localhost" "10.88.100.0/24"];
+      IPAddressAllow = ["localhost" globals.containers.subnet];
+      # For the admin socket
+      RuntimeDirectory = "caddy";
     };
   };
 }

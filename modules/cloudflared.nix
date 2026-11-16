@@ -52,8 +52,16 @@ in {
       serviceConfig = import ../lib/hardening.nix {
         # Reads net.ipv4.ping_group_range at start and warns without it
         ProcSubset = "all";
-        # It only talks to Cloudflare and to Caddy on localhost, not to podman's network or the VPN
-        IPAddressDeny = ["10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" "169.254.0.0/16"];
+        # Not to podman's network, VPN peers or other private ranges. The host's own
+        # services stay reachable over localhost, but none can be changed without a login.
+        IPAddressDeny = [
+          "10.0.0.0/8"
+          "172.16.0.0/12"
+          "192.168.0.0/16"
+          "100.64.0.0/10"
+          "fc00::/7"
+          "link-local"
+        ];
       };
     };
 

@@ -61,16 +61,18 @@ in {
       # In its own user namespace CAP_SYS_NICE wouldn't count on the host, and raising
       # DreamDaemon's priority would fail
       PrivateUsers = false;
-      # Outside its home TGS writes only to /tmp (.NET diagnostics, node's compile cache)
-      ReadWritePaths = [globals.tgs.root-path "/tmp" "/var/tmp"];
+      # Its home and the instances (under the home today, but set apart). Outside them
+      # only /tmp (.NET diagnostics, node's compile cache).
+      ReadWritePaths = [globals.tgs.root-path globals.tgs.instances-path "/tmp" "/var/tmp"];
       # systemd deletes it when TGS stops, and DreamDaemon outlives restarts
       PrivateTmp = false;
       # .NET reads /proc/meminfo and /proc/cpuinfo
       ProcSubset = "all";
+      # .NET tells it runs under systemd from /proc/1/comm, which "invisible" hides (root's).
+      # TGS then never reports ready and the start times out (tested).
+      ProtectProc = "default";
       # .NET and bun use JITs
       MemoryDenyWriteExecute = false;
-      # Caddy will serve GameStaticFiles for the cdn
-      UMask = "0022";
       # .NET lists network interfaces over netlink
       RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX" "AF_NETLINK"];
       # DreamDaemon is i686, native alone would block its system calls

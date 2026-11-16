@@ -27,12 +27,13 @@
 
   # Web services. Caddy listens on localhost only, cloudflared brings the traffic in from
   # Cloudflare (modules/caddy.nix, modules/cloudflared.nix). Containers get fixed
-  # addresses on podman's network from 10.88.100.0/24 (podman hands out 10.88.0.x).
+  # addresses on podman's network from containers.subnet (podman hands out 10.88.0.x).
   # Containers run as their own host user, `uid` is its uid and gid.
   caddy = {
     port = 8080; # unprivileged, so Caddy needs no capability
-    admin-port = 2019; # admin API, also serves Caddy's metrics
+    metrics-port = 2019; # for Prometheus
   };
+  containers.subnet = "10.88.100.0/24";
   cloudflared.metrics-port = 20241;
   website = {
     container = {
