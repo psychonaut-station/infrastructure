@@ -61,6 +61,11 @@ in {
       }
     ];
 
-    networking.firewall.interfaces.${globals.vpn.interface}.allowedTCPPorts = [port];
+    systemd.services.caddy.serviceConfig = import ../lib/hardening.nix {
+      # Only cloudflared and Prometheus on localhost and the containers' fixed addresses
+      # (globals.nix). No certificates, so it never goes out.
+      IPAddressDeny = "any";
+      IPAddressAllow = ["localhost" "10.88.100.0/24"];
+    };
   };
 }

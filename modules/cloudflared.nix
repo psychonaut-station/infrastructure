@@ -45,9 +45,18 @@ in {
       };
     };
 
-    # Connections to Cloudflare, requests and errors, for the Prometheus in
-    # modules/monitoring. Without it cloudflared picks the first free port of 20241-20245.
-    systemd.services."cloudflared-tunnel-${cfg.id}".environment.TUNNEL_METRICS = "127.0.0.1:${metrics-port}";
+    systemd.services."cloudflared-tunnel-${cfg.id}" = {
+      # Connections to Cloudflare, requests and errors, for the Prometheus in
+      # modules/monitoring. Without it cloudflared picks the first free port of 20241-20245.
+      environment.TUNNEL_METRICS = "127.0.0.1:${metrics-port}";
+      serviceConfig = import ../lib/hardening.nix {
+        # Reads net.ipv4.ping_group_range at start and warns without it
+        ProcSubset = "all";
+        # It only talks to Cloudflare and to Caddy on localhost, not to podman's network or the VPN
+        IPAddressDeny = ["10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" "169.254.0.0/16"];
+      };
+    };
+
     services.prometheus.scrapeConfigs = [
       {
         job_name = "cloudflared";

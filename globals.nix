@@ -30,7 +30,7 @@
   # addresses on podman's network from 10.88.100.0/24 (podman hands out 10.88.0.x).
   # Containers run as their own host user, `uid` is its uid and gid.
   caddy = {
-    port = 80;
+    port = 8080; # unprivileged, so Caddy needs no capability
     admin-port = 2019; # admin API, also serves Caddy's metrics
   };
   cloudflared.metrics-port = 20241;

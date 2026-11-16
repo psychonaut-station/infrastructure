@@ -51,6 +51,41 @@ in {
     ];
   };
 
+  # Sandboxing with TGS's exceptions. Every child gets it too: DreamDaemon, PreCompile, cargo, tgui's npm scripts.
+  systemd.services.tgstation-server.serviceConfig =
+    import ../../lib/hardening.nix {
+      # The official module also grants CAP_SYS_PTRACE, which with ptrace_scope 1 can
+      # attach to root's processes. Likely for process dumps, which we don't use.
+      AmbientCapabilities = lib.mkForce "CAP_SYS_NICE";
+      CapabilityBoundingSet = "CAP_SYS_NICE";
+      # In its own user namespace CAP_SYS_NICE wouldn't count on the host, and raising
+      # DreamDaemon's priority would fail
+      PrivateUsers = false;
+      # Outside its home TGS writes only to /tmp (.NET diagnostics, node's compile cache)
+      ReadWritePaths = [globals.tgs.root-path "/tmp" "/var/tmp"];
+      # systemd deletes it when TGS stops, and DreamDaemon outlives restarts
+      PrivateTmp = false;
+      # .NET reads /proc/meminfo and /proc/cpuinfo
+      ProcSubset = "all";
+      # .NET and bun use JITs
+      MemoryDenyWriteExecute = false;
+      # Caddy will serve GameStaticFiles for the cdn
+      UMask = "0022";
+      # .NET lists network interfaces over netlink
+      RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX" "AF_NETLINK"];
+      # DreamDaemon is i686, native alone would block its system calls
+      SystemCallArchitectures = "native x86";
+      # SystemCallLog = "~@system-service" logged nothing over a DreamDaemon launch, a
+      # deploy with PreCompile, reloads and restarts. Not the base's ~@resources: it holds
+      # setpriority, which CAP_SYS_NICE is there for.
+      SystemCallFilter = "@system-service";
+    }
+    // {
+      # Graceful shutdown. On SIGTERM, the default, the watchdog dies without waiting for
+      # the server, the game's end isn't recorded and after boot TGS reattaches to a dead game.
+      KillSignal = "SIGUSR1";
+    };
+
   environment.persistence.${globals.persist.system}.directories = [
     (with config.services.tgstation-server; {
       directory = home-directory;

@@ -18,6 +18,11 @@
     ValidInstancePaths = [globals.tgs.instances-path];
     # Serves /metrics on its own port (all interfaces, only localhost scrapes it)
     PrometheusPort = globals.tgs.prometheus-port;
+    # How long a graceful shutdown (SIGUSR1, what systemd stops TGS with) waits for the
+    # round to end before stopping DreamDaemon. The default 300 minutes would hold up
+    # every stop and reboot. 0 stops it at once. TGS then logs "Restart handlers error!"
+    # (a TaskCanceledException wrapped in an AggregateException), which is harmless.
+    ShutdownTimeoutMinutes = 0;
   };
   FileLogging.Disable = false;
   # Listens on all interfaces, the firewall only opens it on the VPN.
