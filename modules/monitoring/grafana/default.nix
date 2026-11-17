@@ -1,4 +1,4 @@
-# Grafana, reached over the VPN. Reads Prometheus (prometheus.nix) on localhost.
+# Grafana, reached over the VPN. Reads Prometheus (../prometheus.nix) on localhost.
 {
   config,
   pkgs,
@@ -9,12 +9,14 @@
   user = config.systemd.services.grafana.serviceConfig.User;
   inherit (config.users.users.${user}) group;
 in {
+  imports = [./alerting.nix];
+
   age.secrets.grafana-admin-password = {
-    file = ../../secrets/grafana-admin-password.age;
+    file = ../../../secrets/grafana-admin-password.age;
     owner = user;
   };
   age.secrets.grafana-secret-key = {
-    file = ../../secrets/grafana-secret-key.age;
+    file = ../../../secrets/grafana-secret-key.age;
     owner = user;
   };
 
@@ -54,7 +56,7 @@ in {
         {
           name = "Prometheus";
           type = "prometheus";
-          # Referenced by dashboards/lib.nix and alert-rules.nix
+          # Referenced by ../dashboards/lib.nix and lib/alert-rules.nix
           uid = "prometheus";
           url = "http://127.0.0.1:${toString prometheus.port}";
           isDefault = true;
@@ -64,11 +66,11 @@ in {
         }
       ];
       # Read from the store, edits made in the UI are not kept. To keep one, export the
-      # dashboard's JSON into dashboards/.
+      # dashboard's JSON into ../dashboards/.
       dashboards.settings.providers = [
         {
           name = "repo";
-          options.path = pkgs.callPackage ./dashboards {};
+          options.path = pkgs.callPackage ../dashboards {};
         }
       ];
     };

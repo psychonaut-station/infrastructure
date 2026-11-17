@@ -71,7 +71,7 @@ in {
       }
     ];
     services.grafana.provision.alerting.rules.settings.groups = let
-      inherit (import ./monitoring/alert-rules.nix) group rule;
+      inherit (import ../lib/alert-rules.nix) group rule;
     in [
       (group "cloudflared" [
         (rule {

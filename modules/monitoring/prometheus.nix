@@ -1,4 +1,4 @@
-# Prometheus and the exporters it scrapes, all on localhost only. Grafana (grafana.nix)
+# Prometheus and the exporters it scrapes, all on localhost only. Grafana (grafana/)
 # reads Prometheus from there.
 {
   config,
@@ -22,7 +22,7 @@ in {
     inherit (globals.prometheus) port;
     retentionTime = "30d";
     extraFlags = ["--storage.tsdb.retention.size=1GB"];
-    # grafana.nix passes it on to Grafana's data source
+    # grafana/ passes it on to Grafana's data source
     globalConfig.scrape_interval = "30s";
     scrapeConfigs = [
       (scrape "node" exporters.node.port)

@@ -2,7 +2,6 @@
 _: {
   imports = [
     ./prometheus.nix
-    ./grafana.nix
-    ./alerting.nix
+    ./grafana
   ];
 }

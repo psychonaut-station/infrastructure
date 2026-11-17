@@ -196,9 +196,9 @@ in {
       comm = ["DreamMaker" "cargo" "rustc" "bun" "node"];
     }
   ];
-  # Alert when the game is down (modules/monitoring/alerting.nix sends it)
+  # Alert when the game is down (modules/monitoring/grafana/alerting.nix sends it)
   services.grafana.provision.alerting.rules.settings.groups = let
-    inherit (import ../monitoring/alert-rules.nix) group rule;
+    inherit (import ../../lib/alert-rules.nix) group rule;
   in [
     (group "tgstation-server" [
       (rule {

@@ -1,5 +1,5 @@
 # Helpers for Grafana alert rules written in Nix, over the Prometheus data source of
-# grafana.nix. Not a module, modules import it for rules of their own:
+# modules/monitoring/grafana. Not a module, modules import it for rules of their own:
 #   services.grafana.provision.alerting.rules.settings.groups = [(group "name" [(rule {...})])];
 # A rule removed from the repo stays in Grafana until its uid is listed in
 # services.grafana.provision.alerting.rules.settings.deleteRules.
