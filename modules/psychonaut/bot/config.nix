@@ -1,6 +1,7 @@
 # The bot's config.toml. The store is world readable, the tokens are placeholders,
 # default.nix fills them in from agenix when the service starts.
-{globals}: with globals.bot; {
+{globals}:
+with globals.bot; {
   bot_token = "@BOT_TOKEN@";
   application_id = application-id;
   guild_id = guild-id;
