@@ -11,8 +11,8 @@ _: {
     ../../modules/tgs
     ../../modules/backup.nix
     ../../modules/cloudflared.nix
-    # ../../modules/website.nix
-    ../../modules/bot
+    # ../../modules/psychonaut/website.nix
+    ../../modules/psychonaut/bot
     ./hardware.nix
   ];
 

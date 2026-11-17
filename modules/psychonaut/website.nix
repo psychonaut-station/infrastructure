@@ -12,9 +12,9 @@
   port = 3000; # set by the image
   health-check = "curl -fsS -o /dev/null http://localhost:${toString port}/";
 in {
-  imports = [./podman.nix ./caddy.nix];
+  imports = [../podman.nix ../caddy.nix];
 
-  age.secrets.website-env.file = ../secrets/website-env.age;
+  age.secrets.website-env.file = ../../secrets/website-env.age;
 
   # Instead of the image's bun (globals.nix). It writes only to .next/cache (0777).
   users.users.website = {

@@ -43,7 +43,7 @@
     };
     domain = "testing.sefa.moe";
   };
-  # The Discord bot's application and the server it serves (modules/bot).
+  # The Discord bot's application and the server it serves (modules/psychonaut/bot).
   bot = {
     container.uid = 2002;
     application-id = "1221854290226970786";

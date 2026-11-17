@@ -14,10 +14,10 @@
   config-template = (pkgs.formats.toml {}).generate "bot-config.toml" (import ./config.nix {inherit globals;});
   inherit (globals.bot.container) uid;
 in {
-  imports = [../podman.nix];
+  imports = [../../podman.nix];
 
-  age.secrets.bot-token.file = ../../secrets/bot-token.age;
-  age.secrets.bot-api-token.file = ../../secrets/bot-api-token.age;
+  age.secrets.bot-token.file = ../../../secrets/bot-token.age;
+  age.secrets.bot-api-token.file = ../../../secrets/bot-api-token.age;
 
   # Instead of the image's bun (globals.nix). It writes nothing.
   users.users.bot = {

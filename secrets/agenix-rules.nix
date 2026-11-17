@@ -21,12 +21,12 @@ in {
   #   openssl rand -hex 32 | tr -d '\n' | agenix -e grafana-secret-key.age
   "grafana-secret-key.age".publicKeys = keys.all-users ++ [keys.systems.vm];
 
-  # The website's secrets (modules/website.nix), an env file of KEY=value lines:
+  # The website's secrets (modules/psychonaut/website.nix), an env file of KEY=value lines:
   # NEXTAUTH_SECRET, AUTH_DISCORD_ID, AUTH_DISCORD_SECRET, API_KEY, VERIFY_WEBHOOK_URL.
   #   agenix -e website-env.age
   "website-env.age".publicKeys = keys.all-users ++ [keys.systems.vm];
 
-  # The Discord bot's token and its API token (modules/bot.nix), each a bare value.
+  # The Discord bot's token and its API token (modules/psychonaut/bot), each a bare value.
   # vm runs a separate test bot, never the production one.
   #   agenix -e bot-token.age
   "bot-token.age".publicKeys = keys.all-users ++ [keys.systems.vm];
