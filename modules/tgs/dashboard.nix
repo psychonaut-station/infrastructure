@@ -1,7 +1,7 @@
 # Grafana dashboard for TGS's own metrics (General:PrometheusPort): the game it runs,
 # then TGS itself. Per-instance metrics carry the instance_name label.
 let
-  inherit (import ../monitoring/dashboards/lib.nix) dashboard line row timeseries stat stateTimeline;
+  inherit (import ../../lib/dashboards.nix) dashboard line row timeseries stat stateTimeline;
 
   perInstance = "{{instance_name}}";
 

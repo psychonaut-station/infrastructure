@@ -1,10 +1,10 @@
 # Helpers for Grafana dashboards written in Nix: panels that query the Prometheus data
-# source of ../grafana. Other modules import this for dashboards of their own.
+# source of modules/monitoring/grafana. Modules import this for dashboards of their own.
 let
   inherit (builtins) elemAt genList head length listToAttrs tail;
   indexed = f: list: genList (i: f i (elemAt list i)) (length list);
 
-  # The data source provisioned in ../grafana
+  # The data source provisioned in modules/monitoring/grafana
   datasource = {
     type = "prometheus";
     uid = "prometheus";

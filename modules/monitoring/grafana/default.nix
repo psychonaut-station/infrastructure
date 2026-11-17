@@ -56,7 +56,7 @@ in {
         {
           name = "Prometheus";
           type = "prometheus";
-          # Referenced by ../dashboards/lib.nix and lib/alert-rules.nix
+          # Referenced by lib/dashboards.nix and lib/alert-rules.nix
           uid = "prometheus";
           url = "http://127.0.0.1:${toString prometheus.port}";
           isDefault = true;
@@ -66,11 +66,11 @@ in {
         }
       ];
       # Read from the store, edits made in the UI are not kept. To keep one, export the
-      # dashboard's JSON into ../dashboards/.
+      # dashboard's JSON into dashboards/.
       dashboards.settings.providers = [
         {
           name = "repo";
-          options.path = pkgs.callPackage ../dashboards {};
+          options.path = pkgs.callPackage ./dashboards {};
         }
       ];
     };

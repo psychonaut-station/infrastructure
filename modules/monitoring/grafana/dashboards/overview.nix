@@ -1,7 +1,7 @@
 # Grafana dashboard for what Node Exporter Full lacks: memory and CPU per program (the
 # process exporter's groups, which modules declare), restarts, failed units and the ZFS ARC.
 let
-  inherit (import ./lib.nix) dashboard timeseries stat;
+  inherit (import ../../../../lib/dashboards.nix) dashboard timeseries stat;
 
   perProgram = "{{groupname}}";
   # The data in the ZFS datasets, without the bind mounts of persisted directories

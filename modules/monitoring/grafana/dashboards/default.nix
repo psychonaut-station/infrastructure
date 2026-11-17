@@ -1,5 +1,5 @@
 # The dashboards Grafana provisions, as one directory of JSON files.
-# Not a NixOS module, ../grafana calls it with callPackage.
+# Not a NixOS module, ../default.nix calls it with callPackage.
 {
   fetchurl,
   linkFarm,
