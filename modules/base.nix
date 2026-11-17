@@ -18,11 +18,6 @@
 
   # Each module declares its open ports next to the service, NixOS merges the lists.
   # Full list: nix eval .#nixosConfigurations.<host>.config.networking.firewall
-  #
-  # Note that if you have Docker enabled you will not be able to use nftables without intervention.
-  # Docker uses iptables internally to setup NAT for containers.
-  # This module disables the ip_tables kernel module, however Docker automatically loads the module.
-  # Please see https://github.com/NixOS/nixpkgs/issues/24318#issuecomment-289216273 for more information.
   networking.nftables.enable = true;
   networking.firewall = {
     enable = true;
