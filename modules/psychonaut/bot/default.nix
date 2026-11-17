@@ -17,7 +17,7 @@ in {
   imports = [../../podman.nix ../image-signatures.nix];
 
   age.secrets.bot-token.file = ../../../secrets/bot-token.age;
-  age.secrets.bot-api-token.file = ../../../secrets/bot-api-token.age;
+  age.secrets.api-key.file = ../../../secrets/api-key.age;
 
   # Instead of the image's bun (globals.nix). It writes nothing.
   users.users.bot = {
@@ -58,7 +58,7 @@ in {
     preStart = ''
       install -m 0440 -g bot ${config-template} ${config-file}
       ${pkgs.replace-secret}/bin/replace-secret @BOT_TOKEN@ ${config.age.secrets.bot-token.path} ${config-file}
-      ${pkgs.replace-secret}/bin/replace-secret @API_TOKEN@ ${config.age.secrets.bot-api-token.path} ${config-file}
+      ${pkgs.replace-secret}/bin/replace-secret @API_TOKEN@ ${config.age.secrets.api-key.path} ${config-file}
     '';
     serviceConfig.TimeoutStartSec = lib.mkForce "5min";
   };

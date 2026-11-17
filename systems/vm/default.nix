@@ -13,6 +13,7 @@ _: {
     ../../modules/cloudflared.nix
     # ../../modules/psychonaut/website.nix
     ../../modules/psychonaut/bot
+    ../../modules/psychonaut/api
     ./hardware.nix
   ];
 

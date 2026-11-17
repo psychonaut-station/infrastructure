@@ -30,11 +30,18 @@ in {
   #   agenix -e website-env.age
   "website-env.age".publicKeys = keys.all-users ++ [keys.systems.vm];
 
-  # The Discord bot's token and its API token (modules/psychonaut/bot), each a bare value.
+  # The Discord bot's token (modules/psychonaut/bot), a bare value. The API uses it too.
   # vm runs a separate test bot, never the production one.
   #   agenix -e bot-token.age
   "bot-token.age".publicKeys = keys.all-users ++ [keys.systems.vm];
-  "bot-api-token.age".publicKeys = keys.all-users ++ [keys.systems.vm];
+
+  # The API's keys (modules/psychonaut/api), each a bare value. api-key is sent by the
+  # bot and the website (X-API-KEY), the other two open only some routes (X-DEV-KEY,
+  # X-EXP-KEY). Never empty, an empty header would match an empty key.
+  #   openssl rand -hex 32 | tr -d '\n' | agenix -e api-dev-key.age
+  "api-key.age".publicKeys = keys.all-users ++ [keys.systems.vm];
+  "api-dev-key.age".publicKeys = keys.all-users ++ [keys.systems.vm];
+  "api-exposed-key.age".publicKeys = keys.all-users ++ [keys.systems.vm];
 
   # vm's Cloudflare tunnel credentials (modules/cloudflared.nix), the JSON that
   # `cloudflared tunnel create` writes

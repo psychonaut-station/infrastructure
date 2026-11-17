@@ -14,7 +14,10 @@
   cc32 = pkgs.pkgsi686Linux.stdenv.cc;
   prometheus-job = "tgstation-server";
 in {
-  imports = [inputs.tgstation-server.nixosModules.default];
+  imports = [
+    inputs.tgstation-server.nixosModules.default
+    ../mariadb.nix
+  ];
 
   services.tgstation-server = {
     enable = true;

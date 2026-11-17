@@ -142,6 +142,22 @@
         "type": "github"
       }
     },
+    "psychonaut-api": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794939764,
+        "narHash": "sha256-fZvWhnkG2gHEz8M7Zgx9mhf5EMfMZnLjyozRhO9qd6A=",
+        "owner": "psychonaut-station",
+        "repo": "api",
+        "rev": "399e8818ec6839a3793f00c44a3d0caf7f95748e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "psychonaut-station",
+        "repo": "api",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "agenix": "agenix",
@@ -150,6 +166,7 @@
         "fenix": "fenix",
         "impermanence": "impermanence",
         "nixpkgs": "nixpkgs",
+        "psychonaut-api": "psychonaut-api",
         "tgstation-server": "tgstation-server"
       }
     },

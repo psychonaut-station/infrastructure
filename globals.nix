@@ -1,4 +1,4 @@
-{
+rec {
   # / is rolled back to empty on every boot (modules/impermanence.nix).
   # State survives only on the persistent dataset mounted at `root`.
   # persist.root and backup.root are dataset mountpoints, written into the ZFS pool at
@@ -64,9 +64,22 @@
       ];
     };
   };
-  # Still served by the production server (Coolify), the website links to them
+  # The API (modules/psychonaut/api)
+  api = {
+    port = 8081;
+    domain = "api-testing.sefa.moe";
+    database = "api";
+    patreon-role = "1572343641333309450";
+    servers = [
+      {
+        name = "Psychonaut Station";
+        local-port = tgs.game-port;
+        public-address = "5.10.223.246";
+      }
+    ];
+  };
+  # Still served by the production server (Coolify), the website links to it
   cdn.domain = "cdn.ss13.tr";
-  api.domain = "api.ss13.tr";
 
   ssh = {
     port = 22;
@@ -76,6 +89,8 @@
   tgs = rec {
     port = 5000;
     game-port = 3131;
+    # The game's own database (not created yet)
+    game-database = "ss13";
     # TGS's Prometheus metrics, scraped on localhost, not opened in the firewall
     prometheus-port = 5001;
     root-path = "/var/lib/tgstation-server";
