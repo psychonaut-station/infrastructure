@@ -54,14 +54,7 @@ in {
         ProcSubset = "all";
         # Not to podman's network, VPN peers or other private ranges. The host's own
         # services stay reachable over localhost, but none can be changed without a login.
-        IPAddressDeny = [
-          "10.0.0.0/8"
-          "172.16.0.0/12"
-          "192.168.0.0/16"
-          "100.64.0.0/10"
-          "fc00::/7"
-          "link-local"
-        ];
+        IPAddressDeny = globals.private-ranges;
       };
     };
 

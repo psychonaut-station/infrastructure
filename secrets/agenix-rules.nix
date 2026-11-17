@@ -35,9 +35,10 @@ in {
   #   agenix -e bot-token.age
   "bot-token.age".publicKeys = keys.all-users ++ [keys.systems.vm];
 
-  # The API's keys (modules/psychonaut/api), each a bare value. api-key is sent by the
-  # bot and the website (X-API-KEY), the other two open only some routes (X-DEV-KEY,
-  # X-EXP-KEY). Never empty, an empty header would match an empty key.
+  # The API's keys (modules/psychonaut/api), each a bare value. api-key is the bot's
+  # X-API-KEY (the website keeps its own copy, API_KEY in website-env.age), the other two
+  # open only some routes (X-DEV-KEY, X-EXP-KEY). Never empty, an empty header would
+  # match an empty key.
   #   openssl rand -hex 32 | tr -d '\n' | agenix -e api-dev-key.age
   "api-key.age".publicKeys = keys.all-users ++ [keys.systems.vm];
   "api-dev-key.age".publicKeys = keys.all-users ++ [keys.systems.vm];

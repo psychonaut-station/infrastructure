@@ -60,6 +60,7 @@ in {
       ${pkgs.replace-secret}/bin/replace-secret @BOT_TOKEN@ ${config.age.secrets.bot-token.path} ${config-file}
       ${pkgs.replace-secret}/bin/replace-secret @API_TOKEN@ ${config.age.secrets.api-key.path} ${config-file}
     '';
+    restartTriggers = with config.age.secrets; [bot-token.file api-key.file];
     serviceConfig.TimeoutStartSec = lib.mkForce "5min";
   };
 

@@ -5,8 +5,7 @@
   globals,
   user,
 }: {
-  # Caddy over localhost, VPN peers over wg0. The firewall opens the port on wg0 only.
-  address = "0.0.0.0";
+  address = "127.0.0.1"; # Caddy
   inherit (globals.api) port;
   secret = "@API_KEY@";
   dev_secret = "@DEV_KEY@";

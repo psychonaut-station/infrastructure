@@ -11,6 +11,9 @@
       options = "--delete-older-than 7d";
     };
     optimise.automatic = true;
+    # Builds on the host (deploys) get only CPU and disk time the game leaves
+    daemonCPUSchedPolicy = "idle";
+    daemonIOSchedClass = "idle";
   };
 
   time.timeZone = "Etc/UTC";

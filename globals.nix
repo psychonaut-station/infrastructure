@@ -34,6 +34,16 @@ rec {
     metrics-port = 2019; # for Prometheus
   };
   containers.subnet = "10.88.100.0/24";
+  # Private, CGNAT, IPv6 ULA and link-local ranges: podman's network, VPN peers, the
+  # provider's internal network. Denied to internet-facing services (IPAddressDeny).
+  private-ranges = [
+    "10.0.0.0/8"
+    "172.16.0.0/12"
+    "192.168.0.0/16"
+    "100.64.0.0/10"
+    "fc00::/7"
+    "link-local"
+  ];
   cloudflared.metrics-port = 20241;
   website = {
     container = {
