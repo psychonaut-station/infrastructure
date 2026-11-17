@@ -54,7 +54,7 @@ in {
         {
           name = "Prometheus";
           type = "prometheus";
-          # Referenced by dashboards/overview.nix
+          # Referenced by dashboards/lib.nix and alert-rules.nix
           uid = "prometheus";
           url = "http://127.0.0.1:${toString prometheus.port}";
           isDefault = true;

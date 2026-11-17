@@ -77,6 +77,21 @@ in {
         comm = ["cloudflared"];
       }
     ];
+    services.grafana.provision.alerting.rules.settings.groups = let
+      inherit (import ./monitoring/alert-rules.nix) group rule;
+    in [
+      (group "cloudflared" [
+        (rule {
+          uid = "tunnel-down";
+          title = "Tunnel down";
+          expr = "cloudflared_tunnel_ha_connections";
+          below = 1;
+          for = "5m";
+          summary = "Fires when the Cloudflare tunnel has no connection";
+          description = "The Cloudflare tunnel has no connection, the websites are unreachable";
+        })
+      ])
+    ];
 
     # The tunnel runs over QUIC, whose library warns below these UDP buffer sizes
     # (github.com/quic-go/quic-go/wiki/UDP-Buffer-Sizes). The Caddy module sets lower defaults.

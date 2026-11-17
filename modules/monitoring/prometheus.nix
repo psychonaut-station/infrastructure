@@ -42,6 +42,9 @@ in {
         # How often systemd restarted each service by itself (Restart=). A service that
         # keeps crashing and coming back never shows up as failed.
         "--collector.systemd.enable-restarts-metrics"
+        # The default also leaves out .mount units, which would hide a failed one from
+        # the Failed unit alert (impermanence's bind mounts are mount units).
+        "--collector.systemd.unit-exclude=.+[.](automount|device|scope|slice)"
       ];
     };
 

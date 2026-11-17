@@ -12,6 +12,7 @@
   user = config.services.tgstation-server.username;
   appsettings = import ./appsettings.nix {inherit globals database user;};
   cc32 = pkgs.pkgsi686Linux.stdenv.cc;
+  prometheus-job = "tgstation-server";
 in {
   imports = [inputs.tgstation-server.nixosModules.default];
 
@@ -88,6 +89,14 @@ in {
       KillSignal = "SIGUSR1";
     };
 
+  # Deploys restart TGS instead of upstream's reload. Both detach DreamDaemon with SIGUSR2
+  # (RestartKillSignal, ReloadSignal), but on reload TGS exits by itself and Restart=
+  # brings it back, which systemd counts like a crash (Service restarted alert).
+  systemd.services.tgstation-server = {
+    reloadIfChanged = lib.mkForce false;
+    stopIfChanged = false;
+  };
+
   environment.persistence.${globals.persist.system}.directories = [
     (with config.services.tgstation-server; {
       directory = home-directory;
@@ -163,7 +172,7 @@ in {
   # TGS's own metrics: game status, deployments, sessions, jobs.
   services.prometheus.scrapeConfigs = [
     {
-      job_name = "tgstation-server";
+      job_name = prometheus-job;
       static_configs = [{targets = ["127.0.0.1:${toString globals.tgs.prometheus-port}"];}];
     }
   ];
@@ -183,6 +192,26 @@ in {
       name = "build";
       comm = ["DreamMaker" "cargo" "rustc" "bun" "node"];
     }
+  ];
+  # Alert when the game is down (modules/monitoring/alerting.nix sends it)
+  services.grafana.provision.alerting.rules.settings.groups = let
+    inherit (import ../monitoring/alert-rules.nix) group rule;
+  in [
+    (group "tgstation-server" [
+      (rule {
+        uid = "game-offline";
+        title = "Game offline";
+        # 0 Offline, 1 Restoring. 3 (delayed restart) still runs the game.
+        # A game stopped on purpose fires too. An instance taken offline in the panel has
+        # no status at all, so TGS answering without one counts as 0. TGS down is
+        # Metrics missing.
+        expr = ''tgs_watchdog_status or on() (up{job="${prometheus-job}"} == 1) * 0'';
+        below = 2;
+        for = "15m";
+        summary = "Fires when a TGS instance has no running game";
+        description = "{{ with $labels.instance_name }}Instance {{ . }} has no running game{{ else }}TGS has no online instance{{ end }}";
+      })
+    ])
   ];
   # A Grafana dashboard for TGS's metrics
   services.grafana.provision.dashboards.settings.providers = [

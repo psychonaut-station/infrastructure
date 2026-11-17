@@ -21,6 +21,10 @@ in {
   #   openssl rand -hex 32 | tr -d '\n' | agenix -e grafana-secret-key.age
   "grafana-secret-key.age".publicKeys = keys.all-users ++ [keys.systems.vm];
 
+  # The Discord webhook URL Grafana sends alerts to (modules/monitoring/alerting.nix).
+  #   agenix -e grafana-discord-webhook.age
+  "grafana-discord-webhook.age".publicKeys = keys.all-users ++ [keys.systems.vm];
+
   # The website's secrets (modules/psychonaut/website.nix), an env file of KEY=value lines:
   # NEXTAUTH_SECRET, AUTH_DISCORD_ID, AUTH_DISCORD_SECRET, API_KEY, VERIFY_WEBHOOK_URL.
   #   agenix -e website-env.age
