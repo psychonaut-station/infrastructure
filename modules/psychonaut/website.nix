@@ -4,6 +4,7 @@
 {
   config,
   lib,
+  pkgs,
   globals,
   ...
 }: let
@@ -11,10 +12,13 @@
   inherit (globals.website.container) address mac uid;
   port = 3000; # set by the image
   health-check = "curl -fsS -o /dev/null http://localhost:${toString port}/";
+  # the container module's RuntimeDirectory
+  api-env = "/run/website/api.env";
 in {
   imports = [../podman.nix ../caddy.nix ./image-signatures.nix];
 
   age.secrets.website-env.file = ../../secrets/website-env.age;
+  age.secrets.api-key.file = ../../secrets/api-key.age;
 
   # Instead of the image's bun (globals.nix). It writes only to .next/cache (0777).
   users.users.website = {
@@ -34,7 +38,7 @@ in {
       CDN_URL = "https://${globals.cdn.domain}";
       API_URL = "https://${globals.api.domain}";
     };
-    environmentFiles = [config.age.secrets.website-env.path];
+    environmentFiles = [config.age.secrets.website-env.path api-env];
     # The service counts as started only once the site answers. A new image that never
     # does fails the restart, and auto-update goes back to the previous image.
     podman.sdnotify = "healthy";
@@ -62,7 +66,16 @@ in {
   };
   # The module waits forever for a start (long pulls). Bound it, or an image that never
   # becomes healthy hangs the start and auto-update with it.
-  systemd.services.podman-website.serviceConfig.TimeoutStartSec = lib.mkForce "5min";
+  systemd.services.podman-website = {
+    # API_KEY is the API's own key, not a copy in website-env
+    preStart = ''
+      install -m 0600 ${pkgs.writeText "website-api.env" "API_KEY=@API_KEY@\n"} ${api-env}
+      ${pkgs.replace-secret}/bin/replace-secret @API_KEY@ ${config.age.secrets.api-key.path} ${api-env}
+    '';
+    # A new key leaves the unit unchanged (same /run/agenix paths)
+    restartTriggers = with config.age.secrets; [website-env.file api-key.file];
+    serviceConfig.TimeoutStartSec = lib.mkForce "5min";
+  };
 
   services.caddy.virtualHosts = {
     "http://${domain}".extraConfig = ''

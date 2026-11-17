@@ -26,7 +26,8 @@ in {
   "grafana-discord-webhook.age".publicKeys = keys.all-users ++ [keys.systems.vm];
 
   # The website's secrets (modules/psychonaut/website.nix), an env file of KEY=value lines:
-  # NEXTAUTH_SECRET, AUTH_DISCORD_ID, AUTH_DISCORD_SECRET, API_KEY, VERIFY_WEBHOOK_URL.
+  # NEXTAUTH_SECRET, AUTH_DISCORD_ID, AUTH_DISCORD_SECRET, VERIFY_WEBHOOK_URL. API_KEY comes
+  # from api-key.age.
   #   agenix -e website-env.age
   "website-env.age".publicKeys = keys.all-users ++ [keys.systems.vm];
 
@@ -35,10 +36,9 @@ in {
   #   agenix -e bot-token.age
   "bot-token.age".publicKeys = keys.all-users ++ [keys.systems.vm];
 
-  # The API's keys (modules/psychonaut/api), each a bare value. api-key is the bot's
-  # X-API-KEY (the website keeps its own copy, API_KEY in website-env.age), the other two
-  # open only some routes (X-DEV-KEY, X-EXP-KEY). Never empty, an empty header would
-  # match an empty key.
+  # The API's keys (modules/psychonaut/api), each a bare value. api-key is the
+  # X-API-KEY the bot and the website send, the other two open only some routes
+  # (X-DEV-KEY, X-EXP-KEY). Never empty, an empty header would match an empty key.
   #   openssl rand -hex 32 | tr -d '\n' | agenix -e api-dev-key.age
   "api-key.age".publicKeys = keys.all-users ++ [keys.systems.vm];
   "api-dev-key.age".publicKeys = keys.all-users ++ [keys.systems.vm];
