@@ -14,6 +14,7 @@ _: {
     # ../../modules/psychonaut/website.nix
     ../../modules/psychonaut/bot
     ../../modules/psychonaut/api
+    ../../modules/psychonaut/wiki
     ./hardware.nix
   ];
 
@@ -22,6 +23,9 @@ _: {
     id = "e031924e-4675-4e08-8621-55cfc88a0ef8";
     credentials = ../../secrets/cloudflared-vm.age;
   };
+
+  # PHP workers for the wiki, each can take PHP's 128 MB. The module's 32 don't fit in 4 GB.
+  services.mediawiki.poolConfig."pm.max_children" = 8;
 
   networking.hostName = "psychonaut-vm";
   # Marks the ZFS pool as this host's. Random, unique per host, never changed.

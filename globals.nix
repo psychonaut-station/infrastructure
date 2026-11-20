@@ -88,6 +88,11 @@ rec {
       }
     ];
   };
+  # MediaWiki (modules/psychonaut/wiki)
+  wiki = {
+    domain = "wiki-testing.sefa.moe";
+    name = "Psychonaut Station Wiki";
+  };
   # Still served by the production server (Coolify), the website links to it
   cdn.domain = "cdn.ss13.tr";
 

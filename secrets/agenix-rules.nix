@@ -44,6 +44,11 @@ in {
   "api-dev-key.age".publicKeys = keys.all-users ++ [keys.systems.vm];
   "api-exposed-key.age".publicKeys = keys.all-users ++ [keys.systems.vm];
 
+  # MediaWiki's "admin" password (modules/psychonaut/wiki), a bare value. Read only when
+  # the wiki is installed into an empty database, later: mediawiki-changePassword.
+  #   openssl rand -base64 24 | tr -d '\n' | agenix -e mediawiki-admin-password.age
+  "mediawiki-admin-password.age".publicKeys = keys.all-users ++ [keys.systems.vm];
+
   # vm's Cloudflare tunnel credentials (modules/cloudflared.nix), the JSON that
   # `cloudflared tunnel create` writes
   "cloudflared-vm.age".publicKeys = keys.all-users ++ [keys.systems.vm];
