@@ -138,8 +138,8 @@ in {
       mode = "0750";
     }
   ];
-  # Thumbnails are made again on demand, temp holds unfinished uploads
-  services.restic.backups.local.exclude = map (dir: "${globals.persist.system}${cfg.uploadsDir}/${dir}") ["thumb" "temp"];
+  # Thumbnails are made again on demand, temp holds unfinished uploads, lockdir holds empty lock files
+  services.restic.backups.local.exclude = map (dir: "${globals.persist.system}${cfg.uploadsDir}/${dir}") ["thumb" "temp" "lockdir"];
 
   # Caddy serves the uploads (0750 mediawiki:mediawiki). In the unit, so a deploy restarts
   # Caddy with it; extraGroups would only reload it, keeping the old groups.
