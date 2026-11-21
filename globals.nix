@@ -33,7 +33,11 @@ rec {
     port = 8080; # unprivileged, so Caddy needs no capability
     metrics-port = 2019; # for Prometheus
   };
-  containers.subnet = "10.88.100.0/24";
+  containers = {
+    subnet = "10.88.100.0/24";
+    # The host as containers see it, podman's bridge gateway in their /etc/hosts
+    host = "host.containers.internal";
+  };
   # Private, CGNAT, IPv6 ULA and link-local ranges: podman's network, VPN peers, the
   # provider's internal network. Denied to internet-facing services (IPAddressDeny).
   private-ranges = [
@@ -55,7 +59,12 @@ rec {
   };
   # The Discord bot's application and the server it serves (modules/psychonaut/bot).
   bot = {
-    container.uid = 2002;
+    container = {
+      # In containers.subnet, which Caddy lets in. No fixed MAC, nothing on the host
+      # connects to it, so no stale ARP entry to wait on.
+      address = "10.88.100.2";
+      uid = 2002;
+    };
     application-id = "1221854290226970786";
     guild-id = "605154109452189717";
     channels = {
@@ -75,9 +84,13 @@ rec {
     };
   };
   # The API (modules/psychonaut/api)
-  api = {
+  api = rec {
     port = 8081;
     domain = "api-testing.sefa.moe";
+    # Caddy's site for the website and the bot, opened on podman's bridge only. They
+    # reach the API there without going out to Cloudflare and back through the tunnel.
+    container-port = 8082;
+    container-url = "http://${containers.host}:${toString container-port}";
     database = "api";
     patreon-role = "1572343641333309450";
     servers = [

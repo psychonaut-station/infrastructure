@@ -13,7 +13,7 @@ with globals.bot; {
     submissions_channel = channels.submissions;
   };
   api = {
-    url = "https://${globals.api.domain}/v2";
+    url = "${globals.api.container-url}/v2";
     token = "@API_TOKEN@";
   };
   submission = {

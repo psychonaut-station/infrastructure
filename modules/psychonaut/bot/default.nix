@@ -12,7 +12,7 @@
   # the container module's RuntimeDirectory
   config-file = "/run/bot/config.toml";
   config-template = (pkgs.formats.toml {}).generate "bot-config.toml" (import ./config.nix {inherit globals;});
-  inherit (globals.bot.container) uid;
+  inherit (globals.bot.container) address uid;
 in {
   imports = [../../podman.nix ../image-signatures.nix];
 
@@ -40,6 +40,8 @@ in {
     # so auto-update goes back. Podman is ready at the first passing check, hence a wait.
     podman.sdnotify = "healthy";
     extraOptions = [
+      # Caddy lets in only containers.subnet (the API's container-url)
+      "--ip=${address}"
       # Hardening, it writes nothing
       "--cap-drop=all"
       "--security-opt=no-new-privileges"

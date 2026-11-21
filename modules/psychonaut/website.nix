@@ -36,7 +36,7 @@ in {
       PRODUCTION_URL = "https://${domain}";
       NEXTAUTH_URL = "https://${domain}";
       CDN_URL = "https://${globals.cdn.domain}";
-      API_URL = "https://${globals.api.domain}";
+      API_URL = globals.api.container-url;
     };
     environmentFiles = [config.age.secrets.website-env.path api-env];
     # The service counts as started only once the site answers. A new image that never

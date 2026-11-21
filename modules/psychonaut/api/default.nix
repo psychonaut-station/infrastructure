@@ -8,13 +8,14 @@
   globals,
   ...
 }: let
-  inherit (globals.api) domain port database;
+  inherit (globals.api) domain port container-port database;
   user = "api";
   package = pkgs.callPackage ./package.nix {src = inputs.psychonaut-api;};
   schema = let
     file = "${inputs.psychonaut-api}/database_schema.sql";
   in
     lib.throwIfNot (builtins.pathExists file) "psychonaut-api has no database_schema.sql" file;
+
   config-template = (pkgs.formats.toml {}).generate "api-config.toml" (import ./config.nix {inherit lib globals user;});
   # Placeholder in config.nix and the credential that replaces it
   secrets = {
@@ -23,6 +24,22 @@
     "@EXPOSED_KEY@" = "api-exposed-key";
     "@DISCORD_TOKEN@" = "bot-token";
   };
+
+  proxy = ''
+    reverse_proxy 127.0.0.1:${toString port} {
+      # Deploys restart the API, hold requests until it is back
+      lb_try_duration 10s
+    }
+  '';
+  log-format = ''
+    output file ${config.services.caddy.logDir}/access-${domain}.log
+    format filter {
+      # Caddy hides only Cookie and Authorization, not the API's key headers
+      request>headers>X-Api-Key delete
+      request>headers>X-Dev-Key delete
+      request>headers>X-Exp-Key delete
+    }
+  '';
 in {
   imports = [../../caddy.nix];
 
@@ -80,22 +97,22 @@ in {
   };
 
   services.caddy.virtualHosts."http://${domain}" = {
-    extraConfig = ''
-      reverse_proxy 127.0.0.1:${toString port} {
-        # Deploys restart the API, hold requests until it is back
-        lb_try_duration 10s
-      }
-    '';
-    # Caddy hides only Cookie and Authorization, not the API's key headers
-    logFormat = ''
-      output file ${config.services.caddy.logDir}/access-${domain}.log
-      format filter {
-        request>headers>X-Api-Key delete
-        request>headers>X-Dev-Key delete
-        request>headers>X-Exp-Key delete
-      }
-    '';
+    extraConfig = proxy;
+    logFormat = log-format;
   };
+
+  # For the containers (globals.api.container-url). Any address (0.0.0.0) because podman0
+  # appears only with the first container. Not a virtualHost, or cloudflared would route it.
+  services.caddy.extraConfig = ''
+    http://:${toString container-port} {
+      bind 0.0.0.0
+      ${proxy}
+      log {
+        ${log-format}
+      }
+    }
+  '';
+  networking.firewall.interfaces.podman0.allowedTCPPorts = [container-port];
 
   # ensureDatabases creates the database empty. A fresh install gets the schema from the
   # API's source; a restored dump or migrated data already has tables and is left alone.

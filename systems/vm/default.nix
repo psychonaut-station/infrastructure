@@ -11,7 +11,7 @@ _: {
     ../../modules/tgs
     ../../modules/backup.nix
     ../../modules/cloudflared.nix
-    # ../../modules/psychonaut/website.nix
+    ../../modules/psychonaut/website.nix
     ../../modules/psychonaut/bot
     ../../modules/psychonaut/api
     ../../modules/psychonaut/wiki
