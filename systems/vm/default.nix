@@ -26,6 +26,8 @@ _: {
 
   # PHP workers for the wiki, each can take PHP's 128 MB. The module's 32 don't fit in 4 GB.
   services.mediawiki.poolConfig."pm.max_children" = 8;
+  # Under the ~1.2 GB available with everything running
+  systemd.services.phpfpm-mediawiki.serviceConfig.MemoryMax = "768M";
 
   networking.hostName = "psychonaut-vm";
   # Marks the ZFS pool as this host's. Random, unique per host, never changed.

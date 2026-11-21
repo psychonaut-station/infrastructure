@@ -9,8 +9,8 @@
   ...
 }: let
   inherit (globals.wiki) domain;
+  inherit (config.services) caddy;
   cfg = config.services.mediawiki;
-  caddy = config.services.caddy;
 in {
   imports = [../../caddy.nix];
 
@@ -37,7 +37,7 @@ in {
         install -m 0644 ${./logo-icon.ico} $out/share/mediawiki/resources/assets/logo-icon.ico
       '';
     });
-    name = globals.wiki.name;
+    inherit (globals.wiki) name;
     url = "https://${domain}";
     # Caddy, below
     webserver = "none";
@@ -113,11 +113,28 @@ in {
       # Caddy connects from localhost; the visitor is the last address cloudflared
       # passes in X-Forwarded-For
       $wgCdnServersNoPurge = [ "127.0.0.1" ];
+
+      # Not in APCu, which every restart wipes. A deploy would log everyone out and
+      # re-render every page next to the game.
+      $wgSessionCacheType = CACHE_DB;
+      $wgParserCacheType = CACHE_DB;
+      $wgEnableSidebarCache = true;
+
+      # Whole pages for logged-out visitors, served without rendering. Not persisted,
+      # refills after a reboot. The default is under the uploads, which Caddy serves.
+      $wgUseFileCache = true;
+      $wgFileCacheDirectory = "$wgCacheDirectory/html";
     '';
   };
 
-  # secret.key is written once, keep it from Caddy, which reads this directory for the uploads
+  # Over it the kernel kills a PHP worker, not the game. It also covers
+  # what PHP runs (ImageMagick, Lua, pygmentize). A host can lower it.
+  systemd.services.phpfpm-mediawiki.serviceConfig.MemoryMax = lib.mkDefault "2G";
+
+  # secret.key is written once. Keep it from Caddy, which reads this directory for the
+  # uploads. Written 0600, and reset on every boot and deploy.
   systemd.services.mediawiki-init.serviceConfig.UMask = "0077";
+  systemd.tmpfiles.rules = ["z /var/lib/mediawiki/secret.key 0600 mediawiki mediawiki -"];
 
   environment.persistence.${globals.persist.system}.directories = [
     {
@@ -127,9 +144,12 @@ in {
       mode = "0750";
     }
   ];
+  # Thumbnails are made again on demand, temp holds unfinished uploads
+  services.restic.backups.local.exclude = map (dir: "${globals.persist.system}${cfg.uploadsDir}/${dir}") ["thumb" "temp"];
 
-  # The uploads are 0750 mediawiki:mediawiki, Caddy serves them
-  users.users.${caddy.user}.extraGroups = ["mediawiki"];
+  # Caddy serves the uploads (0750 mediawiki:mediawiki). In the unit, so a deploy restarts
+  # Caddy with it; extraGroups would only reload it, keeping the old groups.
+  systemd.services.caddy.serviceConfig.SupplementaryGroups = ["mediawiki"];
 
   services.caddy.virtualHosts."http://${domain}".extraConfig = let
     # Entry points run by PHP and files served as they are. Everything else is a page title.
@@ -146,11 +166,13 @@ in {
       not path_regexp ${php-files}
       not path_regexp ${static-files}
     }
+    # MediaWiki keeps these private: deleted files, unfinished uploads, its locks
+    @private-uploads path /images/deleted/* /images/temp/* /images/lockdir/*
 
     # MediaWiki reads the title from the original URI
     rewrite @page /index.php
 
-    handle /images/deleted/* {
+    handle @private-uploads {
       respond 404
     }
     handle_path /images/* {

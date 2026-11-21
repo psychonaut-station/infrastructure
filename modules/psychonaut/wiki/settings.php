@@ -38,15 +38,15 @@ $wgDefaultSkin = "vector-2022";
 
 ## Namespaces
 
-define( 'NS_KULLIYAT', 3000 );
-define( 'NS_KULLIYAT_TALK', 3001 );
+define( 'NS_CORPUS', 3000 );
+define( 'NS_CORPUS_TALK', 3001 );
 
-$wgExtraNamespaces[NS_KULLIYAT] = 'Külliyat';
-$wgExtraNamespaces[NS_KULLIYAT_TALK] = 'Külliyat_talk';
+$wgExtraNamespaces[NS_CORPUS] = 'Külliyat';
+$wgExtraNamespaces[NS_CORPUS_TALK] = 'Külliyat_talk';
 
-$wgContentNamespaces[] = NS_KULLIYAT;
-$wgNamespacesToBeSearchedDefault[NS_KULLIYAT] = true;
-$wgNonincludableNamespaces[] = NS_KULLIYAT_TALK;
+$wgContentNamespaces[] = NS_CORPUS;
+$wgNamespacesToBeSearchedDefault[NS_CORPUS] = true;
+$wgNonincludableNamespaces[] = NS_CORPUS_TALK;
 
 ## Extension settings
 
@@ -148,7 +148,6 @@ $wgGroupPermissions['bot']['suppressredirect'] = true;
 
 ## Admins
 
-$wgGroupPermissions['sysop']['*'] = true;
 $wgGroupPermissions['sysop']['createaccount'] = true;
 $wgGroupPermissions['sysop']['editmyoptions'] = true;
 $wgGroupPermissions['sysop']['showrealname'] = true;
