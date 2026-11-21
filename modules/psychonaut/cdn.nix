@@ -10,15 +10,17 @@
   # Serves the static files without TGS too. `or`: its module may not be imported.
   with-tgs = config.services.tgstation-server.enable or false;
   static = "/var/lib/cdn";
-  # Per instance, written by the game and TGS'. Caddy reads them as
-  # others, so they need umask 0022 over TGS's 0077.
+  # Per instance, written by the game and TGS's event scripts, read by Caddy's group
   game-files = map (instance: "${static}/${instance.name}") globals.tgs.instances;
+  group = "cdn";
   # The main instance's data dir. Inside TGS's home, which is 0700, so Caddy gets it
   # bind-mounted read-only into its own mount namespace.
   game-data = "${globals.tgs.instances-path}/${globals.tgs.main.name}/Configuration/GameStaticFiles/data";
   mounted = "/run/caddy/game-data";
 in {
   imports = [../caddy.nix];
+
+  users.groups.${group} = lib.mkIf with-tgs {};
 
   environment.persistence.${globals.persist.system}.directories = [
     {
@@ -28,13 +30,15 @@ in {
   ];
   # Built again on every deploy of the game. Also without TGS, which may have left files.
   services.restic.backups.local.exclude = map (dir: "${globals.persist.system}${dir}") game-files;
-  # Also fixes the owner on every boot
+  # Also fixes the owner on every boot. setgid gives new files the group, the default
+  # ACL makes them group-readable over TGS's and the game's umask 0077.
   systemd.tmpfiles.settings."10-cdn" = lib.mkIf with-tgs (lib.genAttrs game-files (_: {
     d = {
       user = tgs.username;
-      group = tgs.groupname;
-      mode = "0755";
+      inherit group;
+      mode = "2750";
     };
+    "a+".argument = "d:u::rwx,d:g::r-x,d:o::---";
   }));
   systemd.services.tgstation-server = lib.mkIf with-tgs {
     serviceConfig.ReadWritePaths = game-files;
@@ -42,7 +46,10 @@ in {
 
   # "-": skipped if missing, instead of failing Caddy's start (and every site). There is
   # no data dir before the game's first run, Caddy then needs a restart to mount it.
-  systemd.services.caddy.serviceConfig.BindReadOnlyPaths = lib.mkIf with-tgs ["-${game-data}:${mounted}"];
+  systemd.services.caddy.serviceConfig = lib.mkIf with-tgs {
+    BindReadOnlyPaths = ["-${game-data}:${mounted}"];
+    SupplementaryGroups = [group];
+  };
 
   services.caddy.virtualHosts."http://${domain}".extraConfig = ''
     encode gzip zstd

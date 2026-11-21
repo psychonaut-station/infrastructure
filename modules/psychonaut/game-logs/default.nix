@@ -14,9 +14,7 @@
 
   event-script = pkgs.writeShellScript "WorldReboot-game-logs.sh" ''
     # TGS runs it for every instance
-    [ "$(basename "$TGS_INSTANCE_ROOT")" = "${lib.escapeShellArg globals.tgs.main.name}" ] || exit 0
-    # TGS's 0077 would hide the output from Caddy
-    umask 0027
+    [ "$(basename "$TGS_INSTANCE_ROOT")" = ${lib.escapeShellArg globals.tgs.main.name} ] || exit 0
     exec ${lib.getExe pkgs.python3} ${./log-parser.py} \
       "$TGS_INSTANCE_ROOT/Configuration/GameStaticFiles/data/logs" ${dir}
   '';
@@ -42,11 +40,15 @@ in {
       mode = "2750";
     }
   ];
-  # Fixes the owner on every boot, impermanence sets it only on creation
-  systemd.tmpfiles.settings."10-game-logs".${dir}.d = {
-    user = tgs.username;
-    inherit group;
-    mode = "2750";
+  # Fixes the owner on every boot, impermanence sets it only on creation. The default
+  # ACL makes new files group-readable over TGS's umask 0077.
+  systemd.tmpfiles.settings."10-game-logs".${dir} = {
+    d = {
+      user = tgs.username;
+      inherit group;
+      mode = "2750";
+    };
+    "a+".argument = "d:u::rwx,d:g::r-x,d:o::---";
   };
 
   # From the unit, like the wiki's group. extraGroups would only reload Caddy
