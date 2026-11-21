@@ -29,7 +29,6 @@ in {
   services.mediawiki = {
     enable = true;
     package = pkgs.mediawiki.overrideAttrs (old: {
-      # Production's logos at the paths its LocalSettings.php uses
       postInstall = ''
         ${old.postInstall or ""}
         # Named here, the store paths carry a hash prefix
@@ -129,6 +128,9 @@ in {
   # secret.key is written once. Keep it from Caddy, which reads this directory for the
   # uploads. Written 0600, and reset on every boot and deploy.
   systemd.services.mediawiki-init.serviceConfig.UMask = "0077";
+  # Active after it runs, so a deploy that changes MediaWiki or its settings restarts it
+  # and runs update.php. Inactive, a deploy skips it.
+  systemd.services.mediawiki-init.serviceConfig.RemainAfterExit = true;
   systemd.tmpfiles.rules = ["z /var/lib/mediawiki/secret.key 0600 mediawiki mediawiki -"];
 
   environment.persistence.${globals.persist.system}.directories = [
