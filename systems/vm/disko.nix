@@ -1,6 +1,6 @@
 # BIOS boot (no /sys/firmware/efi on the provider), single virtio disk.
 # disko adds the EF02 partition's disk to boot.loader.grub.devices by itself.
-# Datasets and the @blank snapshot are what modules/impermanence.nix expects.
+# The pool itself is lib/zroot.nix.
 {globals, ...}: {
   disko.devices = {
     disk.main = {
@@ -41,53 +41,7 @@
       };
     };
 
-    zpool.zroot = {
-      type = "zpool";
-      # 4K sectors, the safe choice when a virtual disk doesn't report them
-      options.ashift = "12";
-      # Inherited by every dataset
-      rootFsOptions = {
-        mountpoint = "none";
-        compression = "zstd";
-        # journald sets ACLs on its files
-        acltype = "posixacl";
-        xattr = "sa";
-        atime = "off";
-        "com.sun:auto-snapshot" = "false";
-      };
-
-      datasets = {
-        # Emptied on every boot by rolling back to @blank, taken right after creation
-        root = {
-          type = "zfs_fs";
-          mountpoint = "/";
-          postCreateHook = "zfs list -H -o name zroot/root@blank || zfs snapshot zroot/root@blank";
-        };
-        nix = {
-          type = "zfs_fs";
-          mountpoint = "/nix";
-        };
-        persist = {
-          type = "zfs_fs";
-          mountpoint = globals.persist.root;
-        };
-        # The restic repository and the database dumps (modules/backup.nix). Not under
-        # /persist so the backup does not back up itself.
-        backup = {
-          type = "zfs_fs";
-          mountpoint = globals.backup.root;
-        };
-        # Never mounted. ZFS needs free space even to delete (copy-on-write), so this
-        # keeps a full pool recoverable: lower the reservation to make room.
-        reserved = {
-          type = "zfs_fs";
-          options = {
-            mountpoint = "none";
-            refreservation = "2G";
-          };
-        };
-      };
-    };
+    zpool.zroot = import ../../lib/zroot.nix {inherit globals;};
   };
 
   # /boot is a 1 GB partition, each generation can bring its own kernel and initrd

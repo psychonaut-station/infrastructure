@@ -1,4 +1,8 @@
-rec {
+# Shared values. `host` is the Colmena node's name (flake.nix), what differs between
+# hosts is written in place with `per-host`, one value per host.
+host: let
+  per-host = values: values.${host};
+in rec {
   # / is rolled back to empty on every boot (modules/impermanence.nix).
   # State survives only on the persistent dataset mounted at `root`.
   # persist.root and backup.root are dataset mountpoints, written into the ZFS pool at
@@ -55,7 +59,10 @@ rec {
       mac = "02:00:0a:58:64:01";
       uid = 2001;
     };
-    domain = "testing.sefa.moe";
+    domain = per-host {
+      vm = "testing.sefa.moe";
+      prod = "ss13.tr";
+    };
     redirs = {
       connect = ["byond://play.${website.domain}:${toString tgs.main.port}" 302];
       discord = ["https://discord.com/invite/gWJUzPG599" 307];
@@ -94,7 +101,10 @@ rec {
   # The API (modules/psychonaut/api)
   api = rec {
     port = 8081;
-    domain = "api-testing.sefa.moe";
+    domain = per-host {
+      vm = "api-testing.sefa.moe";
+      prod = "api.ss13.tr";
+    };
     # Caddy's site for the website and the bot, opened on podman's bridge only. They
     # reach the API there without going out to Cloudflare and back through the tunnel.
     container-port = 8082;
@@ -106,17 +116,29 @@ rec {
       map (instance: {
         name = instance.title;
         local-port = instance.port;
-        public-address = "5.10.223.246";
+        public-address = "play.${website.domain}";
       })
       tgs.instances;
   };
   # MediaWiki (modules/psychonaut/wiki)
   wiki = {
-    domain = "wiki-testing.sefa.moe";
+    domain = per-host {
+      vm = "wiki-testing.sefa.moe";
+      prod = "wiki.ss13.tr";
+    };
     name = "Psychonaut Station Wiki";
   };
   # Public files the website links to (modules/psychonaut/cdn.nix)
-  cdn.domain = "cdn-testing.sefa.moe";
+  cdn.domain = per-host {
+    vm = "cdn-testing.sefa.moe";
+    prod = "cdn.ss13.tr";
+  };
+
+  # The host's public IPv4, where players connect
+  public-address = per-host {
+    vm = "5.10.223.246";
+    prod = "88.99.198.158";
+  };
 
   ssh = {
     port = 22;
@@ -144,11 +166,17 @@ rec {
   vpn = {
     interface = "wg0";
     port = 51820;
-    address = "10.248.0.1";
+    address = per-host {
+      vm = "10.248.0.1";
+      prod = "10.249.0.1";
+    };
     peers = [
       {
         name = "sefa";
-        address = "10.248.0.2";
+        address = per-host {
+          vm = "10.248.0.2";
+          prod = "10.249.0.2";
+        };
         public-key = "ZEl5AlYsFAw/mjOzxjo5QY/zqs9SwJpB4jVTUWDf+0U=";
       }
     ];

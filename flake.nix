@@ -49,30 +49,32 @@
     fenix,
     ...
   }: let
-    globals = import ./globals.nix;
+    # globals.nix with the host's own values
+    globals = host: import ./globals.nix host;
+    # Colmena nodes, each configured in systems/<host>
+    hosts = ["vm" "prod"];
   in {
-    colmena = {
-      meta = {
-        nixpkgs = import nixpkgs {system = "x86_64-linux";};
-        # Passed to every module as an argument. The official TGS module expects `nixpkgs`.
-        specialArgs = {inherit inputs nixpkgs fenix globals;};
-      };
-
-      # Applied to every node
-      defaults = {
-        imports = [inputs.agenix.nixosModules.default];
-      };
-
-      vm = {
-        deployment = {
-          targetHost = "5.10.223.246";
-          targetUser = "deploy";
-          # The local link to cache.nixos.org is slow, let the server fetch and build itself.
-          buildOnTarget = true;
+    colmena =
+      {
+        meta = {
+          nixpkgs = import nixpkgs {system = "x86_64-linux";};
+          # Passed to every module as an argument.
+          specialArgs = {inherit inputs nixpkgs fenix;};
+          nodeSpecialArgs = nixpkgs.lib.genAttrs hosts (host: {globals = globals host;});
         };
-        imports = [./systems/vm];
-      };
-    };
+
+        # Applied to every node
+        defaults = {
+          imports = [inputs.agenix.nixosModules.default];
+        };
+      }
+      // nixpkgs.lib.genAttrs hosts (host: {
+        deployment = {
+          targetHost = (globals host).public-address;
+          targetUser = "deploy";
+        };
+        imports = [./systems/${host}];
+      });
 
     colmenaHive = colmena.lib.makeHive self.outputs.colmena;
     nixosConfigurations = self.colmenaHive.nodes;
