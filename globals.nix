@@ -56,6 +56,14 @@ rec {
       uid = 2001;
     };
     domain = "testing.sefa.moe";
+    redirs = {
+      connect = ["byond://play.${website.domain}:${toString tgs.game-port}" 302];
+      discord = ["https://discord.com/invite/gWJUzPG599" 307];
+      github = ["https://github.com/psychonaut-station" 307];
+      patreon = ["https://www.patreon.com/PsychonautStation" 308];
+      status = ["https://status.${website.domain}" 308];
+      wiki = ["https://${wiki.domain}" 308];
+    };
   };
   # The Discord bot's application and the server it serves (modules/psychonaut/bot).
   bot = {

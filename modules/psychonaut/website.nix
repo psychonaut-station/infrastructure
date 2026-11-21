@@ -77,8 +77,11 @@ in {
     serviceConfig.TimeoutStartSec = lib.mkForce "5min";
   };
 
-  services.caddy.virtualHosts = {
+  services.caddy.virtualHosts = let
+    redirs = lib.concatMapAttrsStringSep "\n" (name: value: "redir /${name} ${builtins.head value} ${toString (builtins.elemAt value 1)}") globals.website.redirs;
+  in {
     "http://${domain}".extraConfig = ''
+      ${redirs}
       reverse_proxy ${address}:${toString port} {
         # auto-update restarts the container, hold requests until it is back
         lb_try_duration 30s
