@@ -27,7 +27,8 @@
     # Required, unused with the socket
     host = "127.0.0.1";
     port = globals.mariadb.port;
-    game_database = globals.tgs.game-database;
+    # Reads one game's tables, the main instance's
+    game_database = globals.tgs.main.database;
     api_database = globals.api.database;
   };
   servers =

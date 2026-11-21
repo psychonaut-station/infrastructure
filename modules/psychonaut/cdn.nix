@@ -10,13 +10,12 @@
   # Serves the static files without TGS too. `or`: its module may not be imported.
   with-tgs = config.services.tgstation-server.enable or false;
   static = "/var/lib/cdn";
-  # TGS's event scripts put files for the game here. TGS's UMask is 0077.
-  # What writes here must leave its files world-readable (umask 0022), Caddy reads
-  # them as others. They are public anyway.
-  game-files = "${static}/${globals.tgs.game-instance}";
-  # Inside TGS's home, which is 0700, so Caddy gets the game's data dir bind-mounted
-  # read-only into its own mount namespace.
-  game-data = "${globals.tgs.instances-path}/${globals.tgs.game-instance}/Configuration/GameStaticFiles/data";
+  # Per instance, written by the game and TGS'. Caddy reads them as
+  # others, so they need umask 0022 over TGS's 0077.
+  game-files = map (instance: "${static}/${instance.name}") globals.tgs.instances;
+  # The main instance's data dir. Inside TGS's home, which is 0700, so Caddy gets it
+  # bind-mounted read-only into its own mount namespace.
+  game-data = "${globals.tgs.instances-path}/${globals.tgs.main.name}/Configuration/GameStaticFiles/data";
   mounted = "/run/caddy/game-data";
 in {
   imports = [../caddy.nix];
@@ -28,17 +27,17 @@ in {
     }
   ];
   # Built again on every deploy of the game. Also without TGS, which may have left files.
-  services.restic.backups.local.exclude = ["${globals.persist.system}${game-files}"];
+  services.restic.backups.local.exclude = map (dir: "${globals.persist.system}${dir}") game-files;
   # Also fixes the owner on every boot
-  systemd.tmpfiles.settings."10-cdn" = lib.mkIf with-tgs {
-    ${game-files}.d = {
+  systemd.tmpfiles.settings."10-cdn" = lib.mkIf with-tgs (lib.genAttrs game-files (_: {
+    d = {
       user = tgs.username;
       group = tgs.groupname;
       mode = "0755";
     };
-  };
+  }));
   systemd.services.tgstation-server = lib.mkIf with-tgs {
-    serviceConfig.ReadWritePaths = [game-files];
+    serviceConfig.ReadWritePaths = game-files;
   };
 
   # "-": skipped if missing, instead of failing Caddy's start (and every site). There is

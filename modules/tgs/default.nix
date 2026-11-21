@@ -226,6 +226,6 @@ in {
 
   networking.firewall.interfaces.${globals.vpn.interface}.allowedTCPPorts = [globals.tgs.port];
 
-  # DreamDaemon, game traffic is TCP only. Must match the port set on the TGS instance.
-  networking.firewall.allowedTCPPorts = [globals.tgs.game-port];
+  # DreamDaemon, game traffic is TCP only
+  networking.firewall.allowedTCPPorts = map (instance: instance.port) globals.tgs.instances;
 }

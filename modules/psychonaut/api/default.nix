@@ -10,6 +10,7 @@
 }: let
   inherit (globals.api) domain port container-port database;
   user = "api";
+  game-databases = map (instance: instance.database) globals.tgs.instances;
   package = pkgs.callPackage ./package.nix {src = inputs.psychonaut-api;};
   schema = let
     file = "${inputs.psychonaut-api}/database_schema.sql";
@@ -54,16 +55,14 @@ in {
   users.groups.${user} = {};
 
   # unix_socket authentication lets in the system user of the same name only. It writes
-  # to the game's discord_links, a grant on one table fails while the table doesn't exist.
+  # to the games' discord_links, a grant on one table fails while the table doesn't exist.
   services.mysql = {
     ensureDatabases = [database];
     ensureUsers = [
       {
         name = user;
-        ensurePermissions = {
-          "${database}.*" = "SELECT, INSERT, UPDATE";
-          "${globals.tgs.game-database}.*" = "SELECT, INSERT, UPDATE";
-        };
+        # Its own database and every instance's
+        ensurePermissions = lib.genAttrs (map (db: "${db}.*") ([database] ++ game-databases)) (_: "SELECT, INSERT, UPDATE");
       }
     ];
   };

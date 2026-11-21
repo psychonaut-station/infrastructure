@@ -57,9 +57,9 @@ rec {
     };
     domain = "testing.sefa.moe";
     redirs = {
-      connect = ["byond://play.${website.domain}:${toString tgs.game-port}" 302];
+      connect = ["byond://play.${website.domain}:${toString tgs.main.port}" 302];
       discord = ["https://discord.com/invite/gWJUzPG599" 307];
-      github = ["https://github.com/psychonaut-station" 307];
+      github = ["https://github.com/psychonaut-station" 308];
       patreon = ["https://www.patreon.com/PsychonautStation" 308];
       status = ["https://status.${website.domain}" 308];
       wiki = ["https://${wiki.domain}" 308];
@@ -101,13 +101,14 @@ rec {
     container-url = "http://${containers.host}:${toString container-port}";
     database = "api";
     patreon-role = "1572343641333309450";
-    servers = [
-      {
-        name = "Psychonaut Station";
-        local-port = tgs.game-port;
+    # Game servers it reports, one per TGS instance
+    servers =
+      map (instance: {
+        name = instance.title;
+        local-port = instance.port;
         public-address = "5.10.223.246";
-      }
-    ];
+      })
+      tgs.instances;
   };
   # MediaWiki (modules/psychonaut/wiki)
   wiki = {
@@ -124,15 +125,20 @@ rec {
 
   tgs = rec {
     port = 5000;
-    game-port = 3131;
-    # The game's own database (not created yet)
-    game-database = "ss13";
     # TGS's Prometheus metrics, scraped on localhost, not opened in the firewall
     prometheus-port = 5001;
     root-path = "/var/lib/tgstation-server";
     instances-path = "${root-path}/instances";
-    # The game's instance directory under instances-path
-    game-instance = "tgstation";
+    # The instances, created in the panel. The first is the main one.
+    instances = [
+      {
+        name = "tgstation"; # its directory under instances-path
+        title = "Psychonaut Station"; # the API's server name
+        port = 3131; # DreamDaemon's, must match the instance's setting
+        database = "ss13"; # the game's own database (created manually)
+      }
+    ];
+    main = builtins.head instances;
   };
 
   vpn = {

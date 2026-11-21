@@ -1,5 +1,5 @@
-# Public round logs at /logs/ on the website's host. After each round TGS runs
-# log-parser.py, which writes a filtered copy of the game's logs (a few files, no IPs,
+# Public round logs at /logs/ on the website's host, the main TGS instance's only.
+# After each round TGS runs log-parser.py, which writes a filtered copy of the game's logs (a few files, no IPs,
 # secret or admin-private lines) gzipped to `dir`. Caddy sends the files as they are.
 {
   config,
@@ -13,6 +13,8 @@
   tgs = config.services.tgstation-server;
 
   event-script = pkgs.writeShellScript "WorldReboot-game-logs.sh" ''
+    # TGS runs it for every instance
+    [ "$(basename "$TGS_INSTANCE_ROOT")" = "${lib.escapeShellArg globals.tgs.main.name}" ] || exit 0
     # TGS's 0077 would hide the output from Caddy
     umask 0027
     exec ${lib.getExe pkgs.python3} ${./log-parser.py} \
