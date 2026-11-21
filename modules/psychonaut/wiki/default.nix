@@ -12,7 +12,14 @@
   inherit (config.services) caddy;
   cfg = config.services.mediawiki;
 in {
-  imports = [../../caddy.nix];
+  imports = [../../caddy.nix ../../mariadb.nix];
+
+  assertions = [
+    {
+      assertion = lib.versions.majorMinor cfg.package.version == "1.45";
+      message = "MediaWiki is ${cfg.package.version}, the wiki's extensions are pinned to REL1_45";
+    }
+  ];
 
   age.secrets.mediawiki-admin-password = {
     file = ../../../secrets/mediawiki-admin-password.age;
@@ -21,14 +28,7 @@ in {
 
   services.mediawiki = {
     enable = true;
-    package = pkgs.mediawiki.overrideAttrs (old: rec {
-      # Pinned here, not by nixpkgs, a flake.lock update can't move it to another branch,
-      # and the pinned extensions follow its REL branch. Bump them together.
-      version = "1.45.7";
-      src = pkgs.fetchurl {
-        url = "https://releases.wikimedia.org/mediawiki/${lib.versions.majorMinor version}/mediawiki-${version}.tar.gz";
-        hash = "sha256-YiRCbF50nrpBKOcM+MnC0lRhO08OJcC7Yws6MaA+bZM=";
-      };
+    package = pkgs.mediawiki.overrideAttrs (old: {
       # Production's logos at the paths its LocalSettings.php uses
       postInstall = ''
         ${old.postInstall or ""}
@@ -119,11 +119,6 @@ in {
       $wgSessionCacheType = CACHE_DB;
       $wgParserCacheType = CACHE_DB;
       $wgEnableSidebarCache = true;
-
-      # Whole pages for logged-out visitors, served without rendering. Not persisted,
-      # refills after a reboot. The default is under the uploads, which Caddy serves.
-      $wgUseFileCache = true;
-      $wgFileCacheDirectory = "$wgCacheDirectory/html";
     '';
   };
 
@@ -199,6 +194,11 @@ in {
       name = "MediaWiki";
       # By the title PHP-FPM sets, its comm is Nix's wrapper (.php-fpm-wrappe)
       cmdline = ["^php-fpm: (master process .*phpfpm-mediawiki|pool mediawiki)"];
+    }
+    {
+      name = "MediaWiki";
+      # Maintenance scripts: mediawiki-init, the mediawiki-* wrappers
+      cmdline = ["/maintenance/run\\.php"];
     }
   ];
 }
