@@ -16,6 +16,7 @@ _: {
     ../../modules/psychonaut/api
     ../../modules/psychonaut/wiki
     ../../modules/psychonaut/game-logs
+    ../../modules/psychonaut/cdn.nix
     ./hardware.nix
   ];
 

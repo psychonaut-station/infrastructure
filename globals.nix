@@ -114,8 +114,8 @@ rec {
     domain = "wiki-testing.sefa.moe";
     name = "Psychonaut Station Wiki";
   };
-  # Still served by the production server (Coolify), the website links to it
-  cdn.domain = "cdn.ss13.tr";
+  # Public files the website links to (modules/psychonaut/cdn.nix)
+  cdn.domain = "cdn-testing.sefa.moe";
 
   ssh = {
     port = 22;
@@ -131,6 +131,8 @@ rec {
     prometheus-port = 5001;
     root-path = "/var/lib/tgstation-server";
     instances-path = "${root-path}/instances";
+    # The game's instance directory under instances-path
+    game-instance = "tgstation";
   };
 
   vpn = {
