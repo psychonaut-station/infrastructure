@@ -1,5 +1,5 @@
 # agenix recipients: who can decrypt each secret. Not imported by the NixOS config.
-# Each host has its own copy of every secret in secrets/<host>/ (modules read it from
+# Each host has its own copies in secrets/<host>/ (modules read them from
 # globals.secrets), readable by the owner's keys and that host only, so a test host
 # never holds production's secrets. From this directory: `agenix -e <host>/<name>.age`.
 let

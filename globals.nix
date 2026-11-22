@@ -48,7 +48,8 @@ in rec {
   };
 
   # Private, CGNAT, IPv6 ULA and link-local ranges: podman's network, VPN peers, the
-  # provider's internal network. Denied to internet-facing services (IPAddressDeny).
+  # provider's internal network. Denied to internet-facing services (IPAddressDeny) and
+  # containers (modules/podman.nix, which reads only the CIDR ones).
   private-ranges = [
     "10.0.0.0/8"
     "172.16.0.0/12"
@@ -196,10 +197,12 @@ in rec {
         name = "tgstation"; # its directory under instances-path
         title = "Psychonaut Station"; # the API's server name
         port = 3131; # DreamDaemon's, must match the instance's setting
-        database = "ss13"; # the game's own database (created manually)
+        database = "ss13"; # the game's own database, "" for none
       }
     ];
     main = builtins.head instances;
+    # The games' databases
+    databases = builtins.filter (database: database != "") (map (instance: instance.database) instances);
   };
 
   vpn = {

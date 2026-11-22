@@ -11,7 +11,7 @@
     ip = lib.filter (lib.hasInfix ".") globals.private-ranges ++ ["169.254.0.0/16"];
     ip6 = lib.filter (lib.hasInfix ":") globals.private-ranges ++ ["fe80::/10"];
   };
-  deny = family: ''iifname "podman0" ${family} daddr { ${lib.concatStringsSep ", " private-ranges.${family}} } drop'';
+  deny = family: ''iifname "podman0" ${family} daddr { ${lib.concatStringsSep ", " private-ranges.${family}} } reject'';
 in {
   imports = [./backup/options.nix];
 

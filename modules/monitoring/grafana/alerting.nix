@@ -56,7 +56,7 @@ in {
         (rule {
           uid = "failed-unit";
           title = "Failed unit";
-          # Also a failed backup (restic-backups-local, mysql-backup)
+          # Also a failed backup (restic-backups-*, mysql-backup)
           expr = ''node_systemd_unit_state{state="failed"} == 1'';
           above = 0;
           # Short-lived units can be failed for a moment and then go away (podman's

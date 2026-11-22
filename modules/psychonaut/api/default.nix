@@ -10,7 +10,6 @@
 }: let
   inherit (globals.api) domain port container-port database;
   user = "api";
-  game-databases = map (instance: instance.database) globals.tgs.instances;
   package = pkgs.callPackage ./package.nix {src = inputs.psychonaut-api;};
   schema = let
     file = "${inputs.psychonaut-api}/database_schema.sql";
@@ -62,7 +61,7 @@ in {
       {
         name = user;
         # Its own database and every instance's
-        ensurePermissions = lib.genAttrs (map (db: "${db}.*") ([database] ++ game-databases)) (_: "SELECT, INSERT, UPDATE");
+        ensurePermissions = lib.genAttrs (map (db: "${db}.*") ([database] ++ globals.tgs.databases)) (_: "SELECT, INSERT, UPDATE");
       }
     ];
   };

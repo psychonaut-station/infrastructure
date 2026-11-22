@@ -25,12 +25,8 @@
     };
   };
 
-  systemd.services.restic-backups-gdrive = {
-    # Not at the same time, if the host has the local backup too
-    after = ["restic-backups-local.service"];
-    # A oneshot has no limit by default and a stuck upload would never fail, so no alert
-    serviceConfig.TimeoutStartSec = "6h";
-  };
+  # Not at the same time, if the host has the local backup too
+  systemd.services.restic-backups-gdrive.after = ["restic-backups-local.service"];
 
   # restic runs rclone. Adds to the group common.nix declares.
   services.prometheus.exporters.process.settings.process_names = [

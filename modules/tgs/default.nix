@@ -47,13 +47,14 @@ in {
   };
 
   services.mysql = {
-    ensureDatabases = [database];
     ensureUsers = [
       {
         name = user;
         ensurePermissions."${database}.*" = "ALL PRIVILEGES";
       }
     ];
+    # TGS's own and the games'. Created empty, a game's schema comes from its codebase.
+    ensureDatabases = [database] ++ globals.tgs.databases;
   };
 
   # Sandboxing with TGS's exceptions. Every child gets it too: DreamDaemon, PreCompile, cargo, tgui's npm scripts.
