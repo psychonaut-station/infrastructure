@@ -1,7 +1,17 @@
 # Containers, run by podman as systemd services (podman-<name>.service). Service modules
 # declare theirs in virtualisation.oci-containers.containers and import this module.
-{globals, ...}: let
+{
+  lib,
+  globals,
+  ...
+}: let
   storage = "/var/lib/containers";
+  # nftables has no name for link-local like systemd's
+  private-ranges = {
+    ip = lib.filter (lib.hasInfix ".") globals.private-ranges ++ ["169.254.0.0/16"];
+    ip6 = lib.filter (lib.hasInfix ":") globals.private-ranges ++ ["fe80::/10"];
+  };
+  deny = family: ''iifname "podman0" ${family} daddr { ${lib.concatStringsSep ", " private-ranges.${family}} } drop'';
 in {
   imports = [./backup/options.nix];
 
@@ -23,11 +33,12 @@ in {
   environment.persistence.${globals.persist.system}.directories = [storage];
   psychonaut.backup.exclude = ["${globals.persist.system}${storage}"];
 
-  # The firewall drops forwarded traffic (filterForward in base.nix), which includes
-  # connections containers open to the outside (APIs, Discord). Replies and port
-  # forwards to containers are already allowed. podman0 is podman's default network.
-  # Not into the VPN: podman masquerades, so the peers would see the host connecting.
+  # Containers reach the internet, but not private networks (yt-dlp fetches any URL) or the
+  # VPN, whose peers would see the host connecting. Other forwarded traffic is dropped
+  # (filterForward in base.nix).
   networking.firewall.extraForwardRules = ''
+    ${deny "ip"}
+    ${deny "ip6"}
     iifname "podman0" oifname != "${globals.vpn.interface}" accept comment "containers reach out, not into the VPN"
   '';
 
