@@ -40,11 +40,13 @@ in rec {
     port = 8080; # unprivileged, so Caddy needs no capability
     metrics-port = 2019; # for Prometheus
   };
+
   containers = {
     subnet = "10.88.100.0/24";
     # The host as containers see it, podman's bridge gateway in their /etc/hosts
     host = "host.containers.internal";
   };
+
   # Private, CGNAT, IPv6 ULA and link-local ranges: podman's network, VPN peers, the
   # provider's internal network. Denied to internet-facing services (IPAddressDeny).
   private-ranges = [
@@ -55,7 +57,9 @@ in rec {
     "fc00::/7"
     "link-local"
   ];
+
   cloudflared.metrics-port = 20241;
+
   website = {
     container = {
       address = "10.88.100.1";
@@ -75,6 +79,7 @@ in rec {
       wiki = ["https://${wiki.domain}" 308];
     };
   };
+
   # The Discord bot's application and the server it serves (modules/psychonaut/bot).
   bot = {
     container = {
@@ -83,15 +88,33 @@ in rec {
       address = "10.88.100.2";
       uid = 2002;
     };
-    application-id = "1221854290226970786";
-    guild-id = "605154109452189717";
+    application-id = per-host {
+      vm = "1221854290226970786";
+      prod = "1220007595834605718";
+    };
+    guild-id = per-host {
+      vm = "605154109452189717";
+      prod = "913790339557494845";
+    };
     channels = {
-      verify = "864092758025568257";
-      submissions = "1300782796482154538";
+      verify = per-host {
+        vm = "864092758025568257";
+        prod = "1287804692759445574";
+      };
+      submissions = per-host {
+        vm = "1300782796482154538";
+        prod = "1299861982425649173";
+      };
     };
     submission = {
-      role = "1284510448351318161";
-      help-thread = "1571256096927256697";
+      role = per-host {
+        vm = "1284510448351318161";
+        prod = "913826227142418482";
+      };
+      help-thread = per-host {
+        vm = "1571256096927256697";
+        prod = "1405611179404955758";
+      };
       questions = [
         "BYOND ckeyiniz (küçük harflerle bitişik olan) nedir, kullandığınız başka hesaplar var mı?"
         "SS13 ile ne zaman ve nasıl tanıştınız, oynadığınız başka sunucular var mı?"
@@ -101,6 +124,7 @@ in rec {
       ];
     };
   };
+
   # The API (modules/psychonaut/api)
   api = rec {
     port = 8081;
@@ -123,6 +147,7 @@ in rec {
       })
       tgs.instances;
   };
+
   # MediaWiki (modules/psychonaut/wiki)
   wiki = {
     domain = per-host {
@@ -131,6 +156,7 @@ in rec {
     };
     name = "Psychonaut Station Wiki";
   };
+
   # Public files the website links to (modules/psychonaut/cdn.nix)
   cdn.domain = per-host {
     vm = "cdn-testing.sefa.moe";
