@@ -58,7 +58,14 @@ let
   ];
 
   hosts = {
-    vm = common;
+    vm =
+      common
+      ++ [
+        # rclone's config with the `gdrive` remote (modules/backup-gdrive.nix): its own
+        # OAuth client, scope drive.file, and token, made with `rclone config`
+        #   agenix -e vm/rclone-gdrive.age < rclone.conf
+        "rclone-gdrive"
+      ];
     prod = common;
   };
 

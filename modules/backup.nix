@@ -1,7 +1,7 @@
 # Nightly backup into a restic repository on this host. The repository is not a backup
 # by itself (same disk): the owner's desktop pulls it over the VPN with
-# scripts/pull-backup.sh. Pointing `repository` at a remote (B2, a storage box) later
-# needs no other change.
+# scripts/pull-backup.sh, and modules/backup-gdrive.nix keeps a second repository on
+# Google Drive.
 #
 # Restore on another machine (the password is in secrets/<host>/restic-password.age):
 #   restic -r <repo> snapshots
@@ -88,7 +88,7 @@ in {
   services.prometheus.exporters.process.settings.process_names = [
     {
       name = "backup";
-      comm = ["restic" "mariadb-dump" "mysqldump" "zstd"];
+      comm = ["restic" "mariadb-dump" "mysqldump" "zstd" "rclone"];
     }
   ];
 }
