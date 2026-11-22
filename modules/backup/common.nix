@@ -21,7 +21,7 @@ in {
 
   # Defaults of each backup, one can set its own
   options.services.restic.backups = lib.mkOption {
-    type = lib.types.attrsOf (lib.types.submodule {
+    type = lib.types.attrsOf (lib.types.submodule (backup: {
       passwordFile = lib.mkDefault config.age.secrets.restic-password.path;
       initialize = lib.mkDefault true;
       # Everything the host keeps across reboots.
@@ -37,7 +37,10 @@ in {
       ];
       # Structure check after each run (does not read the data back)
       runCheck = lib.mkDefault true;
-    });
+      # A killed prune or check leaves its lock behind, which would fail every later run.
+      # Removes stale locks only. Fails while there is no repository yet.
+      backupPrepareCommand = lib.mkDefault "${lib.getExe backup.config.package} unlock || true";
+    }));
   };
 
   config = {
@@ -68,13 +71,20 @@ in {
           serviceConfig = background;
         })
       config.services.restic.backups
-      // {mysql-backup.serviceConfig = background;};
+      // {
+        mysql-backup = {
+          # A missed backup runs on boot, and would dump before MariaDB is up
+          requires = ["mysql.service"];
+          after = ["mysql.service"];
+          serviceConfig = background;
+        };
+      };
 
     # Program group for the process exporter (modules/monitoring), unused without it
     services.prometheus.exporters.process.settings.process_names = [
       {
         name = "backup";
-        comm = ["restic" "mariadb-dump" "mysqldump" "zstd"];
+        comm = [".restic-wrapped" "mariadb-dump" "mysqldump" "zstd"];
       }
     ];
   };

@@ -10,13 +10,15 @@
 # script prints what is left to do.
 #
 # Not rotated here, since a new file alone would break something:
-#   restic-password      the repository keeps its own copy of the key: change it on the
-#                        host first (restic key passwd), or the next backup fails
+#   restic-password      each repository (local, Google Drive) keeps its own copy of the
+#                        key. Change it in all of them on the host first (restic key
+#                        passwd), or the next backup fails
 #   grafana-secret-key   encrypts the keys to what Grafana keeps in its database, a new
 #                        one leaves them unreadable
 #   monitor-password     a password you choose and type into Cockpit
 #   bot-token, website-env, grafana-discord-webhook, cloudflared
 #                        issued by Discord and Cloudflare, rotated there
+#   rclone-gdrive        issued by Google, made again with rclone config
 set -euo pipefail
 
 all=(api-key api-dev-key api-exposed-key grafana-admin-password mediawiki-admin-password)
