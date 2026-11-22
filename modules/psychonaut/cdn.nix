@@ -18,7 +18,7 @@
   game-data = "${globals.tgs.instances-path}/${globals.tgs.main.name}/Configuration/GameStaticFiles/data";
   mounted = "/run/caddy/game-data";
 in {
-  imports = [../caddy.nix];
+  imports = [../caddy.nix ../backup/options.nix];
 
   users.groups.${group} = lib.mkIf with-tgs {};
 
@@ -29,7 +29,7 @@ in {
     }
   ];
   # Built again on every deploy of the game. Also without TGS, which may have left files.
-  services.restic.backups.local.exclude = map (dir: "${globals.persist.system}${dir}") game-files;
+  psychonaut.backup.exclude = map (dir: "${globals.persist.system}${dir}") game-files;
   # Also fixes the owner on every boot. setgid gives new files the group, the default
   # ACL makes them group-readable over TGS's and the game's umask 0077.
   systemd.tmpfiles.settings."10-cdn" = lib.mkIf with-tgs (lib.genAttrs game-files (_: {

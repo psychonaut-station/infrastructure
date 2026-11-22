@@ -17,7 +17,7 @@ in rec {
   };
 
   backup = rec {
-    # The restic repository and the database dumps (modules/backup.nix), on their own
+    # The local restic repository and the database dumps (modules/backup), on their own
     # dataset outside /persist so the backup does not back up itself
     root = "/backup";
     # scripts/pull-backup.sh has the same path hard-coded

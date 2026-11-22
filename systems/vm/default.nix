@@ -9,8 +9,8 @@
     ../../modules/cockpit.nix
     ../../modules/monitoring
     ../../modules/tgs
-    ../../modules/backup.nix
-    ../../modules/backup-gdrive.nix
+    ../../modules/backup/local.nix
+    ../../modules/backup/gdrive.nix
     ../../modules/cloudflared.nix
     ../../modules/psychonaut/website.nix
     ../../modules/psychonaut/bot

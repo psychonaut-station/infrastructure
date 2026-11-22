@@ -16,6 +16,8 @@
     static_configs = [{targets = ["127.0.0.1:${toString port}"];}];
   };
 in {
+  imports = [../backup/options.nix];
+
   services.prometheus = {
     enable = true;
     listenAddress = "127.0.0.1";
@@ -79,5 +81,5 @@ in {
   ];
 
   # Not worth restoring
-  services.restic.backups.local.exclude = ["${globals.persist.system}/var/lib/${stateDir}"];
+  psychonaut.backup.exclude = ["${globals.persist.system}/var/lib/${stateDir}"];
 }

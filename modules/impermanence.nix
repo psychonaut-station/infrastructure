@@ -5,7 +5,7 @@
 # Each module persists its own state next to its service:
 #   environment.persistence.${globals.persist.system}.directories = [...];
 # Anything not listed is gone after a reboot. Everything under globals.persist.root is
-# backed up (modules/backup.nix).
+# backed up (modules/backup).
 {
   config,
   inputs,

@@ -11,7 +11,7 @@ let
     #   mkpasswd -m yescrypt | tr -d '\n' | agenix -e <host>/monitor-password.age
     "monitor-password"
 
-    # restic repository password (modules/backup.nix). The backups can't be read without
+    # restic repository password (modules/backup). The backups can't be read without
     # it, so keep a copy outside this repository too (a password manager).
     #   openssl rand -base64 32 | tr -d '\n' | agenix -e <host>/restic-password.age
     "restic-password"
@@ -57,15 +57,15 @@ let
     "cloudflared"
   ];
 
+  vm = [
+    # The rclone config with the `gdrive` remote (modules/backup/gdrive.nix). Its own
+    # OAuth client, scope drive.file, and token, made with `rclone config`
+    #   agenix -e vm/rclone-gdrive.age < rclone.conf
+    "rclone-gdrive"
+  ];
+
   hosts = {
-    vm =
-      common
-      ++ [
-        # rclone's config with the `gdrive` remote (modules/backup-gdrive.nix): its own
-        # OAuth client, scope drive.file, and token, made with `rclone config`
-        #   agenix -e vm/rclone-gdrive.age < rclone.conf
-        "rclone-gdrive"
-      ];
+    vm = common ++ vm;
     prod = common;
   };
 

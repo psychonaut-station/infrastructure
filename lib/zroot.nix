@@ -1,5 +1,5 @@
 # The ZFS pool every host uses, for disko (systems/<host>/disko.nix adds its disks).
-# Datasets and the @blank snapshot are what modules/impermanence.nix and modules/backup.nix
+# Datasets and the @blank snapshot are what modules/impermanence.nix and modules/backup
 # expect. Applied only at install, changing it later changes nothing on an installed pool.
 {globals}: {
   type = "zpool";
@@ -31,7 +31,7 @@
       type = "zfs_fs";
       mountpoint = globals.persist.root;
     };
-    # The restic repository and the database dumps (modules/backup.nix). Not under
+    # The restic repository and the database dumps (modules/backup). Not under
     # /persist so the backup does not back up itself.
     backup = {
       type = "zfs_fs";

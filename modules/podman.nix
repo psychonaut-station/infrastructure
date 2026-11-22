@@ -3,6 +3,8 @@
 {globals, ...}: let
   storage = "/var/lib/containers";
 in {
+  imports = [./backup/options.nix];
+
   virtualisation.podman.enable = true;
   virtualisation.oci-containers.backend = "podman";
 
@@ -19,7 +21,7 @@ in {
   # Images, so a reboot does not pull them all again. The registry has them, no backup.
   # Containers are recreated on every start and keep nothing here.
   environment.persistence.${globals.persist.system}.directories = [storage];
-  services.restic.backups.local.exclude = ["${globals.persist.system}${storage}"];
+  psychonaut.backup.exclude = ["${globals.persist.system}${storage}"];
 
   # The firewall drops forwarded traffic (filterForward in base.nix), which includes
   # connections containers open to the outside (APIs, Discord). Replies and port

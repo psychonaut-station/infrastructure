@@ -12,7 +12,7 @@
   inherit (config.services) caddy;
   cfg = config.services.mediawiki;
 in {
-  imports = [../../caddy.nix ../../mariadb.nix];
+  imports = [../../caddy.nix ../../mariadb.nix ../../backup/options.nix];
 
   assertions = [
     {
@@ -139,7 +139,7 @@ in {
     }
   ];
   # Thumbnails are made again on demand, temp holds unfinished uploads, lockdir holds empty lock files
-  services.restic.backups.local.exclude = map (dir: "${globals.persist.system}${cfg.uploadsDir}/${dir}") ["thumb" "temp" "lockdir"];
+  psychonaut.backup.exclude = map (dir: "${globals.persist.system}${cfg.uploadsDir}/${dir}") ["thumb" "temp" "lockdir"];
 
   # Caddy serves the uploads (0750 mediawiki:mediawiki). In the unit, so a deploy restarts
   # Caddy with it; extraGroups would only reload it, keeping the old groups.

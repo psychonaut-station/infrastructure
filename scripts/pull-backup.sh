@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Copies a host's restic repository (modules/backup.nix) to this machine over the VPN.
+# Copies a host's restic repository (modules/backup/local.nix) to this machine over the VPN.
 #
 #   scripts/pull-backup.sh [destination]
 #
