@@ -137,7 +137,10 @@ in rec {
     container-port = 8082;
     container-url = "http://${containers.host}:${toString container-port}";
     database = "api";
-    patreon-role = "1572343641333309450";
+    patreon-role = per-host {
+      vm = "1572343641333309450";
+      prod = "1185650476742619186";
+    };
     # Game servers it reports, one per TGS instance
     servers =
       map (instance: {
