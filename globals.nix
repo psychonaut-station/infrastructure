@@ -151,6 +151,13 @@ in rec {
       tgs.instances;
   };
 
+  # yt-dlp for the game (modules/psychonaut/ytdlp.nix)
+  ytdlp.container = {
+    address = "10.88.100.3";
+    mac = "02:00:0a:58:64:03";
+    uid = 2003;
+  };
+
   # MediaWiki (modules/psychonaut/wiki)
   wiki = {
     domain = per-host {
