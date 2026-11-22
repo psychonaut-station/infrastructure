@@ -1,4 +1,4 @@
-_: {
+{globals, ...}: {
   imports = [
     ../../modules/base.nix
     ../../modules/impermanence.nix
@@ -23,7 +23,7 @@ _: {
   # Cloudflare tunnel psychonaut-vm
   psychonaut.tunnel = {
     id = "e031924e-4675-4e08-8621-55cfc88a0ef8";
-    credentials = ../../secrets/cloudflared-vm.age;
+    credentials = globals.secrets "cloudflared.age";
   };
 
   # PHP workers for the wiki, each can take PHP's 128 MB. The module's 32 don't fit in 4 GB.

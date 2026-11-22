@@ -22,7 +22,7 @@ in {
   ];
 
   age.secrets.mediawiki-admin-password = {
-    file = ../../../secrets/mediawiki-admin-password.age;
+    file = globals.secrets "mediawiki-admin-password.age";
     owner = "mediawiki";
   };
 

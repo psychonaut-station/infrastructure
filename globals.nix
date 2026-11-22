@@ -3,6 +3,9 @@
 host: let
   per-host = values: values.${host};
 in rec {
+  # This host's agenix secrets, each host has its own copies (secrets/agenix-rules.nix)
+  secrets = secret: ./secrets/${host}/${secret};
+
   # / is rolled back to empty on every boot (modules/impermanence.nix).
   # State survives only on the persistent dataset mounted at `root`.
   # persist.root and backup.root are dataset mountpoints, written into the ZFS pool at

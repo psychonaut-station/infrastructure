@@ -3,7 +3,7 @@
 # scripts/pull-backup.sh. Pointing `repository` at a remote (B2, a storage box) later
 # needs no other change.
 #
-# Restore on another machine (the password is in secrets/restic-password.age):
+# Restore on another machine (the password is in secrets/<host>/restic-password.age):
 #   restic -r <repo> snapshots
 #   restic -r <repo> restore latest --target <dir> [--include <path>]
 {
@@ -17,7 +17,7 @@
   tgs-root = persisted globals.tgs.root-path;
   tgs-instances = persisted globals.tgs.instances-path;
 in {
-  age.secrets.restic-password.file = ../secrets/restic-password.age;
+  age.secrets.restic-password.file = globals.secrets "restic-password.age";
 
   # A dump is consistent, while copying MariaDB's files during writes can give a copy
   # that does not start. InnoDB dumps in one transaction without locking the tables.

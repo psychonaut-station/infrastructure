@@ -1,6 +1,10 @@
 # Grafana alerts, sent to a Discord channel. The rules on the host itself are here,
 # modules add their own with lib/alert-rules.nix.
-{config, ...}: let
+{
+  config,
+  globals,
+  ...
+}: let
   inherit (import ../../../lib/alert-rules.nix) group rule;
   user = config.systemd.services.grafana.serviceConfig.User;
 
@@ -10,7 +14,7 @@
   zfs-used = "sum by (zpool) (${zfs "node_filesystem_size_bytes"} - ${zfs "node_filesystem_avail_bytes"})";
 in {
   age.secrets.grafana-discord-webhook = {
-    file = ../../../secrets/grafana-discord-webhook.age;
+    file = globals.secrets "grafana-discord-webhook.age";
     owner = user;
   };
 

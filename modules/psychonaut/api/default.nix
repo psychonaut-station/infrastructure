@@ -45,7 +45,7 @@ in {
   imports = [../../caddy.nix];
 
   age.secrets = lib.genAttrs (lib.attrValues secrets) (name: {
-    file = ../../../secrets/${name}.age;
+    file = globals.secrets "${name}.age";
   });
 
   users.users.${user} = {

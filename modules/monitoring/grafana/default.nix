@@ -12,11 +12,11 @@ in {
   imports = [./alerting.nix];
 
   age.secrets.grafana-admin-password = {
-    file = ../../../secrets/grafana-admin-password.age;
+    file = globals.secrets "grafana-admin-password.age";
     owner = user;
   };
   age.secrets.grafana-secret-key = {
-    file = ../../../secrets/grafana-secret-key.age;
+    file = globals.secrets "grafana-secret-key.age";
     owner = user;
   };
 

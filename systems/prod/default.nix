@@ -1,4 +1,4 @@
-_: {
+{globals, ...}: {
   imports = [
     ../../modules/base.nix
     ../../modules/impermanence.nix
@@ -10,8 +10,7 @@ _: {
     ../../modules/monitoring
     ../../modules/tgs
     ../../modules/backup.nix
-    # Not until its tunnel exists (psychonaut.tunnel below)
-    # ../../modules/cloudflared.nix
+    ../../modules/cloudflared.nix
     ../../modules/psychonaut/website.nix
     ../../modules/psychonaut/bot
     ../../modules/psychonaut/api
@@ -21,11 +20,11 @@ _: {
     ./hardware.nix
   ];
 
-  # Cloudflare tunnel psychonaut-prod, to be created (`cloudflared tunnel create`)
-  # psychonaut.tunnel = {
-  #   id = "";
-  #   credentials = ../../secrets/cloudflared-prod.age;
-  # };
+  # Cloudflare tunnel psychonaut-prod
+  psychonaut.tunnel = {
+    id = "a29135bd-57d5-4b53-bb09-0c4e990a8fcb";
+    credentials = globals.secrets "cloudflared.age";
+  };
 
   networking.hostName = "psychonaut-prod";
   # Marks the ZFS pool as this host's. Random, unique per host, never changed.
