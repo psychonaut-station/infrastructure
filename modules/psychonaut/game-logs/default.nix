@@ -1,4 +1,4 @@
-# Public round logs at /logs/ on the website's host, the main TGS instance's only.
+# Public round logs at /logs/ on the website's host, of the one TGS instance that chooses it.
 # After each round TGS runs log-parser.py, which writes a filtered copy of the game's logs (a few files, no IPs,
 # secret or admin-private lines) gzipped to `dir`. Caddy sends the files as they are.
 {
@@ -11,24 +11,26 @@
   dir = "/var/lib/game-logs";
   group = "game-logs";
   tgs = config.services.tgstation-server;
-
-  event-script = pkgs.writeShellScript "WorldReboot-game-logs.sh" ''
-    # TGS runs it for every instance
-    [ "$(basename "$TGS_INSTANCE_ROOT")" = ${lib.escapeShellArg globals.tgs.main.name} ] || exit 0
-    exec ${lib.getExe pkgs.python3} ${./log-parser.py} \
-      "$TGS_INSTANCE_ROOT/Configuration/GameStaticFiles/data/logs" ${dir}
-  '';
+  script = "WorldReboot-game-logs.sh";
 in {
   imports = [../../caddy.nix ../../tgs];
 
+  # One directory, one /logs/: two instances' rounds would mix
+  assertions = [
+    {
+      assertion = builtins.length (builtins.filter (instance: builtins.elem script instance.event-scripts) globals.tgs.instances) <= 1;
+      message = "Only one TGS instance can run ${script}";
+    }
+  ];
+
   users.groups.${group} = {};
 
-  # TGS runs every script whose name starts with the event's (WorldReboot)
-  environment.etc."tgstation-server.d/EventScripts/WorldReboot-game-logs.sh" = {
-    source = event-script;
-    group = tgs.groupname;
-    mode = "0750";
-  };
+  # TGS runs every script whose name starts with the event's (WorldReboot), for the
+  # instances that list it in globals.tgs.instances
+  psychonaut.tgs.event-scripts.${script} = pkgs.writeShellScript script ''
+    exec ${lib.getExe pkgs.python3} ${./log-parser.py} \
+      "$TGS_INSTANCE_ROOT/Configuration/GameStaticFiles/data/logs" ${dir}
+  '';
   systemd.services.tgstation-server.serviceConfig.ReadWritePaths = [dir];
 
   # setgid: what TGS writes inside gets the group, which Caddy reads with
