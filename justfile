@@ -1,3 +1,5 @@
+#!/usr/bin/env just --justfile
+
 # Common commands for this repo. `just` lists them. Most take a host, `vm` when left out.
 # Commands that reach a host connect over the VPN as deploy.
 
