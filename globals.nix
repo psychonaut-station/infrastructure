@@ -72,7 +72,6 @@ in rec {
       prod = "ss13.tr";
     };
     redirs = {
-      connect = ["byond://play.${website.domain}:${toString tgs.main.port}" 302];
       discord = ["https://discord.com/invite/gWJUzPG599" 307];
       github = ["https://github.com/psychonaut-station" 308];
       patreon = ["https://www.patreon.com/PsychonautStation" 308];
@@ -142,14 +141,6 @@ in rec {
       vm = "1572343641333309450";
       prod = "1185650476742619186";
     };
-    # Game servers it reports, one per TGS instance
-    servers =
-      map (instance: {
-        name = instance.title;
-        local-port = instance.port;
-        public-address = "play.${website.domain}";
-      })
-      tgs.instances;
   };
 
   # yt-dlp for the game (modules/psychonaut/ytdlp.nix)
@@ -191,31 +182,7 @@ in rec {
     prometheus-port = 5001;
     root-path = "/var/lib/tgstation-server";
     instances-path = "${root-path}/instances";
-    # The instances, created in the panel. The first is the main one.
-    instances = per-host {
-      vm = [
-        {
-          name = "tgstation"; # its directory under instances-path
-          title = "Psychonaut Station"; # the API's server name
-          port = 1337; # DreamDaemon's, must match the instance's setting
-          database = "ss13"; # the game's own database, "" for none
-          # Our event scripts it runs (modules/tgs/event-scripts.nix), they depend on the codebase
-          event-scripts = ["PreCompile.sh" "WorldReboot-game-logs.sh"];
-        }
-      ];
-      prod = [
-        {
-          name = "psychonaut";
-          title = "Psychonaut Station";
-          port = 3131;
-          database = "ss13";
-          event-scripts = ["PreCompile.sh" "WorldReboot-game-logs.sh"];
-        }
-      ];
-    };
-    main = builtins.head instances;
-    # The games' databases
-    databases = builtins.filter (database: database != "") (map (instance: instance.database) instances);
+    # The instances are set per host: psychonaut.tgs.instances (modules/tgs/options.nix)
   };
 
   vpn = {

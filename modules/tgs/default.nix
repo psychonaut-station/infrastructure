@@ -16,6 +16,7 @@
 in {
   imports = [
     inputs.tgstation-server.nixosModules.default
+    ./options.nix
     ./event-scripts.nix
     ../mariadb.nix
     ../backup/options.nix
@@ -55,7 +56,7 @@ in {
       }
     ];
     # TGS's own and the games'. Created empty, a game's schema comes from its codebase.
-    ensureDatabases = [database] ++ globals.tgs.databases;
+    ensureDatabases = [database] ++ config.psychonaut.tgs.databases;
   };
 
   # Sandboxing with TGS's exceptions. Every child gets it too: DreamDaemon, PreCompile, cargo, tgui's npm scripts.
@@ -237,5 +238,5 @@ in {
   networking.firewall.interfaces.${globals.vpn.interface}.allowedTCPPorts = [globals.tgs.port];
 
   # DreamDaemon, game traffic is TCP only
-  networking.firewall.allowedTCPPorts = map (instance: instance.port) globals.tgs.instances;
+  networking.firewall.allowedTCPPorts = map (instance: instance.port) config.psychonaut.tgs.instances;
 }

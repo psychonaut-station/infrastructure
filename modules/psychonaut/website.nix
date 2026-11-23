@@ -15,7 +15,7 @@
   # the container module's RuntimeDirectory
   api-env = "/run/website/api.env";
 in {
-  imports = [../podman.nix ../caddy.nix ./image-signatures.nix];
+  imports = [../podman.nix ../caddy.nix ./image-signatures.nix ../tgs/options.nix];
 
   age.secrets.website-env.file = globals.secrets "website-env.age";
   age.secrets.api-key.file = globals.secrets "api-key.age";
@@ -78,7 +78,11 @@ in {
   };
 
   services.caddy.virtualHosts = let
-    redirs = lib.concatMapAttrsStringSep "\n" (name: value: "redir /${name} ${builtins.head value} ${toString (builtins.elemAt value 1)}") globals.website.redirs;
+    inherit (config.psychonaut.tgs) instances main;
+    connect = lib.optionalAttrs (instances != []) {
+      connect = ["byond://play.${domain}:${toString main.port}" 302];
+    };
+    redirs = lib.concatMapAttrsStringSep "\n" (name: value: "redir /${name} ${builtins.head value} ${toString (builtins.elemAt value 1)}") (globals.website.redirs // connect);
   in {
     "http://${domain}".extraConfig = ''
       ${redirs}

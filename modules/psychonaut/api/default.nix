@@ -16,7 +16,10 @@
   in
     lib.throwIfNot (builtins.pathExists file) "psychonaut-api has no database_schema.sql" file;
 
-  config-template = (pkgs.formats.toml {}).generate "api-config.toml" (import ./config.nix {inherit lib globals user;});
+  config-template = (pkgs.formats.toml {}).generate "api-config.toml" (import ./config.nix {
+    inherit lib globals user;
+    inherit (config.psychonaut) tgs;
+  });
   # Placeholder in config.nix and the credential that replaces it
   secrets = {
     "@API_KEY@" = "api-key";
@@ -41,7 +44,7 @@
     }
   '';
 in {
-  imports = [../../caddy.nix];
+  imports = [../../caddy.nix ./instances.nix];
 
   age.secrets = lib.genAttrs (lib.attrValues secrets) (name: {
     file = globals.secrets "${name}.age";
@@ -61,7 +64,7 @@ in {
       {
         name = user;
         # Its own database and every instance's
-        ensurePermissions = lib.genAttrs (map (db: "${db}.*") ([database] ++ globals.tgs.databases)) (_: "SELECT, INSERT, UPDATE");
+        ensurePermissions = lib.genAttrs (map (db: "${db}.*") ([database] ++ config.psychonaut.tgs.databases)) (_: "SELECT, INSERT, UPDATE");
       }
     ];
   };

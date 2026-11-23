@@ -4,6 +4,7 @@
   lib,
   globals,
   user,
+  tgs,
 }: {
   address = "127.0.0.1"; # Caddy
   inherit (globals.api) port;
@@ -28,22 +29,16 @@
     host = "127.0.0.1";
     port = globals.mariadb.port;
     # Reads one game's tables, the main instance's
-    game_database = globals.tgs.main.database;
+    game_database = tgs.main.database;
     api_database = globals.api.database;
   };
+  # Game servers it reports: the instances with a title (fields from default.nix)
   servers =
-    map ({
-      name,
-      local-port,
-      local-address ? "127.0.0.1",
-      public-port ? local-port,
-      public-address,
-      error-message ? "Rebooting",
-    }: {
-      inherit name;
-      address = "${local-address}:${toString local-port}";
-      connection_address = "${public-address}:${toString public-port}";
-      error_message = error-message;
+    map (instance: {
+      name = instance.title;
+      address = "127.0.0.1:${toString instance.port}";
+      connection_address = instance.connection-address;
+      error_message = instance.error-message;
     })
-    globals.api.servers;
+    (builtins.filter (instance: instance.title != null) tgs.instances);
 }

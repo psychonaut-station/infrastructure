@@ -6,19 +6,20 @@
   ...
 }: let
   inherit (globals.cdn) domain;
+  inherit (config.psychonaut.tgs) instances main;
   tgs = config.services.tgstation-server;
   # Serves the static files without TGS too. `or`: its module may not be imported.
   with-tgs = config.services.tgstation-server.enable or false;
   static = "/var/lib/cdn";
   # Per instance, written by the game and TGS's event scripts, read by Caddy's group
-  game-files = map (instance: "${static}/${instance.name}") globals.tgs.instances;
+  game-files = map (instance: "${static}/${instance.name}") instances;
   group = "cdn";
   # The main instance's data dir. Inside TGS's home, which is 0700, so Caddy gets it
   # bind-mounted read-only into its own mount namespace.
-  game-data = "${globals.tgs.instances-path}/${globals.tgs.main.name}/Configuration/GameStaticFiles/data";
+  game-data = "${globals.tgs.instances-path}/${main.name}/Configuration/GameStaticFiles/data";
   mounted = "/run/caddy/game-data";
 in {
-  imports = [../caddy.nix ../backup/options.nix];
+  imports = [../caddy.nix ../backup/options.nix ../tgs/options.nix];
 
   users.groups.${group} = lib.mkIf with-tgs {};
 

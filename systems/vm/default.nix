@@ -22,6 +22,17 @@
     ./hardware.nix
   ];
 
+  # TGS instances, created in the panel. The first is the main one.
+  psychonaut.tgs.instances = [
+    {
+      name = "tgstation";
+      title = "Psychonaut Station";
+      port = 1337;
+      database = "ss13";
+      event-scripts = ["PreCompile.sh" "WorldReboot-game-logs.sh"];
+    }
+  ];
+
   # Cloudflare tunnel psychonaut-vm
   psychonaut.tunnel = {
     id = "e031924e-4675-4e08-8621-55cfc88a0ef8";

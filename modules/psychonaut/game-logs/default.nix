@@ -18,7 +18,7 @@ in {
   # One directory, one /logs/: two instances' rounds would mix
   assertions = [
     {
-      assertion = builtins.length (builtins.filter (instance: builtins.elem script instance.event-scripts) globals.tgs.instances) <= 1;
+      assertion = builtins.length (builtins.filter (instance: builtins.elem script instance.event-scripts) config.psychonaut.tgs.instances) <= 1;
       message = "Only one TGS instance can run ${script}";
     }
   ];
@@ -26,7 +26,7 @@ in {
   users.groups.${group} = {};
 
   # TGS runs every script whose name starts with the event's (WorldReboot), for the
-  # instances that list it in globals.tgs.instances
+  # instances that list it in psychonaut.tgs.instances
   psychonaut.tgs.event-scripts.${script} = pkgs.writeShellScript script ''
     exec ${lib.getExe pkgs.python3} ${./log-parser.py} \
       "$TGS_INSTANCE_ROOT/Configuration/GameStaticFiles/data/logs" ${dir}
