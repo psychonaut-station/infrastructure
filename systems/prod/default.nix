@@ -29,7 +29,7 @@
       port = 3131;
       database = "ss13";
       event-scripts = [
-        ../../modules/tgs/EventScripts/PreCompile.sh
+        ../../modules/tgs/EventScripts/PreCompile-tgstation.sh
         ../../modules/psychonaut/game-logs/WorldReboot-game-logs.sh
       ];
     }
