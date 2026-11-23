@@ -5,8 +5,6 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 
 export NIX_CONFIG := "experimental-features = nix-command flakes"
 
-hosts := "vm prod"
-
 # List the recipes
 default:
     @{{ just_executable() }} --list --unsorted
@@ -21,7 +19,13 @@ eval host="vm":
 # Evaluate every host
 [group('check')]
 eval-all:
-    for h in {{ hosts }}; do echo "$h: $(nix eval --raw .#nixosConfigurations.$h.config.system.build.toplevel.drvPath)"; done
+    #!/usr/bin/env bash
+    set -euo pipefail
+    hosts=$({{ just_executable() }} _hosts)
+    for h in $hosts; do
+      drv=$(nix eval --raw .#nixosConfigurations.$h.config.system.build.toplevel.drvPath)
+      echo "$h: $drv"
+    done
 
 # One option's value as JSON, e.g. `just option networking.firewall.allowedTCPPorts prod`
 [group('check')]
@@ -177,6 +181,10 @@ snapshots host="vm":
 [group('backup')]
 pull-backup *dest:
     scripts/pull-backup.sh {{ dest }}
+
+# Every host, from the flake
+_hosts:
+    @nix eval --raw .#nixosConfigurations --apply 'c: toString (builtins.attrNames c)'
 
 # A host's VPN address, from globals.nix
 _vpn host:
