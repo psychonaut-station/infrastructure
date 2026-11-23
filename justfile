@@ -1,0 +1,183 @@
+# Common commands for this repo. `just` lists them. Most take a host, `vm` when left out.
+# Commands that reach a host connect over the VPN as deploy.
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+export NIX_CONFIG := "experimental-features = nix-command flakes"
+
+hosts := "vm prod"
+
+# List the recipes
+default:
+    @{{ just_executable() }} --list --unsorted
+
+# --- Check ---
+
+# Evaluate a host's whole system (the main check, there are no tests)
+[group('check')]
+eval host="vm":
+    nix eval --raw .#nixosConfigurations.{{ host }}.config.system.build.toplevel.drvPath; echo
+
+# Evaluate every host
+[group('check')]
+eval-all:
+    for h in {{ hosts }}; do echo "$h: $(nix eval --raw .#nixosConfigurations.$h.config.system.build.toplevel.drvPath)"; done
+
+# One option's value as JSON, e.g. `just option networking.firewall.allowedTCPPorts prod`
+[group('check')]
+option path host="vm":
+    nix eval --json .#nixosConfigurations.{{ host }}.config.{{ path }}; echo
+
+# Format with alejandra
+[group('check')]
+fmt:
+    nix fmt -- .
+
+# Lint with statix (statix.toml)
+[group('check')]
+lint:
+    statix check .
+
+# Format check, lint and every host's eval
+[group('check')]
+check:
+    nix fmt -- --check .
+    statix check .
+    {{ just_executable() }} eval-all
+
+# --- Deploy ---
+
+# Build here and activate. goal: switch, boot, test, build, dry-activate; flags go to colmena (e.g. --reboot)
+[group('deploy')]
+deploy host="vm" goal="switch" *flags:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ "{{ host }}" == prod && "{{ goal }}" != dry-activate && "{{ goal }}" != build ]]; then
+      read -rp "{{ goal }} on prod? [y/N] " answer
+      [[ "$answer" == y ]] || exit 1
+    fi
+    colmena apply --on {{ host }} {{ goal }} {{ flags }}
+
+# Show which units a deploy would restart or reload, change nothing
+[group('deploy')]
+dry host="vm":
+    colmena apply --on {{ host }} dry-activate
+
+# Build a host's system without deploying
+[group('deploy')]
+build host="vm":
+    colmena apply --on {{ host }} build
+
+# Is the working tree deployed? Compares the built path with the host's current system
+[group('deploy')]
+deployed host="vm":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    local=$(nix eval --raw .#nixosConfigurations.{{ host }}.config.system.build.toplevel.outPath)
+    remote=$(ssh deploy@$({{ just_executable() }} _vpn {{ host }}) readlink -f /run/current-system)
+    if [[ "$local" == "$remote" ]]; then
+      echo "deployed: $local"
+    else
+      echo "not deployed"
+      echo "  tree: $local"
+      echo "  host: $remote"
+      exit 1
+    fi
+
+# Update flake inputs, all when none is given (e.g. `just update <input>`)
+[group('deploy')]
+update *inputs:
+    nix flake update {{ inputs }}
+
+# Fresh install with nixos-anywhere: WIPES THE DISK. dir mirrors / with persist/; user is the target's current login (root on a rescue system)
+[confirm("This wipes the target's disk. Continue? [y/N]")]
+[group('deploy')]
+install host ip dir user="deploy":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # chown fails on a missing path, which would stop the install after the disk is wiped
+    wg=persist/system/var/lib/wireguard
+    chown=()
+    [[ -d "{{ dir }}/$wg" ]] && chown=(--chown "$wg" 0:152)
+    nix run github:nix-community/nixos-anywhere -- --flake .#{{ host }} --build-on remote \
+      --target-host {{ user }}@{{ ip }} --extra-files "{{ dir }}" "${chown[@]}"
+
+# --- Secrets ---
+
+# Edit (or create) a secret: `just secret-edit vm api-key`
+[group('secrets')]
+[working-directory('secrets')]
+secret-edit host name:
+    agenix -e {{ host }}/{{ name }}.age
+
+# Print a secret
+[group('secrets')]
+[working-directory('secrets')]
+secret-show host name:
+    agenix -d {{ host }}/{{ name }}.age
+
+# Write a new random value into a secret
+[group('secrets')]
+[working-directory('secrets')]
+secret-random host name:
+    openssl rand -base64 32 | tr -d '\n' | agenix -e {{ host }}/{{ name }}.age
+
+# Ask for a password and store its yescrypt hash (e.g. monitor-password)
+[group('secrets')]
+[working-directory('secrets')]
+secret-hash host name:
+    mkpasswd -m yescrypt | tr -d '\n' | agenix -e {{ host }}/{{ name }}.age
+
+# Re-encrypt every secret after changing recipients or a host key
+[group('secrets')]
+[working-directory('secrets')]
+rekey:
+    agenix -r
+
+# New random values for a host's secrets, all rotatable ones when no name is given
+[group('secrets')]
+rotate host *names:
+    scripts/rotate-secrets.sh {{ host }} {{ names }}
+
+# --- Host ---
+
+# SSH into a host over the VPN, or run a command there
+[group('host')]
+ssh host="vm" *cmd:
+    ssh -t deploy@$({{ just_executable() }} _vpn {{ host }}) {{ cmd }}
+
+# Failed units on a host
+[group('host')]
+failed host="vm":
+    ssh deploy@$({{ just_executable() }} _vpn {{ host }}) systemctl --failed
+
+# Follow a unit's journal: `just logs vm caddy`
+[group('host')]
+logs host unit:
+    ssh -t deploy@$({{ just_executable() }} _vpn {{ host }}) journalctl -f -u {{ unit }}
+
+# Follow today's TGS job log (clone, compile, event scripts)
+[group('host')]
+tgs-log host="vm":
+    ssh -t deploy@$({{ just_executable() }} _vpn {{ host }}) 'sudo tail -f /var/log/tgstation-server/tgs-$(date +%Y%m%d).log'
+
+# --- Backup ---
+
+# Run the local backup now (dump first), waits until it ends
+[group('backup')]
+backup host="vm":
+    ssh deploy@$({{ just_executable() }} _vpn {{ host }}) sudo systemctl start restic-backups-local
+
+# List the host's local restic snapshots
+[group('backup')]
+snapshots host="vm":
+    ssh deploy@$({{ just_executable() }} _vpn {{ host }}) sudo restic-local snapshots
+
+# Pull vm's restic repository to this machine (scripts/pull-backup.sh)
+[group('backup')]
+pull-backup *dest:
+    scripts/pull-backup.sh {{ dest }}
+
+# A host's VPN address, from globals.nix
+_vpn host:
+    @nix eval --raw --file globals.nix --apply 'g: (g "{{ host }}").vpn.address'

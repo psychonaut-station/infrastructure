@@ -49,6 +49,7 @@
     fenix,
     ...
   }: let
+    pkgs = nixpkgs.legacyPackages.x86_64-linux;
     # globals.nix with the host's own values
     globals = host: import ./globals.nix host;
     # Colmena nodes, each configured in systems/<host>
@@ -57,7 +58,7 @@
     colmena =
       {
         meta = {
-          nixpkgs = import nixpkgs {system = "x86_64-linux";};
+          nixpkgs = pkgs;
           # Passed to every module as an argument.
           specialArgs = {inherit inputs nixpkgs fenix;};
           nodeSpecialArgs = nixpkgs.lib.genAttrs hosts (host: {globals = globals host;});
@@ -79,11 +80,15 @@
     colmenaHive = colmena.lib.makeHive self.outputs.colmena;
     nixosConfigurations = self.colmenaHive.nodes;
 
-    devShells.x86_64-linux.default = nixpkgs.legacyPackages.x86_64-linux.mkShell {
-      packages = [
+    devShells.x86_64-linux.default = pkgs.mkShell {
+      packages = with pkgs; [
         colmena.packages.x86_64-linux.colmena
         inputs.agenix.packages.x86_64-linux.default
+        just
+        statix
+        mkpasswd
       ];
+      NIX_CONFIG = "experimental-features = nix-command flakes";
     };
 
     formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.alejandra;
