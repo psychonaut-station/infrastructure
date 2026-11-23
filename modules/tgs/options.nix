@@ -28,9 +28,9 @@
       description = "The game's own database, created empty (its schema comes from the codebase). Empty for none.";
     };
     event-scripts = mkOption {
-      type = types.listOf types.str;
+      type = types.listOf types.path;
       default = [];
-      description = "Our event scripts it runs (modules/tgs/event-scripts.nix), by file name. They depend on the codebase, none by default.";
+      description = "Event script files it runs (modules/tgs/event-scripts.nix), by path. They depend on the codebase, none by default.";
     };
   };
 in {

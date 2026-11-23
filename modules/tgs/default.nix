@@ -144,11 +144,6 @@ in {
   # that expect /lib64/ld-linux-x86-64.so.2, which NixOS lacks. nix-ld provides it.
   programs.nix-ld.enable = true;
 
-  # Replaces the codebase's tools/tgs_scripts (Debian only: #!/bin/bash, apt, rustup) for
-  # the instances that choose it (event-scripts.nix). Those must not keep the codebase's in
-  # their own Configuration/EventScripts, or TGS runs both.
-  psychonaut.tgs.event-scripts."PreCompile.sh" = pkgs.writeScript "PreCompile.sh" (builtins.readFile ./EventScripts/PreCompile.sh);
-
   # The packaged Host Console is built with the watchdog version (1.6.0) as its assembly
   # version, so the default bootstrap fetches tgstation-server-v1.6.0 and gets a 404.
   # Seed the core version instead. TGS rewrites this file on every launch, so it is only

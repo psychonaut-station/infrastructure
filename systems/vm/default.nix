@@ -29,7 +29,10 @@
       title = "Psychonaut Station";
       port = 1337;
       database = "ss13";
-      event-scripts = ["PreCompile.sh" "WorldReboot-game-logs.sh"];
+      event-scripts = [
+        ../../modules/tgs/EventScripts/PreCompile.sh
+        ../../modules/psychonaut/game-logs/WorldReboot-game-logs.sh
+      ];
     }
   ];
 
