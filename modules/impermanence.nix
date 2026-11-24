@@ -4,8 +4,9 @@
 #
 # Each module persists its own state next to its service:
 #   environment.persistence.${globals.persist.system}.directories = [...];
-# Anything not listed is gone after a reboot. Persisting is not backing up, each module also
-# lists what the backups save in psychonaut.backup.include (modules/backup), or it is not saved.
+# Anything not listed is gone after a reboot. Persisting is not backing up: each module also
+# lists each persisted path in psychonaut.backup.include or, to leave it out, in
+# psychonaut.backup.skip (modules/backup), or evaluation fails.
 {
   config,
   inputs,
@@ -57,6 +58,8 @@
     # The journal keeps its files under /var/log/journal/<machine-id>
     files = ["/etc/machine-id"];
   };
-  # Not the timer stamps (lost, a missed job runs once more) or core dumps
-  psychonaut.backup.include = map (path: "${globals.persist.system}${path}") ["/var/log" "/var/lib/nixos" "/etc/machine-id"];
+  psychonaut.backup = {
+    include = map (path: "${globals.persist.system}${path}") ["/var/log" "/var/lib/nixos" "/etc/machine-id"];
+    skip = map (path: "${globals.persist.system}${path}") ["/var/lib/systemd/timers" "/var/lib/systemd/coredump"];
+  };
 }

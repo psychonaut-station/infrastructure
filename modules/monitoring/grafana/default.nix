@@ -8,6 +8,7 @@
   prometheus = config.services.prometheus;
   user = config.systemd.services.grafana.serviceConfig.User;
   inherit (config.users.users.${user}) group;
+  inherit (config.services.grafana) dataDir;
 in {
   imports = [./alerting.nix ../../backup/options.nix];
 
@@ -78,13 +79,13 @@ in {
 
   environment.persistence.${globals.persist.system}.directories = [
     {
-      directory = config.services.grafana.dataDir;
+      directory = dataDir;
       inherit user group;
       mode = "0700";
     }
   ];
-  # Its database is small: the alert state, the admin's password and what the secret key encrypts
-  psychonaut.backup.include = ["${globals.persist.system}${config.services.grafana.dataDir}"];
+  # Not backed up: everything but the alert state and silences comes from this repo
+  psychonaut.backup.skip = ["${globals.persist.system}${dataDir}"];
 
   networking.firewall.interfaces.${globals.vpn.interface}.allowedTCPPorts = [globals.grafana.port];
 }

@@ -4,6 +4,8 @@
   globals,
   ...
 }: {
+  imports = [./backup/options.nix];
+
   services.mysql = {
     enable = true;
     package = pkgs.mariadb;
@@ -22,7 +24,8 @@
       mode = "0700";
     })
   ];
-  # Not backed up: the dumps cover it (backup/mysql.nix)
+  # The dumps cover it (backup/mysql.nix)
+  psychonaut.backup.skip = ["${globals.persist.system}${config.services.mysql.dataDir}"];
 
   # Program group for the process exporter (modules/monitoring), unused without it
   services.prometheus.exporters.process.settings.process_names = [

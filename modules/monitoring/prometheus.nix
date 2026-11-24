@@ -16,6 +16,8 @@
     static_configs = [{targets = ["127.0.0.1:${toString port}"];}];
   };
 in {
+  imports = [../backup/options.nix];
+
   services.prometheus = {
     enable = true;
     listenAddress = "127.0.0.1";
@@ -77,4 +79,6 @@ in {
       mode = "0700";
     }
   ];
+  # The metrics history, which changes all the time and would grow every backup
+  psychonaut.backup.skip = ["${globals.persist.system}/var/lib/${stateDir}"];
 }

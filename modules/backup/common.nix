@@ -10,7 +10,17 @@
   lib,
   globals,
   ...
-}: {
+}: let
+  cfg = config.psychonaut.backup;
+  # Every persisted directory and file must be under an include or a skip, so a module
+  # that persists state can't forget its backup. `or`: a host without impermanence.
+  persisted = lib.concatMap (root:
+    map (dir: dir.persistentStoragePath + dir.dirPath) root.directories
+    ++ map (file: file.persistentStoragePath + file.filePath) root.files)
+  (lib.attrValues (config.environment.persistence or {}));
+  declared = cfg.include ++ cfg.skip;
+  undeclared = lib.filter (path: !lib.any (parent: path == parent || lib.hasPrefix "${parent}/" path) declared) persisted;
+in {
   imports = [./options.nix ./mysql.nix];
 
   # Defaults of each backup. One can set its own, paths and exclude are added to these.
@@ -19,8 +29,8 @@
       passwordFile = lib.mkDefault config.age.secrets.restic-password.path;
       initialize = lib.mkDefault true;
       # What the modules declare, not all of /persist
-      paths = config.psychonaut.backup.include;
-      inherit (config.psychonaut.backup) exclude;
+      paths = cfg.include;
+      inherit (cfg) exclude;
       pruneOpts = lib.mkDefault [
         # Also prunes snapshots taken while the paths were different
         "--group-by host"
@@ -40,11 +50,21 @@
   };
 
   config = {
+    assertions = [
+      {
+        assertion = undeclared == [];
+        message = "Persisted but in neither psychonaut.backup.include nor skip, add it next to its persistence entry: ${toString undeclared}";
+      }
+    ];
+
     age.secrets.restic-password.file = globals.secrets "restic-password.age";
 
     # Stay out of the way of the game, DreamDaemon runs at a higher priority.
     systemd.services = lib.mapAttrs' (name: _:
       lib.nameValuePair "restic-backups-${name}" {
+        # A failed copy fails the backup, rather than saving last night's copy again.
+        inherit (cfg) after;
+        requires = cfg.after;
         serviceConfig = {
           Nice = 19;
           IOSchedulingClass = "idle";

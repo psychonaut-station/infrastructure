@@ -27,6 +27,7 @@
   # Record SSH logins in lastlog2
   security.pam.services.sshd.lastlog.enable = true;
   environment.persistence.${globals.persist.system}.directories = ["/var/lib/lastlog"];
+  psychonaut.backup.skip = ["${globals.persist.system}/var/lib/lastlog"];
 
   networking.firewall.interfaces.${globals.vpn.interface}.allowedTCPPorts = [globals.ssh.port];
 }

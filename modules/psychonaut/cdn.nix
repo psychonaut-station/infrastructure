@@ -6,13 +6,14 @@
   ...
 }: let
   inherit (globals.cdn) domain;
-  inherit (config.psychonaut.tgs) instances main;
+  inherit (config.psychonaut.tgs) main;
   tgs = config.services.tgstation-server;
   # Serves the static files without TGS too. `or`: its module may not be imported.
   with-tgs = config.services.tgstation-server.enable or false;
   static = "/var/lib/cdn";
-  # Per instance, written by the game and TGS's event scripts, read by Caddy's group
-  game-files = map (instance: "${static}/${instance.name}") instances;
+  # One directory per TGS instance, instances/<name>, served at /instances/<name>/. Written by
+  # the game and TGS's event scripts, which create it, read by Caddy's group.
+  instances-dir = "${static}/instances";
   group = "cdn";
   # The main instance's data dir. Inside TGS's home, which is 0700, so Caddy gets it
   # bind-mounted read-only into its own mount namespace.
@@ -29,22 +30,24 @@ in {
       mode = "0755";
     }
   ];
-  # Copied by hand
-  psychonaut.backup.include = ["${globals.persist.system}${static}"];
-  # The instances' directories are built again on every deploy of the game.
-  psychonaut.backup.exclude = map (dir: "${globals.persist.system}${dir}") game-files;
-  # Also fixes the owner on every boot. setgid gives new files the group, the default
-  # ACL makes them group-readable over TGS's and the game's umask 0077.
-  systemd.tmpfiles.settings."10-cdn" = lib.mkIf with-tgs (lib.genAttrs game-files (_: {
+  psychonaut.backup = {
+    # The files copied by hand
+    include = ["${globals.persist.system}${static}"];
+    # Built again on every deploy of the game.
+    exclude = ["${globals.persist.system}${instances-dir}"];
+  };
+  # Also fixes the owner on every boot. Subdirectories inherit setgid and the default ACL,
+  # so everything inside is group-readable despite umask 0077.
+  systemd.tmpfiles.settings."10-cdn".${instances-dir} = lib.mkIf with-tgs {
     d = {
       user = tgs.username;
       inherit group;
       mode = "2750";
     };
     "a+".argument = "d:u::rwx,d:g::r-x,d:o::---";
-  }));
+  };
   systemd.services.tgstation-server = lib.mkIf with-tgs {
-    serviceConfig.ReadWritePaths = game-files;
+    serviceConfig.ReadWritePaths = [instances-dir];
   };
 
   # "-": skipped if missing, instead of failing Caddy's start (and every site). There is

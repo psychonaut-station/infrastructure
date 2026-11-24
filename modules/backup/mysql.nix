@@ -27,27 +27,18 @@ in {
     # Dumps run right before each restic backup (below), not on their own timer.
     systemd.timers.mysql-backup.enable = false;
 
-    systemd.services =
-      lib.mapAttrs' (name: _:
-        lib.nameValuePair "restic-backups-${name}" {
-          # A failed dump fails the backup, rather than saving last night's dump again.
-          requires = ["mysql-backup.service"];
-          after = ["mysql-backup.service"];
-        })
-      config.services.restic.backups
-      // {
-        mysql-backup = {
-          # A missed backup runs on boot, and would dump before MariaDB is up. Not "requires"
-          # because if MariaDB doesn't start, the dump must run and fail, so an alert fires.
-          after = ["mysql.service"];
-          # Stay out of the way of the game, like the backups (common.nix)
-          serviceConfig = {
-            Nice = 19;
-            IOSchedulingClass = "idle";
-            TimeoutStartSec = "1h";
-          };
-        };
+    systemd.services.mysql-backup = {
+      # A missed backup runs on boot, and would dump before MariaDB is up. Not "requires"
+      # because if MariaDB doesn't start, the dump must run and fail, so an alert fires.
+      after = ["mysql.service"];
+      # Stay out of the way of the game, like the backups (common.nix)
+      serviceConfig = {
+        Nice = 19;
+        IOSchedulingClass = "idle";
+        TimeoutStartSec = "1h";
       };
+    };
+    psychonaut.backup.after = ["mysql-backup.service"];
 
     # Program group for the process exporter (modules/monitoring), unused without it
     services.prometheus.exporters.process.settings.process_names = [
