@@ -52,30 +52,30 @@
     pkgs = nixpkgs.legacyPackages.x86_64-linux;
     # globals.nix with the host's own values
     globals = host: import ./globals.nix host;
-    # Colmena nodes, each configured in systems/<host>
-    hosts = ["vm" "prod"];
-  in {
-    colmena =
-      {
-        meta = {
-          nixpkgs = pkgs;
-          # Passed to every module as an argument.
-          specialArgs = {inherit inputs nixpkgs fenix;};
-          nodeSpecialArgs = nixpkgs.lib.genAttrs hosts (host: {globals = globals host;});
-        };
+    # Colmena nodes, listed in globals.nix
+    inherit (globals "") hosts;
 
-        # Applied to every node
-        defaults = {
-          imports = [inputs.agenix.nixosModules.default];
-        };
-      }
-      // nixpkgs.lib.genAttrs hosts (host: {
-        deployment = {
-          targetHost = (globals host).public-address;
-          targetUser = "deploy";
-        };
-        imports = [./systems/${host}];
-      });
+    colmena-config = {
+      meta = {
+        nixpkgs = pkgs;
+        # Passed to every module as an argument.
+        specialArgs = {inherit inputs nixpkgs fenix;};
+        nodeSpecialArgs = nixpkgs.lib.genAttrs hosts (host: {globals = globals host;});
+      };
+      # Applied to every node
+      defaults = {
+        imports = [inputs.agenix.nixosModules.default];
+      };
+    };
+    colmena-hosts = nixpkgs.lib.genAttrs hosts (host: {
+      deployment = {
+        targetHost = (globals host).public-address;
+        targetUser = "deploy";
+      };
+      imports = [./systems/${host}];
+    });
+  in {
+    colmena = colmena-config // colmena-hosts;
 
     colmenaHive = colmena.lib.makeHive self.outputs.colmena;
     nixosConfigurations = self.colmenaHive.nodes;
@@ -85,12 +85,14 @@
         colmena.packages.x86_64-linux.colmena
         inputs.agenix.packages.x86_64-linux.default
         just
+        just-lsp
         statix
+        alejandra
         mkpasswd
       ];
       NIX_CONFIG = "experimental-features = nix-command flakes";
     };
 
-    formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.alejandra;
+    formatter.x86_64-linux = pkgs.alejandra;
   };
 }
