@@ -10,8 +10,25 @@
   lib,
   globals,
   ...
-}: {
-  imports = [./options.nix ./mysql.nix];
+}: let
+  # Each module's paths to leave out, imported here too because a module removed from a host or
+  # turned off leaves its data in /persist, which would otherwise enter the backups.
+  # MariaDB's rule stays in mysql.nix, only while it runs because its files are consistent when it
+  # is stopped, and then there is no dump to replace them.
+  excludes = [
+    ../podman/backup-exclude.nix
+    ../monitoring/prometheus-backup-exclude.nix
+    ../psychonaut/cdn-backup-exclude.nix
+    ../psychonaut/wiki/backup-exclude.nix
+    ../tgs/backup-exclude.nix
+  ];
+  # Every such file in modules/, to catch one missing from the list above
+  found = lib.filter (file: builtins.match "(.*-)?backup-exclude\\.nix" (baseNameOf file) != null) (
+    lib.filesystem.listFilesRecursive ./..
+  );
+  missing = lib.subtractLists (map toString excludes) (map toString found);
+in {
+  imports = [./options.nix ./mysql.nix] ++ excludes;
 
   # Defaults of each backup. One can set its own, paths and exclude are added to these.
   options.services.restic.backups = lib.mkOption {
@@ -40,6 +57,13 @@
   };
 
   config = {
+    assertions = [
+      {
+        assertion = missing == [];
+        message = "Add to `excludes` in modules/backup/common.nix: ${toString (map (lib.removePrefix "${toString ./..}/") missing)}";
+      }
+    ];
+
     age.secrets.restic-password.file = globals.secrets "restic-password.age";
 
     # Stay out of the way of the game, DreamDaemon runs at a higher priority.

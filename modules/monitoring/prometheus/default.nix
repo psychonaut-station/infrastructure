@@ -16,7 +16,7 @@
     static_configs = [{targets = ["127.0.0.1:${toString port}"];}];
   };
 in {
-  imports = [../backup/options.nix];
+  imports = [./backup-exclude.nix];
 
   services.prometheus = {
     enable = true;
@@ -79,7 +79,4 @@ in {
       mode = "0700";
     }
   ];
-
-  # Not worth restoring
-  psychonaut.backup.exclude = ["${globals.persist.system}/var/lib/${stateDir}"];
 }
