@@ -9,7 +9,7 @@
   user = config.systemd.services.grafana.serviceConfig.User;
   inherit (config.users.users.${user}) group;
 in {
-  imports = [./alerting.nix];
+  imports = [./alerting.nix ../../backup/options.nix];
 
   age.secrets.grafana-admin-password = {
     file = globals.secrets "grafana-admin-password.age";
@@ -76,7 +76,6 @@ in {
     };
   };
 
-  # Its database is small and stays in the backup
   environment.persistence.${globals.persist.system}.directories = [
     {
       directory = config.services.grafana.dataDir;
@@ -84,6 +83,8 @@ in {
       mode = "0700";
     }
   ];
+  # Its database is small: the alert state, the admin's password and what the secret key encrypts
+  psychonaut.backup.include = ["${globals.persist.system}${config.services.grafana.dataDir}"];
 
   networking.firewall.interfaces.${globals.vpn.interface}.allowedTCPPorts = [globals.grafana.port];
 }

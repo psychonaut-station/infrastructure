@@ -13,8 +13,6 @@
   };
   deny = family: ''iifname "podman0" ${family} daddr { ${lib.concatStringsSep ", " private-ranges.${family}} } reject'';
 in {
-  imports = [./backup-exclude.nix];
-
   virtualisation.podman.enable = true;
   virtualisation.oci-containers.backend = "podman";
 
@@ -28,8 +26,8 @@ in {
     };
   };
 
-  # Images, so a reboot does not pull them all again. The registry has them, no backup
-  # (./backup-exclude.nix). Containers are recreated on every start and keep nothing here.
+  # Images, so a reboot does not pull them all again. The registry has them, not backed up.
+  # Containers are recreated on every start and keep nothing here.
   environment.persistence.${globals.persist.system}.directories = [storage];
 
   # Containers reach the internet, but not private networks (yt-dlp fetches any URL) or the

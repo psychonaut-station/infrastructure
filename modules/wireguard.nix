@@ -12,6 +12,8 @@
     mode = "0750";
   };
 in {
+  imports = [./backup/options.nix];
+
   # The private key is generated on the host and never enters the repo or the Nix store.
   # Read the public key with: sudo wg show ${vpn.interface} public-key
   systemd.services.wireguard-keygen = {
@@ -38,8 +40,10 @@ in {
 
   # A new key on every boot would cut off every client
   environment.persistence.${globals.persist.system}.directories = [
-    (key-dir-perms // {directory = key-dir;})
+    ({directory = key-dir;} // key-dir-perms)
   ];
+  # Clients know the host by its public key
+  psychonaut.backup.include = ["${globals.persist.system}${key-dir}"];
 
   systemd.network = {
     netdevs."50-${vpn.interface}" = {

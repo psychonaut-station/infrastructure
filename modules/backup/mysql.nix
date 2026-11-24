@@ -27,9 +27,6 @@ in {
     # Dumps run right before each restic backup (below), not on their own timer.
     systemd.timers.mysql-backup.enable = false;
 
-    # The dumps cover it. Without MariaDB its files stay in the backup.
-    psychonaut.backup.exclude = ["${globals.persist.system}${config.services.mysql.dataDir}"];
-
     systemd.services =
       lib.mapAttrs' (name: _:
         lib.nameValuePair "restic-backups-${name}" {

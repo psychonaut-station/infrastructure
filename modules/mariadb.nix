@@ -22,6 +22,7 @@
       mode = "0700";
     })
   ];
+  # Not backed up: the dumps cover it (backup/mysql.nix)
 
   # Program group for the process exporter (modules/monitoring), unused without it
   services.prometheus.exporters.process.settings.process_names = [

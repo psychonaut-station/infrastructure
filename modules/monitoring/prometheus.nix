@@ -16,8 +16,6 @@
     static_configs = [{targets = ["127.0.0.1:${toString port}"];}];
   };
 in {
-  imports = [./backup-exclude.nix];
-
   services.prometheus = {
     enable = true;
     listenAddress = "127.0.0.1";

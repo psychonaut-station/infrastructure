@@ -17,7 +17,7 @@
     exec ${lib.getExe pkgs.python3} ${./log-parser.py} "$1" ${dir}
   '';
 in {
-  imports = [../../caddy.nix ../../tgs];
+  imports = [../../caddy.nix ../../tgs ../../backup/options.nix];
 
   # One directory, one /logs/: two instances' rounds would mix
   assertions = [
@@ -41,6 +41,7 @@ in {
       mode = "2750";
     }
   ];
+  psychonaut.backup.include = ["${globals.persist.system}${dir}"];
   # Fixes the owner on every boot, impermanence sets it only on creation. The default
   # ACL makes new files group-readable over TGS's umask 0077.
   systemd.tmpfiles.settings."10-game-logs".${dir} = {

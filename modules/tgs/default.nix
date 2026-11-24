@@ -19,7 +19,7 @@ in {
     ./options.nix
     ./event-scripts.nix
     ../mariadb.nix
-    ./backup-exclude.nix
+    ../backup/options.nix
   ];
 
   services.tgstation-server = {
@@ -112,7 +112,19 @@ in {
       mode = "0700";
     })
   ];
-  # What the backups leave out of it is at backup-exclude.nix
+  psychonaut.backup.include = ["${globals.persist.system}${globals.tgs.root-path}"];
+  # TGS downloads or rebuilds these. To restore, clone from the panel, then deploy.
+  psychonaut.backup.exclude = let
+    root = "${globals.persist.system}${globals.tgs.root-path}";
+    instances = "${globals.persist.system}${globals.tgs.instances-path}";
+  in [
+    "${root}/.tgstation-server/lib" # TGS itself
+    "${root}/.bun"
+    "${root}/.cargo"
+    "${instances}/*/Game" # compiled deployments
+    "${instances}/*/Repository" # the cloned codebase
+    "${instances}/*/Configuration/EventScriptsScratch" # Rust checkouts and build caches
+  ];
 
   # Cross-compiling the game's Rust libraries for i686 in PreCompile
   systemd.services.tgstation-server.environment = {

@@ -1,4 +1,6 @@
 {globals, ...}: {
+  imports = [./backup/options.nix];
+
   services.openssh = {
     enable = true;
     ports = [globals.ssh.port];
@@ -19,6 +21,8 @@
       }
     ];
   };
+  # A restored host keeps its identity and can decrypt its secrets (agenix)
+  psychonaut.backup.include = ["${globals.persist.root}/ssh"];
 
   # Record SSH logins in lastlog2
   security.pam.services.sshd.lastlog.enable = true;
