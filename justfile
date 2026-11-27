@@ -39,17 +39,16 @@ option path host="vm":
 fmt:
     nix fmt -- .
 
-# Lint with statix (statix.toml)
+# Lint with statix (statix.toml) and deadnix
 [group('check')]
 lint:
     statix check .
+    deadnix --fail .
 
-# Format check, lint and every host's eval
+# The flake's checks (format, statix, deadnix) and every host's eval
 [group('check')]
 check:
-    nix fmt -- --check .
-    statix check .
-    {{ just_executable() }} eval-all
+    nix flake check
 
 # --- Deploy ---
 

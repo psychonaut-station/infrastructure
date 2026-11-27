@@ -1,0 +1,22 @@
+# Lints (alejandra, statix, deadnix) and every host's evaluation.
+name: check
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          # Fetching inputs through GitHub's API, without the anonymous rate limit
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - run: nix flake check

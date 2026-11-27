@@ -184,7 +184,6 @@ in rec {
 
   tgs = rec {
     port = 5000;
-    # TGS's Prometheus metrics, scraped on localhost, not opened in the firewall
     prometheus-port = 5001;
     root-path = "/var/lib/tgstation-server";
     instances-path = "${root-path}/instances";

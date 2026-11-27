@@ -51,7 +51,7 @@
 
   # Every script some instance lists
   scripts = lib.unique (lib.concatMap (instance: instance.event-scripts) instances);
-  name = script: baseNameOf script;
+  name = baseNameOf;
   instances-of = script: builtins.filter (instance: builtins.elem script instance.event-scripts) instances;
   # For the messages
   listed-by = script: toString (map (instance: instance.name) (instances-of script));
