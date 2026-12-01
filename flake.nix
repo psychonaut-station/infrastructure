@@ -97,17 +97,6 @@
 
     formatter.x86_64-linux = pkgs.alejandra;
 
-    checks.x86_64-linux = let
-      lint = name: tools: cmd:
-        pkgs.runCommandLocal "lint-${name}" {nativeBuildInputs = tools;} ''
-          cd ${self}
-          ${cmd}
-          touch $out
-        '';
-    in {
-      format = lint "format" [pkgs.alejandra] "alejandra --check .";
-      statix = lint "statix" [pkgs.statix] "statix check .";
-      deadnix = lint "deadnix" [pkgs.deadnix] "deadnix --fail .";
-    };
+    checks.x86_64-linux = import ./checks {inherit pkgs self;};
   };
 }
