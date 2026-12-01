@@ -1,7 +1,8 @@
-# agenix recipients: who can decrypt each secret. Not imported by the NixOS config.
-# Each host has its own copies in secrets/<host>/ (modules read them from
-# globals.secrets), readable by the owner's keys and that host only, so a test host
-# never holds production's secrets. From this directory: `agenix -e <host>/<name>.age`.
+# agenix recipients: who can decrypt each secret. globals.nix imports it too and builds
+# each host's globals.secrets from its rules, so keep it plain Nix that evaluates
+# anywhere. Each host has its own copies in secrets/<host>/, readable by the owner's
+# keys and that host only, so a test host never holds production's secrets.
+# From this directory: `agenix -e <host>/<name>.age`.
 let
   keys = import ../keys.nix;
 

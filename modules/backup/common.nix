@@ -57,7 +57,7 @@ in {
       }
     ];
 
-    age.secrets.restic-password.file = globals.secrets "restic-password.age";
+    age.secrets.restic-password.file = globals.secrets.restic-password;
 
     # Stay out of the way of the game, DreamDaemon runs at a higher priority.
     systemd.services = lib.mapAttrs' (name: _:

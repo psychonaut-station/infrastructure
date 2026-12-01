@@ -13,11 +13,11 @@ in {
   imports = [./alerting.nix ../../backup/options.nix];
 
   age.secrets.grafana-admin-password = {
-    file = globals.secrets "grafana-admin-password.age";
+    file = globals.secrets.grafana-admin-password;
     owner = user;
   };
   age.secrets.grafana-secret-key = {
-    file = globals.secrets "grafana-secret-key.age";
+    file = globals.secrets.grafana-secret-key;
     owner = user;
   };
 

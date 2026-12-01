@@ -16,8 +16,8 @@
 in {
   imports = [../../podman.nix ../image-signatures.nix];
 
-  age.secrets.bot-token.file = globals.secrets "bot-token.age";
-  age.secrets.api-key.file = globals.secrets "api-key.age";
+  age.secrets.bot-token.file = globals.secrets.bot-token;
+  age.secrets.api-key.file = globals.secrets.api-key;
 
   # Instead of the image's bun (globals.nix). It writes nothing.
   users.users.bot = {

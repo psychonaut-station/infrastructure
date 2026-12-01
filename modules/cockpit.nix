@@ -18,7 +18,7 @@ in {
   # The Cockpit login. Not in wheel, so it can watch but not administer: metrics and
   # unit states are world readable, systemd-journal grants every service's logs.
   # No SSH keys and SSH is key only, so this password only works in Cockpit.
-  age.secrets.monitor-password.file = globals.secrets "monitor-password.age";
+  age.secrets.monitor-password.file = globals.secrets.monitor-password;
   users.users.monitor = {
     isNormalUser = true;
     extraGroups = ["systemd-journal"];

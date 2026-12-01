@@ -14,7 +14,7 @@
   zfs-used = "sum by (zpool) (${zfs "node_filesystem_size_bytes"} - ${zfs "node_filesystem_avail_bytes"})";
 in {
   age.secrets.grafana-discord-webhook = {
-    file = globals.secrets "grafana-discord-webhook.age";
+    file = globals.secrets.grafana-discord-webhook;
     owner = user;
   };
 

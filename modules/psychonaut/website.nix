@@ -17,8 +17,8 @@
 in {
   imports = [../podman.nix ../caddy.nix ./image-signatures.nix ../tgs/options.nix];
 
-  age.secrets.website-env.file = globals.secrets "website-env.age";
-  age.secrets.api-key.file = globals.secrets "api-key.age";
+  age.secrets.website-env.file = globals.secrets.website-env;
+  age.secrets.api-key.file = globals.secrets.api-key;
 
   # Instead of the image's bun (globals.nix). It writes only to .next/cache (0777).
   users.users.website = {

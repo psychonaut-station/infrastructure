@@ -38,7 +38,7 @@
   # Cloudflare tunnel psychonaut-prod
   psychonaut.tunnel = {
     id = "a29135bd-57d5-4b53-bb09-0c4e990a8fcb";
-    credentials = globals.secrets "cloudflared.age";
+    credentials = globals.secrets.cloudflared;
   };
 
   networking.hostName = "psychonaut-prod";

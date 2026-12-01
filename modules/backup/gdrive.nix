@@ -14,7 +14,7 @@
 
   # Root writes renewed access tokens into the decrypted copy, lost on activation, which
   # is fine because the refresh token stays the same.
-  age.secrets.rclone-gdrive.file = globals.secrets "rclone-gdrive.age";
+  age.secrets.rclone-gdrive.file = globals.secrets.rclone-gdrive;
 
   services.restic.backups.gdrive = {
     repository = "rclone:gdrive:${config.networking.hostName}/restic";
