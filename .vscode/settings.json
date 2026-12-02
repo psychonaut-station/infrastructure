@@ -2,6 +2,7 @@
     "workbench.editor.customLabels.patterns": {
         "**/default.nix": "${dirname}/default.nix"
     },
+    "editor.formatOnSave": true,
     "files.insertFinalNewline": true,
     "files.trimTrailingWhitespace": true
 }
