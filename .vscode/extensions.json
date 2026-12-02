@@ -1,0 +1,8 @@
+{
+    "recommendations": [
+        "editorconfig.editorconfig",
+        "jnoortheen.nix-ide",
+        "christian-kohler.path-intellisense",
+        "nefrob.vscode-just-syntax"
+    ]
+}
