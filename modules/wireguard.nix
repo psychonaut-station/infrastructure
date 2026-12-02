@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   globals,
   ...
@@ -13,6 +14,15 @@
   };
 in {
   imports = [./backup/options.nix];
+
+  # Its netdev and network are networkd's. Enabling networkd here alone would leave it next
+  # to scripted networking, both could manage the same interface.
+  assertions = [
+    {
+      assertion = config.networking.useNetworkd;
+      message = "modules/wireguard.nix needs networkd: set networking.useNetworkd";
+    }
+  ];
 
   # The private key is generated on the host and never enters the repo or the Nix store.
   # Read the public key with: sudo wg show ${vpn.interface} public-key

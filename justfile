@@ -13,7 +13,7 @@ default:
 
 # --- Check ---
 
-# Evaluate a host's whole system (the main check, there are no tests)
+# Evaluate a host's whole system (the quickest check)
 [group('check')]
 eval host="vm":
     nix eval --raw .#nixosConfigurations.{{ host }}.config.system.build.toplevel.drvPath; echo
@@ -45,10 +45,26 @@ lint:
     statix check .
     deadnix --fail .
 
-# The flake's checks (checks/) and every host's eval
+# The flake's checks (checks/: lints, eval and script tests) and every host's eval
 [group('check')]
 check:
     nix flake check
+
+# VM tests (tests/), all when none is given (e.g. `just test web`). Minutes each, need KVM
+[group('check')]
+test *names:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    names="{{ names }}"
+    if [[ -z $names ]]; then
+      names=$(nix eval --raw .#tests --apply 'tests: toString (builtins.attrNames tests)')
+    fi
+    nix build -L --no-link $(printf '.#tests.%s ' $names)
+
+# A VM test's Python shell, to start its machines and run commands by hand
+[group('check')]
+test-interactive name:
+    nix run .#tests.{{ name }}.driverInteractive
 
 # --- Deploy ---
 

@@ -49,6 +49,15 @@ in {
   systemd.services.tgstation-server = lib.mkIf with-tgs {
     serviceConfig.ReadWritePaths = [instances-dir];
   };
+  # The game writes its data 0600 (TGS's umask 0077). The group reads what is served from it,
+  # with default ACLs for what the game makes later, and only passes through data/.
+  # The game makes these on its first run, they get the ACL on the next deploy or boot.
+  systemd.tmpfiles.settings."10-cdn-game-data" = lib.mkIf with-tgs (
+    {${game-data}."a+".argument = "g:${group}:--x";}
+    // lib.genAttrs (map (dir: "${game-data}/${dir}") ["picture_logs" "character_logs" "player_saves"]) (_: {
+      "A+".argument = "g:${group}:r-X,d:g:${group}:r-X";
+    })
+  );
 
   # "-": skipped if missing, instead of failing Caddy's start (and every site). There is
   # no data dir before the game's first run, Caddy then needs a restart to mount it.
