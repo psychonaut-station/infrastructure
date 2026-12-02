@@ -22,7 +22,7 @@
         drv = builtins.unsafeDiscardStringContext self.nixosConfigurations.${host}.config.system.build.toplevel.drvPath;
       } "touch $out";
     })
-    (import ../globals.nix "").hosts);
+    (import ../systems));
 in
   {
     format = check "format" [pkgs.alejandra] "alejandra --check .";

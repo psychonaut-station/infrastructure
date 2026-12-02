@@ -5,27 +5,7 @@ host: let
 in rec {
   # This host's agenix secrets, each host has its own copies (secrets/agenix-rules.nix).
   # globals.secrets.<name> -> ./secrets/<host>/<name>.age
-  secrets = let
-    inherit (builtins) filter attrNames head listToAttrs;
-    paths = filter (path: dirOf path == host) (attrNames (import ./secrets/agenix-rules.nix));
-    name = path: let
-      match = builtins.match "${host}/(.+)\\.age" path;
-    in
-      if match == null
-      then throw "secrets/agenix-rules.nix: ${path} doesn't end in .age"
-      else head match;
-  in
-    listToAttrs (map (path: {
-        name = name path;
-        value = ./secrets/${path};
-      })
-      paths);
-
-  # The Colmena nodes, each configured in systems/<host>
-  hosts = [
-    "vm"
-    "prod"
-  ];
+  secrets = import ./secrets host;
 
   # / is rolled back to empty on every boot (modules/impermanence.nix).
   # State survives only on the persistent dataset mounted at `root`.

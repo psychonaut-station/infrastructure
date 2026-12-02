@@ -52,8 +52,8 @@
     pkgs = nixpkgs.legacyPackages.x86_64-linux;
     # globals.nix with the host's own values
     globals = host: import ./globals.nix host;
-    # Colmena nodes, listed in globals.nix
-    inherit (globals "") hosts;
+    # Colmena nodes, listed in systems/<host>/
+    hosts = import ./systems;
 
     colmena-config = {
       meta = {

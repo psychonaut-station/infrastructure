@@ -199,9 +199,9 @@ snapshots host="vm":
 pull-backup *dest:
     scripts/pull-backup.sh {{ dest }}
 
-# Every host, from globals.nix
+# Every host, from systems/default.nix
 _hosts:
-    @nix eval --raw --file globals.nix --apply 'g: toString (g "").hosts'
+    @nix eval --raw --file systems --apply 'toString'
 
 # A host's VPN address, from globals.nix
 _vpn host:
