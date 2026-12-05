@@ -78,12 +78,19 @@ def compress_content(content: str | bytes, output_path: Path) -> None:
         f.write(content)
 
 
-def round_key(round_dir: Path) -> tuple[str, str, str, tuple[int, int, str]]:
-    """Orders rounds by day, then by round ID (round-<id>, or round-<HH.MM.SS> without a database)."""
+def day_key(day_dir: Path) -> tuple[str, str, str]:
+    """Orders days as <year>/<month>/<day>."""
+    return (day_dir.parent.parent.name, day_dir.parent.name, day_dir.name)
+
+
+def round_key(round_dir: Path) -> tuple[float, tuple[int, int, str]]:
+    """Orders one day's rounds by their last write, the ongoing round's is the latest. Not
+    by name: round-<id> and round-<HH.MM.SS> (started without a database) can share a day.
+    On a tie by name, IDs as numbers."""
+    last_write: float = max(path.stat().st_mtime for path in [round_dir, *round_dir.iterdir()])
     name: str = round_dir.name.removeprefix('round-')
-    day: Path = round_dir.parent
     order: tuple[int, int, str] = (0, int(name), '') if name.isdigit() else (1, 0, name)
-    return (day.parent.parent.name, day.parent.name, day.name, order)
+    return (last_write, order)
 
 
 def main() -> None:
@@ -111,7 +118,8 @@ def main() -> None:
     # The next round may already have started (WorldReboot doesn't wait for it), and a
     # parsed round is never parsed again. So the newest round only once it has ended;
     # one that never ended (a crash) once a newer one exists.
-    newest: Optional[Path] = max(round_dirs, key=round_key, default=None)
+    latest_day: Optional[Path] = max((round_dir.parent for round_dir in round_dirs), key=day_key, default=None)
+    newest: Optional[Path] = max((round_dir for round_dir in round_dirs if round_dir.parent == latest_day), key=round_key, default=None)
 
     for round_dir in round_dirs:
         if round_dir == newest and not (round_dir / 'round_end_data.json').exists():

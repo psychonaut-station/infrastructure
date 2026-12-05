@@ -10,6 +10,18 @@
       touch $out
     '';
 
+  check-with-json = name: tools: files: cmd:
+    pkgs.runCommandLocal "check-${name}" ({
+        nativeBuildInputs = tools;
+        passAsFile = builtins.attrNames files;
+      }
+      // (builtins.mapAttrs (_: v: builtins.toJSON v) files))
+    ''
+      cd ${self}
+      ${cmd}
+      touch $out
+    '';
+
   # Who each secret is encrypted to, from the rules the agenix CLI reads
   recipients = builtins.mapAttrs (_: rule: rule.publicKeys) (import ../secrets/agenix-rules.nix);
 
@@ -33,16 +45,7 @@ in
 
     actions = check "actions" [pkgs.findutils pkgs.gnugrep] "bash ${./actions.sh}";
 
-    secrets =
-      pkgs.runCommandLocal "check-secrets" {
-        nativeBuildInputs = [pkgs.python3];
-        recipients = builtins.toJSON recipients;
-        passAsFile = ["recipients"];
-      } ''
-        cd ${self}/secrets
-        python3 -I ${./secrets.py} "$recipientsPath"
-        touch $out
-      '';
+    secrets = check-with-json "secrets" [pkgs.python3] {inherit recipients;} "cd secrets && python3 -I ${./secrets.py} $recipientsPath";
 
     # Tests of the scripts
     secrets-test = check "secrets-test" [pkgs.python3 pkgs.age pkgs.openssh] "bash ${./secrets.test.sh} ${./secrets.py}";

@@ -3,6 +3,7 @@
 # Argument: the parser's path.
 import gzip
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -25,6 +26,14 @@ def write_log(path: Path, entries: Sequence[Entry]) -> None:
 
 def end_round(round_dir: Path) -> None:
     (round_dir / "round_end_data.json").write_text('{"ended": true}')
+
+
+def last_wrote(round_dir: Path, minute: int) -> None:
+    """Sets when the round last wrote, minutes after a time in the past; files written
+    one after another here can get the same mtime."""
+    when = 1_700_000_000 + minute * 60
+    for path in [*round_dir.iterdir(), round_dir]:
+        os.utime(path, (when, when))
 
 
 class LogParserTest(unittest.TestCase):
@@ -80,13 +89,14 @@ class LogParserTest(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in out.iterdir()), ["game.log.gz", "round_end_data.html.gz", "round_end_data.json.gz"])
 
     def test_newest_round_waits_for_its_end(self) -> None:
-        # Round IDs compare as numbers (100 after 99), days before IDs
         crashed = self.round("2026/11/30", 500)
         ended = self.round("2026/12/01", 99)
         ongoing = self.round("2026/12/01", 100)
-        for r in (crashed, ended, ongoing):
+        for minute, r in enumerate((crashed, ended, ongoing)):
             write_log(r / "game.log.json", [{"ts": "t", "cat": "game", "msg": r.name}])
-        end_round(ended)
+            if r == ended:
+                end_round(r)
+            last_wrote(r, minute)
 
         self.parse()
         self.assertTrue(self.parsed("2026/11/30", 500).exists(), "a crashed round is parsed once a newer one exists")
@@ -98,15 +108,41 @@ class LogParserTest(unittest.TestCase):
         self.assertTrue(self.parsed("2026/12/01", 100).exists())
 
     def test_rounds_without_database(self) -> None:
-        # Without a database rounds are named by time, newest last
+        # Without a database rounds are named by time
         early = self.round("2026/12/01", "08.00.00")
         late = self.round("2026/12/01", "21.30.00")
-        for r in (early, late):
+        for minute, r in enumerate((early, late)):
             write_log(r / "game.log.json", [{"ts": "t", "cat": "game", "msg": r.name}])
+            last_wrote(r, minute)
 
         self.parse()
         self.assertTrue(self.parsed("2026/12/01", "08.00.00").exists())
         self.assertFalse(self.parsed("2026/12/01", "21.30.00").exists())
+
+    def test_rounds_with_and_without_database(self) -> None:
+        # A round started without the database, then one with it: by name the first would
+        # be the newest, and the ongoing one would be parsed half written
+        ended = self.round("2026/12/01", "10.00.00")
+        ongoing = self.round("2026/12/01", 500)
+        for minute, r in enumerate((ended, ongoing)):
+            write_log(r / "game.log.json", [{"ts": "t", "cat": "game", "msg": r.name}])
+            if r == ended:
+                end_round(r)
+            last_wrote(r, minute)
+
+        self.parse()
+        self.assertTrue(self.parsed("2026/12/01", "10.00.00").exists())
+        self.assertFalse(self.parsed("2026/12/01", 500).exists(), "the ongoing round must wait")
+
+    def test_same_last_write_orders_ids_as_numbers(self) -> None:
+        for name in (99, 100):
+            r = self.round("2026/12/01", name)
+            write_log(r / "game.log.json", [{"ts": "t", "cat": "game", "msg": r.name}])
+            last_wrote(r, 0)
+
+        self.parse()
+        self.assertTrue(self.parsed("2026/12/01", 99).exists())
+        self.assertFalse(self.parsed("2026/12/01", 100).exists())
 
     def test_parsed_round_is_not_parsed_again(self) -> None:
         r = self.round("2026/12/01", 1)
