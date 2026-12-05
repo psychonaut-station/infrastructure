@@ -30,7 +30,7 @@ def process_log_file(input_path: Path, output_path: Path) -> None:
 
         with open(input_path, 'r', encoding='utf-8', errors='replace') as f:
             for line in f:
-                line: str = line.strip()
+                line = line.strip()
                 if not line:
                     continue
 

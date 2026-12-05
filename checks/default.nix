@@ -29,9 +29,7 @@ in
     statix = check "statix" [pkgs.statix] "statix check .";
     deadnix = check "deadnix" [pkgs.deadnix] "deadnix --fail .";
 
-    shellcheck =
-      check "shellcheck" [pkgs.shellcheck pkgs.findutils]
-      "find . -name '*.sh' -print0 | xargs -0 -r shellcheck -S warning";
+    shellcheck = check "shellcheck" [pkgs.shellcheck pkgs.findutils] "find . -name '*.sh' -print0 | xargs -0 -r shellcheck -S warning";
 
     actions = check "actions" [pkgs.findutils pkgs.gnugrep] "bash ${./actions.sh}";
 
@@ -45,5 +43,9 @@ in
         python3 -I ${./secrets.py} "$recipientsPath"
         touch $out
       '';
+
+    # Tests of the scripts
+    secrets-test = check "secrets-test" [pkgs.python3 pkgs.age pkgs.openssh] "bash ${./secrets.test.sh} ${./secrets.py}";
+    log-parser = check "log-parser" [pkgs.python3] "python3 -I ${./log-parser.test.py} ${../modules/psychonaut/game-logs/log-parser.py}";
   }
   // eval-hosts
