@@ -40,6 +40,12 @@
       url = "github:psychonaut-station/api";
       flake = false;
     };
+    # The Discord bot's flake (its package and NixOS module, modules/psychonaut/bot).
+    # Deployed with `nix flake update psychonaut-bot` and a deploy.
+    psychonaut-bot = {
+      url = "github:psychonaut-station/bot?dir=nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = inputs @ {

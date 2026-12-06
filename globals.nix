@@ -83,12 +83,6 @@ in rec {
 
   # The Discord bot's application and the server it serves (modules/psychonaut/bot).
   bot = {
-    container = {
-      # In containers.subnet, which Caddy lets in. No fixed MAC, nothing on the host
-      # connects to it, so no stale ARP entry to wait on.
-      address = "10.88.100.2";
-      uid = 2002;
-    };
     application-id = per-host {
       vm = "1221854290226970786";
       prod = "1220007595834605718";
@@ -133,8 +127,8 @@ in rec {
       vm = "api-testing.sefa.moe";
       prod = "api.ss13.tr";
     };
-    # Caddy's site for the website and the bot, opened on podman's bridge only. They
-    # reach the API there without going out to Cloudflare and back through the tunnel.
+    # Caddy's site for the website's container, opened on podman's bridge only. It
+    # reaches the API there without going out to Cloudflare and back through the tunnel.
     container-port = 8082;
     container-url = "http://${containers.host}:${toString container-port}";
     database = "api";
