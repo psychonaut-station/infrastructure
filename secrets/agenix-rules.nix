@@ -48,7 +48,7 @@ let
     "api-dev-key"
     "api-exposed-key"
 
-    # MediaWiki's "admin" password (modules/psychonaut/wiki), a bare value. Read only
+    # MediaWiki's "admin" password (modules/wiki), a bare value. Read only
     # when the wiki is installed into an empty database, later: mediawiki-changePassword.
     #   openssl rand -base64 24 | tr -d '\n' | agenix -e <host>/mediawiki-admin-password.age
     "mediawiki-admin-password"

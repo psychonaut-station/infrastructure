@@ -135,7 +135,7 @@ in rec {
     uid = 2003;
   };
 
-  # MediaWiki (modules/psychonaut/wiki)
+  # MediaWiki (modules/wiki)
   wiki = {
     domain = per-host {
       vm = "wiki-testing.sefa.moe";

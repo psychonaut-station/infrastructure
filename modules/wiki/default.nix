@@ -13,7 +13,7 @@
   cfg = config.services.mediawiki;
   cacheDir = "/var/cache/mediawiki";
 in {
-  imports = [../../caddy.nix ../../mariadb.nix ../../backup/options.nix];
+  imports = [../caddy.nix ../mariadb.nix ../backup/options.nix];
 
   assertions = [
     {
@@ -124,7 +124,7 @@ in {
 
   # PHP-FPM's master starts as root, hands Caddy the socket and runs the workers as
   # mediawiki. What PHP runs (ImageMagick, Lua, pygmentize) is in the same sandbox.
-  systemd.services.phpfpm-mediawiki.serviceConfig = import ../../../lib/hardening.nix {
+  systemd.services.phpfpm-mediawiki.serviceConfig = import ../../lib/hardening.nix {
     # On the host, to become mediawiki, chown the socket to Caddy and signal the workers
     PrivateUsers = false;
     CapabilityBoundingSet = "CAP_SETUID CAP_SETGID CAP_CHOWN CAP_KILL";
@@ -150,7 +150,7 @@ in {
   # update.php and the installer, as mediawiki. secret.key is written once, and the base's
   # UMask 0077 keeps it from Caddy, which reads this directory for the uploads. Reset to
   # 0600 on every boot and deploy.
-  systemd.services.mediawiki-init.serviceConfig = import ../../../lib/hardening.nix {
+  systemd.services.mediawiki-init.serviceConfig = import ../../lib/hardening.nix {
     # PCRE's JIT
     MemoryDenyWriteExecute = false;
     ReadWritePaths = ["-/var/lib/mediawiki" "-${cacheDir}"];

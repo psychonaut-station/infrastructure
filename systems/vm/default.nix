@@ -12,10 +12,10 @@
     ../../modules/backup/local.nix
     ../../modules/backup/gdrive.nix
     ../../modules/cloudflared.nix
+    ../../modules/wiki
     ../../modules/psychonaut/website.nix
     ../../modules/psychonaut/bot
     ../../modules/psychonaut/api
-    ../../modules/psychonaut/wiki
     ../../modules/psychonaut/game-logs
     ../../modules/psychonaut/server-config
     ../../modules/psychonaut/cdn.nix
