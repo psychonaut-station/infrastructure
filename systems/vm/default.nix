@@ -48,7 +48,8 @@
         # default, the only way to empty a list entry (a repeated one adds to it).
         overrides = ''
           SQL_ENABLED
-          ADDRESS localhost
+          # Not localhost, which resolves to ::1 first
+          ADDRESS 127.0.0.1
           PORT ${toString globals.mariadb.port}
           FEEDBACK_DATABASE ${config.database.name}
           FEEDBACK_TABLEPREFIX
