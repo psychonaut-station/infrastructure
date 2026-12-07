@@ -36,6 +36,7 @@ in {
     # Caddy's user and the groups its unit gives it
     caddy = with nodes.machine.systemd.services.caddy.serviceConfig; "setpriv --reuid ${User} --regid ${Group} --groups ${builtins.concatStringsSep "," ([Group] ++ SupplementaryGroups)}";
   in ''
+    import json
     import re
     import shlex
 
@@ -155,6 +156,31 @@ in {
         assert status(wiki, "/images/deleted/a.txt") == 404
         assert status(wiki, "/images/temp/a.txt") == 404
 
+    with subtest("wiki: what PHP runs works in its sandbox, what it writes is served"):
+        # The image and the Lua module by maintenance scripts, outside the pool
+        machine.succeed(
+            "mkdir /tmp/wiki-import && ${nodes.machine.nixpkgs.pkgs.imagemagick}/bin/magick -size 200x100 xc:red /tmp/wiki-import/Red.png"
+            " && chmod -R a+rX /tmp/wiki-import"
+            " && mediawiki-run importImages --extensions=png /tmp/wiki-import"
+            " && echo 'local p = {} function p.hello() return \"lua-\" .. \"works\" end return p' | mediawiki-edit Module:Sandbox"
+        )
+        # Parsed by the API and not saved, so nothing is cached and PHP-FPM runs pygmentize,
+        # Lua and ImageMagick (a thumbnail of a new size) itself
+        text = '<syntaxhighlight lang="python">print(1)</syntaxhighlight>\n{{#invoke:Sandbox|hello}}\n[[File:Red.png|60px]]'
+        html = json.loads(machine.succeed(
+            f"curl -sf -G -H 'Host: {wiki}' --data-urlencode {shlex.quote('text=' + text)}"
+            " 'http://127.0.0.1:${toString port}/api.php?action=parse&format=json&formatversion=2&contentmodel=wikitext&prop=text'"
+        ))["parse"]["text"]
+        assert '<span class="nb">print</span>' in html, html
+        assert "lua-works" in html, html
+        thumb = re.search(r'src="/images/(thumb/[^"]*/60px-Red\.png)"', html)
+        assert thumb, html
+        # MediaWiki chmods its files 0644, so the umask decides only the directories it
+        # makes. Caddy enters them through the group, no one else can.
+        machine.succeed(f"stat -c '%U:%G %a' $(dirname /var/lib/mediawiki/uploads/{thumb.group(1)}) | grep -qx 'mediawiki:mediawiki 750'")
+        response = curl(wiki, f"/images/{thumb.group(1)}")
+        assert header(response, "Content-Type") == "image/png", response
+
     with subtest("Caddy's user and groups read what it serves, not TGS's home or secret.key"):
         for path in [
             "/var/lib/cdn/instances/main/sub/file",
@@ -174,5 +200,15 @@ in {
 
     with subtest("wiki: only Caddy talks to PHP"):
         machine.succeed("stat -c '%U %a' /run/phpfpm/mediawiki.sock | grep -qx 'caddy 600'")
+
+    with subtest("wiki: sandboxed, the installer ran and a reload replaces the workers"):
+        machine.succeed("systemctl show -P Result mediawiki-init.service | grep -qx success")
+        machine.succeed("grep -qx 'NoNewPrivs:.*1' /proc/$(systemctl show -P MainPID phpfpm-mediawiki.service)/status")
+        workers = machine.succeed("pgrep -u mediawiki -f 'php-fpm: pool mediawiki'").split()
+        assert workers
+        # The master signals the workers, another user's processes
+        machine.succeed("systemctl reload phpfpm-mediawiki.service")
+        machine.wait_until_succeeds(f"! ps -p {','.join(workers)}", timeout=60)
+        machine.wait_until_succeeds(f"curl -sf -H 'Host: {wiki}' 'http://127.0.0.1:${toString port}/api.php?action=query&meta=siteinfo&format=json'")
   '';
 }

@@ -11,6 +11,7 @@
   inherit (globals.wiki) domain;
   inherit (config.services) caddy;
   cfg = config.services.mediawiki;
+  cacheDir = "/var/cache/mediawiki";
 in {
   imports = [../../caddy.nix ../../mariadb.nix ../../backup/options.nix];
 
@@ -121,13 +122,40 @@ in {
     '';
   };
 
-  # Over it the kernel kills a PHP worker, not the game. It also covers
-  # what PHP runs (ImageMagick, Lua, pygmentize). A host can lower it.
-  systemd.services.phpfpm-mediawiki.serviceConfig.MemoryMax = lib.mkDefault "2G";
+  # PHP-FPM's master starts as root, hands Caddy the socket and runs the workers as
+  # mediawiki. What PHP runs (ImageMagick, Lua, pygmentize) is in the same sandbox.
+  systemd.services.phpfpm-mediawiki.serviceConfig = import ../../../lib/hardening.nix {
+    # On the host, to become mediawiki, chown the socket to Caddy and signal the workers
+    PrivateUsers = false;
+    CapabilityBoundingSet = "CAP_SETUID CAP_SETGID CAP_CHOWN CAP_KILL";
+    # The base's, plus the calls for the above (chown, setgroups and setuid were logged)
+    SystemCallFilter = ["@system-service" "~@privileged @resources" "@chown @setuid"];
+    # PCRE's JIT
+    MemoryDenyWriteExecute = false;
+    # The module's are full and AF_NETLINK, for postfix's sendmail; the wiki sends no mail
+    ProtectSystem = lib.mkForce "strict";
+    RestrictAddressFamilies = lib.mkForce ["AF_UNIX" "AF_INET" "AF_INET6"];
+    # "-" so a missing one (hidden by a new bind mount until tmpfiles runs) breaks
+    # only the uploads, not the whole wiki
+    ReadWritePaths = ["-${cfg.uploadsDir}" "-${cacheDir}"];
+    # Caddy serves the uploads and thumbnails through the group. MediaWiki chmods its
+    # files 0644, this is for the directories it makes (0700 under the base's).
+    UMask = "0027";
+    # SpamBlacklist fetches its lists from meta.wikimedia.org, MariaDB is a unix socket
+    IPAddressDeny = globals.private-ranges;
+    # Over it the kernel kills a PHP worker, not the game. A host can lower it.
+    MemoryMax = lib.mkDefault "2G";
+  };
 
-  # secret.key is written once. Keep it from Caddy, which reads this directory for the
-  # uploads. Written 0600, and reset on every boot and deploy.
-  systemd.services.mediawiki-init.serviceConfig.UMask = "0077";
+  # update.php and the installer, as mediawiki. secret.key is written once, and the base's
+  # UMask 0077 keeps it from Caddy, which reads this directory for the uploads. Reset to
+  # 0600 on every boot and deploy.
+  systemd.services.mediawiki-init.serviceConfig = import ../../../lib/hardening.nix {
+    # PCRE's JIT
+    MemoryDenyWriteExecute = false;
+    ReadWritePaths = ["-/var/lib/mediawiki" "-${cacheDir}"];
+    IPAddressDeny = globals.private-ranges;
+  };
   systemd.tmpfiles.rules = ["z /var/lib/mediawiki/secret.key 0600 mediawiki mediawiki -"];
 
   environment.persistence.${globals.persist.system}.directories = [
