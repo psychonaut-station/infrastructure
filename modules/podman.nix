@@ -28,6 +28,13 @@ in {
     };
   };
 
+  # Removes unused images.
+  virtualisation.podman.autoPrune = {
+    enable = true;
+    dates = "weekly";
+    flags = ["--all"];
+  };
+
   # Images, so a reboot does not pull them all again. The registry has them, not backed up.
   # Containers are recreated on every start and keep nothing here.
   environment.persistence.${globals.persist.system}.directories = [storage];
