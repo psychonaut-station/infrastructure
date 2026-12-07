@@ -194,10 +194,10 @@ backup host="vm":
 snapshots host="vm":
     ssh deploy@$({{ just_executable() }} _vpn {{ host }}) sudo restic-local snapshots
 
-# Pull vm's restic repository to this machine (scripts/pull-backup.sh)
+# Pull a host's restic repository to this machine (scripts/pull-backup.sh), into ~/backups/psychonaut-<host>/restic by default
 [group('backup')]
-pull-backup *dest:
-    scripts/pull-backup.sh {{ dest }}
+pull-backup host="vm" *dest:
+    scripts/pull-backup.sh {{ host }} {{ dest }}
 
 # Every host, from systems/default.nix
 _hosts:
