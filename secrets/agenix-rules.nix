@@ -93,4 +93,10 @@ let
       value.publicKeys = keys.all-users ++ [keys.systems.${host}];
     });
 in
+  # One attribute per file, every host's in one set, as the agenix CLI reads it:
+  #   {
+  #     "vm/monitor-password.age".publicKeys = keys.all-users ++ [keys.systems.vm];
+  #     "prod/monitor-password.age".publicKeys = keys.all-users ++ [keys.systems.prod];
+  #     ...
+  #   }
   builtins.listToAttrs (builtins.concatLists (builtins.attrValues (builtins.mapAttrs rules hosts)))
