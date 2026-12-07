@@ -65,7 +65,7 @@
     pkgs = nixpkgs.legacyPackages.x86_64-linux;
 
     hosts = import ./systems;
-    globals = lib.genAttrs hosts (host: import ./globals.nix host);
+    globals = lib.genAttrs hosts (import ./globals.nix);
 
     specialArgs = {inherit inputs nixpkgs fenix;};
     nodeSpecialArgs = lib.mapAttrs (_: g: {globals = g;}) globals;
