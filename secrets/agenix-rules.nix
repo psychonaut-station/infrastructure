@@ -56,6 +56,18 @@ let
     # The Cloudflare tunnel's credentials (modules/cloudflared.nix, set in systems/<host>),
     # the JSON that `cloudflared tunnel create <tunnel-name>` writes
     "cloudflared"
+
+    # The game's config files the server-config repository leaves out (its .gitignore;
+    # modules/psychonaut/server-config, set per instance in systems/<host>), each the file
+    # as the game reads it.
+    #   agenix -e <host>/game-comms.age < comms.txt
+    "game-comms"
+    "game-word-filter"
+
+    # The password of the game's MariaDB user (database.password in
+    # psychonaut.tgs.instances, modules/tgs), a bare value.
+    #   openssl rand -hex 32 | tr -d '\n' | agenix -e <host>/game-db-password.age
+    "game-db-password"
   ];
 
   vm = [
@@ -65,9 +77,14 @@ let
     "rclone-gdrive"
   ];
 
+  prod = [
+    # The game's secret_config.txt (like the three above), which config.txt includes last.
+    "game-secret"
+  ];
+
   hosts = {
     vm = common ++ vm;
-    prod = common;
+    prod = common ++ prod;
   };
 
   rules = host:

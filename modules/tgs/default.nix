@@ -13,6 +13,8 @@
   appsettings = import ./appsettings.nix {inherit globals database user;};
   cc32 = pkgs.pkgsi686Linux.stdenv.cc;
   prometheus-job = "tgstation-server";
+  # Instances who use a database
+  game-databases = builtins.filter (instance: instance.database.password != null) config.psychonaut.tgs.instances;
 in {
   imports = [
     inputs.tgstation-server.nixosModules.default
@@ -57,6 +59,36 @@ in {
     ];
     # TGS's own and the games'. Created empty, a game's schema comes from its codebase.
     ensureDatabases = [database] ++ config.psychonaut.tgs.databases;
+  };
+
+  age.secrets = builtins.listToAttrs (map (instance: lib.nameValuePair "game-database-password-${instance.name}" {file = instance.database.password;}) game-databases);
+
+  systemd.services.tgs-game-database-users = lib.mkIf (game-databases != []) {
+    description = "MariaDB users of the TGS instances' games";
+    wantedBy = ["multi-user.target"];
+    before = ["tgstation-server.service"];
+    # ensureDatabases runs in MariaDB's postStart
+    requires = ["mysql.service"];
+    after = ["mysql.service"];
+    path = [config.services.mysql.package pkgs.gnused];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    restartTriggers = map (instance: instance.database.password) game-databases;
+    script =
+      lib.concatMapStrings (instance: let
+        user = "'${instance.database.user}'@'localhost'";
+      in ''
+        password=$(sed -e "s/[\\\\']/\\\\&/g" ${config.age.secrets."game-database-password-${instance.name}".path})
+        {
+          echo "CREATE USER IF NOT EXISTS ${user} IDENTIFIED BY '$password';"
+          echo "ALTER USER ${user} IDENTIFIED BY '$password';"
+          echo "GRANT ALL PRIVILEGES ON \`${instance.database.name}\`.* TO ${user};"
+        } | mariadb
+        echo "MariaDB user ${instance.database.user} on ${instance.database.name}"
+      '')
+      game-databases;
   };
 
   # Sandboxing with TGS's exceptions. Every child gets it too: DreamDaemon, PreCompile, cargo, tgui's npm scripts.

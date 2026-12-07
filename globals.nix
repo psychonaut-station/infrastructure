@@ -126,9 +126,11 @@ in rec {
     };
   };
 
-  # yt-dlp for the game (modules/psychonaut/ytdlp.nix)
+  # yt-dlp for the game (modules/psychonaut/ytdlp.nix).
+  # The game reaches it at http://<address>:<port>
   ytdlp.container = {
     address = "10.88.100.3";
+    port = 8080; # set by the image
     mac = "02:00:0a:58:64:03";
     uid = 2003;
   };

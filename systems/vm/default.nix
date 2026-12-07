@@ -17,6 +17,7 @@
     ../../modules/psychonaut/api
     ../../modules/psychonaut/wiki
     ../../modules/psychonaut/game-logs
+    ../../modules/psychonaut/server-config
     ../../modules/psychonaut/cdn.nix
     ../../modules/psychonaut/ytdlp.nix
     ./hardware.nix
@@ -24,16 +25,47 @@
 
   # TGS instances, created in the panel. The first is the main one.
   psychonaut.tgs.instances = [
-    {
+    ({config, ...}: {
       name = "tgstation";
       title = "Psychonaut Station";
       port = 1337;
-      database = "ss13";
+      database = {
+        name = "ss13";
+        password = globals.secrets.game-db-password;
+      };
       event-scripts = [
         ../../modules/tgs/EventScripts/PreCompile-tgstation.sh
         ../../modules/psychonaut/game-logs/WorldReboot-game-logs.sh
       ];
-    }
+      server-config = {
+        enable = true;
+        secrets = {
+          "comms.txt" = globals.secrets.game-comms;
+          "word_filter.toml" = globals.secrets.game-word-filter;
+        };
+        secret-entries.FEEDBACK_PASSWORD = config.database.password;
+        # The repository holds production's config. $reset sets an entry back to its
+        # default, the only way to empty a list entry (a repeated one adds to it).
+        overrides = ''
+          SQL_ENABLED
+          ADDRESS localhost
+          PORT ${toString globals.mariadb.port}
+          FEEDBACK_DATABASE ${config.database.name}
+          FEEDBACK_TABLEPREFIX
+          FEEDBACK_LOGIN ${config.database.user}
+
+          # A test server, not listed on BYOND's hub
+          HUB 0
+          PUBLIC_ADDRESS ${globals.public-address}:${toString config.port}
+
+          # No round announcements or pings in production's Discord channels and roles
+          $reset CHANNEL_ANNOUNCE_NEW_GAME
+          $reset CHANNEL_ANNOUNCE_END_GAME
+          $reset CHAT_NEW_GAME_NOTIFICATIONS
+          $reset NEW_PLAYER_ALERT_ROLE_ID
+        '';
+      };
+    })
   ];
 
   # Cloudflare tunnel psychonaut-vm

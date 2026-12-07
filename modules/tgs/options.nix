@@ -3,7 +3,6 @@
 # psychonaut.tgs.instances again with a submodule (the API: title, connection address).
 {
   config,
-  options,
   lib,
   ...
 }: let
@@ -13,24 +12,42 @@
   # Values listed more than once
   duplicates = values: lib.unique (builtins.filter (value: lib.count (v: v == value) values > 1) values);
 
-  instance.options = {
-    name = mkOption {
-      type = types.str;
-      description = "The instance's directory under instances-path.";
-    };
-    port = mkOption {
-      type = types.port;
-      description = "DreamDaemon's port, must match the instance's setting.";
-    };
-    database = mkOption {
-      type = types.str;
-      default = "";
-      description = "The game's own database, created empty (its schema comes from the codebase). Empty for none.";
-    };
-    event-scripts = mkOption {
-      type = types.listOf types.path;
-      default = [];
-      description = "Event script files it runs (modules/tgs/event-scripts.nix), by path. They depend on the codebase, none by default.";
+  instance = args: {
+    options = {
+      name = mkOption {
+        type = types.str;
+        description = "The instance's directory under instances-path.";
+      };
+      port = mkOption {
+        type = types.port;
+        description = "DreamDaemon's port, must match the instance's setting.";
+      };
+      database = {
+        name = mkOption {
+          type = types.str;
+          default = "";
+          description = "The game's own database, created empty (its schema comes from the codebase). Empty for none.";
+        };
+        password = mkOption {
+          type = types.nullOr types.path;
+          default = null;
+          description = ''
+            The password of the game's MariaDB user (an agenix file, a bare value), which gets
+            all privileges on its database. null: no user, the game doesn't use its database.
+          '';
+        };
+        user = mkOption {
+          type = types.str;
+          default = "game-${args.config.name}";
+          defaultText = lib.literalExpression ''"game-''${name}"'';
+          description = "The game's MariaDB user, made when database.password is set.";
+        };
+      };
+      event-scripts = mkOption {
+        type = types.listOf types.path;
+        default = [];
+        description = "Event script files it runs (modules/tgs/event-scripts.nix), by path. They depend on the codebase, none by default.";
+      };
     };
   };
 in {
@@ -41,8 +58,9 @@ in {
       description = "The TGS instances, created in the panel. The first is the main one.";
     };
     main = mkOption {
-      # With the fields other modules add
-      type = options.psychonaut.tgs.instances.type.nestedTypes.elemType;
+      # The instance as merged, with the fields other modules add. Not the instances' own
+      # type because it would evaluate it again and apply their config twice (lists doubled).
+      type = types.raw;
       default =
         if cfg.instances == []
         then throw "psychonaut.tgs.main is read, but psychonaut.tgs.instances is empty"
@@ -53,8 +71,8 @@ in {
     };
     databases = mkOption {
       type = types.listOf types.str;
-      default = builtins.filter (database: database != "") (map (instance: instance.database) cfg.instances);
-      defaultText = lib.literalMD "the instances' non-empty `database`";
+      default = builtins.filter (database: database != "") (map (instance: instance.database.name) cfg.instances);
+      defaultText = lib.literalMD "the instances' non-empty `database.name`";
       readOnly = true;
       description = "The games' databases.";
     };
@@ -65,6 +83,17 @@ in {
       assertion = duplicates (map (instance: instance.name) cfg.instances) == [];
       message = "TGS instance names must be unique: ${toString (duplicates (map (instance: instance.name) cfg.instances))}";
     }
+    {
+      assertion = lib.all (instance: instance.database.password == null || instance.database.name != "") cfg.instances;
+      message = "A TGS instance with a database.password needs a database.name";
+    }
+    (let
+      # One password per user, the last one would win
+      users = map (instance: instance.database.user) (builtins.filter (instance: instance.database.password != null) cfg.instances);
+    in {
+      assertion = duplicates users == [];
+      message = "TGS instances' database users must be unique: ${toString (duplicates users)}";
+    })
     {
       assertion = duplicates (map (instance: instance.port) cfg.instances) == [];
       message = "TGS instance ports must be unique: ${toString (duplicates (map (instance: instance.port) cfg.instances))}";

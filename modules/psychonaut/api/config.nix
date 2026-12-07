@@ -29,7 +29,7 @@
     host = "127.0.0.1";
     port = globals.mariadb.port;
     # Reads one game's tables, the main instance's
-    game_database = tgs.main.database;
+    game_database = tgs.main.database.name;
     api_database = globals.api.database;
   };
   # Game servers it reports: the instances with a title (fields from default.nix)

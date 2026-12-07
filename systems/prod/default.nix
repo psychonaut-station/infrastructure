@@ -16,6 +16,7 @@
     ../../modules/psychonaut/api
     ../../modules/psychonaut/wiki
     ../../modules/psychonaut/game-logs
+    ../../modules/psychonaut/server-config
     ../../modules/psychonaut/cdn.nix
     ../../modules/psychonaut/ytdlp.nix
     ./hardware.nix
@@ -23,16 +24,42 @@
 
   # TGS instances, created in the panel. The first is the main one.
   psychonaut.tgs.instances = [
-    {
+    ({config, ...}: {
       name = "psychonaut";
       title = "Psychonaut Station";
       port = 3131;
-      database = "ss13";
+      database = {
+        name = "ss13";
+        password = globals.secrets.game-db-password;
+      };
       event-scripts = [
         ../../modules/tgs/EventScripts/PreCompile-tgstation.sh
         ../../modules/psychonaut/game-logs/WorldReboot-game-logs.sh
       ];
-    }
+      server-config = {
+        enable = true;
+        secrets = {
+          "comms.txt" = globals.secrets.game-comms;
+          "secret_config.txt" = globals.secrets.game-secret;
+          "word_filter.toml" = globals.secrets.game-word-filter;
+        };
+        secret-entries = {
+          APITOKEN = globals.secrets.api-exposed-key;
+          FEEDBACK_PASSWORD = config.database.password;
+        };
+        overrides = ''
+          SQL_ENABLED
+          ADDRESS localhost
+          PORT ${toString globals.mariadb.port}
+          FEEDBACK_DATABASE ${config.database.name}
+          FEEDBACK_TABLEPREFIX
+          FEEDBACK_LOGIN ${config.database.user}
+
+          INVOKE_YOUTUBEDL http://${globals.ytdlp.container.address}:${toString globals.ytdlp.container.port}
+          APIURL http://127.0.0.1:${toString globals.api.port}/v2
+        '';
+      };
+    })
   ];
 
   # Cloudflare tunnel psychonaut-prod

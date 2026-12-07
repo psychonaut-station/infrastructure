@@ -4,8 +4,8 @@
 #
 #   scripts/rotate-secrets.sh <host> [name...]
 #
-# Without names, all of them: api-key, api-dev-key, api-exposed-key,
-# grafana-admin-password, mediawiki-admin-password. Needs agenix (the flake's dev shell)
+# Without names, all of them the host has: api-key, api-dev-key, api-exposed-key,
+# grafana-admin-password, mediawiki-admin-password, game-db-password. Needs agenix (the flake's dev shell)
 # and openssl. The old values stay in git history, encrypted. Nothing is deployed, the
 # script prints what is left to do.
 #
@@ -19,14 +19,17 @@
 #   bot-token, website-env, grafana-discord-webhook, cloudflared
 #                        issued by Discord and Cloudflare, rotated there
 #   rclone-gdrive        issued by Google, made again with rclone config
+#   game-comms, game-word-filter, game-secret
+#                        the game's config files, from the old server and the codebase,
+#                        edited with agenix -e
 set -euo pipefail
 
-all=(api-key api-dev-key api-exposed-key grafana-admin-password mediawiki-admin-password)
+all=(api-key api-dev-key api-exposed-key grafana-admin-password mediawiki-admin-password game-db-password)
 
 # Prints a new value for a secret, without a trailing newline
 generate() {
   case "$1" in
-    api-key | api-dev-key | api-exposed-key) openssl rand -hex 32 | tr -d '\n' ;;
+    api-key | api-dev-key | api-exposed-key | game-db-password) openssl rand -hex 32 | tr -d '\n' ;;
     grafana-admin-password | mediawiki-admin-password) openssl rand -base64 24 | tr -d '\n' ;;
   esac
 }
@@ -45,7 +48,12 @@ fi
 
 names=("$@")
 if [[ ${#names[@]} -eq 0 ]]; then
-  names=("${all[@]}")
+  # A host without a service has no file for it
+  for name in "${all[@]}"; do
+    if [[ -e "$secrets_dir/$host/$name.age" ]]; then
+      names+=("$name")
+    fi
+  done
 fi
 for name in "${names[@]}"; do
   if [[ " ${all[*]} " != *" $name "* ]]; then
@@ -79,6 +87,13 @@ if rotated api-dev-key || rotated api-exposed-key; then
   echo "- Whoever calls the API with the dev or exposed key needs the new one:"
   echo "    cd secrets && agenix -d $host/api-dev-key.age    # or api-exposed-key.age"
 fi
+if rotated api-exposed-key; then
+  cat <<'EOF'
+- Where the game sends the exposed key too (APITOKEN in its secret-entries, prod), it
+  takes the new one at the end of the round, when its config is written. Until then the API refuses the game's calls, so
+  deploy between rounds or end the round.
+EOF
+fi
 if rotated grafana-admin-password; then
   cat <<'EOF'
 - Grafana reads its admin password only when it creates its database. After the
@@ -87,6 +102,13 @@ if rotated grafana-admin-password; then
     sudo cat /run/agenix/grafana-admin-password | \
       sudo -u grafana grafana cli --homepath /var/lib/grafana --config "$CONF" \
       admin reset-admin-password --password-from-stdin
+EOF
+fi
+if rotated game-db-password; then
+  cat <<'EOF'
+- The game's MariaDB user gets the new password on the deploy, the game itself at the
+  end of the round (its config is written then, read when the next round starts). Until
+  then the game's new database connections fail, so deploy between rounds or end the round.
 EOF
 fi
 if rotated mediawiki-admin-password; then

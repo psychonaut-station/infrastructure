@@ -48,6 +48,11 @@
     "EngineInstallComplete"
     "DreamDaemonPreLaunch"
   ];
+  # The codebase's own, triggered with world.TgsTriggerEvent. TGS matches them by prefix too.
+  custom-events = [
+    "tg-Roundend"
+    "tg-PreConfigReload"
+  ];
 
   # Every script some instance lists
   scripts = lib.unique (lib.concatMap (instance: instance.event-scripts) instances);
@@ -72,8 +77,8 @@ in {
   assertions =
     lib.concatMap (script: [
       {
-        assertion = lib.hasSuffix ".sh" (name script) && lib.any (event: lib.hasPrefix event (name script)) events;
-        message = "Event script ${toString script} (listed by ${listed-by script}) must be named <TGS event>*.sh, or TGS never runs it";
+        assertion = lib.hasSuffix ".sh" (name script) && lib.any (event: lib.hasPrefix event (name script)) (events ++ custom-events);
+        message = "Event script ${toString script} (listed by ${listed-by script}) must be named <event>*.sh, with a TGS event or one in custom-events, or TGS never runs it";
       }
       {
         assertion = lib.hasPrefix "#!" (builtins.readFile script);
