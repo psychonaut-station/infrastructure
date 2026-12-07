@@ -28,7 +28,7 @@ in {
   # Record logins in lastlog2.
   security.pam.services.cockpit.lastlog.enable = true;
 
-  # Program group for the process exporter (modules/monitoring), unused without it
+  # Program group for the process exporter (prometheus.nix), unused without it
   services.prometheus.exporters.process.settings.process_names = [
     {
       name = "Cockpit";

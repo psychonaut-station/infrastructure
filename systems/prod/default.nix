@@ -6,7 +6,6 @@
     ../../modules/users.nix
     ../../modules/wireguard.nix
     ../../modules/mariadb.nix
-    ../../modules/cockpit.nix
     ../../modules/monitoring
     ../../modules/tgs
     ../../modules/backup/local.nix
