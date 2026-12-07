@@ -74,9 +74,8 @@
 
         # Read into a variable first, so a failed read leaves the last file
         ${
-          if cfg.secret-entries == {}
-          then "rm -f ${entries-file}"
-          else ''
+          if cfg.secret-entries != {}
+          then ''
             entries=""
             ${lib.concatStrings (lib.mapAttrsToList (entry: _: ''
                 value=$(cat ${config.age.secrets.${entry-secret-name instance entry}.path})
@@ -85,6 +84,7 @@
               cfg.secret-entries)}
             (umask 077 && printf '%s' "$entries" >${entries-file})
           ''
+          else "rm -f ${entries-file}"
         }
 
         echo "Server config at $(git rev-parse --short HEAD)"

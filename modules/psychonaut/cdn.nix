@@ -48,6 +48,8 @@ in {
   };
   systemd.services.tgstation-server = lib.mkIf with-tgs {
     serviceConfig.ReadWritePaths = [instances-dir];
+    # For the event scripts that write there
+    environment.CDN_INSTANCES_DIR = instances-dir;
   };
   # The game writes its data 0600 (TGS's umask 0077). The group reads what is served from it,
   # with default ACLs for what the game makes later, and only passes through data/.
@@ -69,9 +71,19 @@ in {
   services.caddy.virtualHosts."http://${domain}".extraConfig = ''
     encode gzip zstd
 
+    # The resources change with every deploy. Cloudflare asks again each time and gets a
+    # 304 while they are unchanged.
+    @rsc path */tgstation.zip
+    header @rsc Cache-Control no-cache
+    # A day for the rest, but not for errors, which Cloudflare would keep as long
+    @other not path */tgstation.zip
+    header @other {
+      Cache-Control "public, max-age=86400, proxy-revalidate"
+      match status 2xx 304
+    }
+
     header {
       X-Content-Type-Options nosniff
-      Cache-Control "public, max-age=86400, proxy-revalidate"
 
       Access-Control-Allow-Origin *
       Access-Control-Allow-Methods "GET, POST, OPTIONS"
@@ -101,6 +113,14 @@ in {
       }
       respond 400
     }
+
+    ${lib.optionalString with-tgs ''
+      # The main instance's files, where the website looks for the achievement icons (tg/achievements/)
+      handle_path /tg/* {
+        root * ${instances-dir}/${main.name}
+        file_server
+      }
+    ''}
 
     handle {
       root * ${static}

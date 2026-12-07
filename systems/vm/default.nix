@@ -35,6 +35,8 @@
       };
       event-scripts = [
         ../../modules/tgs/EventScripts/PreCompile-tgstation.sh
+        ../../modules/tgs/EventScripts/PostCompile-rsc.sh
+        ../../modules/tgs/EventScripts/DeploymentActivation-rsc.sh
         ../../modules/psychonaut/game-logs/WorldReboot-game-logs.sh
       ];
       server-config = {
@@ -58,6 +60,10 @@
           # A test server, not listed on BYOND's hub
           HUB 0
           PUBLIC_ADDRESS ${globals.public-address}:${toString config.port}
+
+          # From PostCompile-rsc.sh. http, BYOND can't download over https.
+          $reset EXTERNAL_RSC_URLS
+          EXTERNAL_RSC_URLS http://${globals.cdn.domain}/instances/${config.name}/tgstation.zip
 
           # No round announcements or pings in production's Discord channels and roles
           $reset CHANNEL_ANNOUNCE_NEW_GAME

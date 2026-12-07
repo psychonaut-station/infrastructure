@@ -28,6 +28,8 @@ in {
     enable = true;
     production-appsettings = pkgs.writeText "appsettings.Production.yml" (lib.generators.toYAML {} appsettings);
     home-directory = globals.tgs.root-path;
+    # Appended to PATH by the module's wrapper script, not set on the unit, so it isn't in
+    # `systemctl show -p Environment`, only in the running process's environment.
     extra-path = lib.makeBinPath (
       with pkgs; [
         (with fenix.packages.x86_64-linux;
@@ -176,6 +178,14 @@ in {
   # The tgui build runs prebuilt binaries from npm (sass-embedded's Dart Sass compiler)
   # that expect /lib64/ld-linux-x86-64.so.2, which NixOS lacks. nix-ld provides it.
   programs.nix-ld.enable = true;
+
+  # For PostCompile-achievements.sh's tools/dmi. Under its own name, so whatever else looks
+  # for python3 (DreamDaemon, cargo, tgui's scripts) still finds none.
+  systemd.services.tgstation-server.path = [
+    (pkgs.writeShellScriptBin "python3-pillow" ''
+      exec ${pkgs.python3.withPackages (ps: [ps.pillow])}/bin/python3 "$@"
+    '')
+  ];
 
   # The packaged Host Console is built with the watchdog version (1.6.0) as its assembly
   # version, so the default bootstrap fetches tgstation-server-v1.6.0 and gets a 404.

@@ -34,6 +34,9 @@
       };
       event-scripts = [
         ../../modules/tgs/EventScripts/PreCompile-tgstation.sh
+        ../../modules/tgs/EventScripts/PostCompile-rsc.sh
+        ../../modules/tgs/EventScripts/DeploymentActivation-rsc.sh
+        ../../modules/tgs/EventScripts/PostCompile-achievements.sh
         ../../modules/psychonaut/game-logs/WorldReboot-game-logs.sh
       ];
       server-config = {
@@ -55,6 +58,10 @@
           FEEDBACK_DATABASE ${config.database.name}
           FEEDBACK_TABLEPREFIX
           FEEDBACK_LOGIN ${config.database.user}
+
+          # From PostCompile-rsc.sh. http, BYOND can't download over https.
+          $reset EXTERNAL_RSC_URLS
+          EXTERNAL_RSC_URLS http://${globals.cdn.domain}/instances/${config.name}/tgstation.zip
 
           INVOKE_YOUTUBEDL http://${globals.ytdlp.container.address}:${toString globals.ytdlp.container.port}
           APIURL http://127.0.0.1:${toString globals.api.port}/v2
