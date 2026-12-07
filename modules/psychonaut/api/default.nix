@@ -8,7 +8,7 @@
   globals,
   ...
 }: let
-  inherit (globals.api) domain port container-port database;
+  inherit (globals.api) domain port database;
   user = "api";
   package = pkgs.callPackage ./package.nix {src = inputs.psychonaut-api;};
   schema = let
@@ -27,22 +27,6 @@
     "@EXPOSED_KEY@" = "api-exposed-key";
     "@DISCORD_TOKEN@" = "bot-token";
   };
-
-  proxy = ''
-    reverse_proxy 127.0.0.1:${toString port} {
-      # Deploys restart the API, hold requests until it is back
-      lb_try_duration 10s
-    }
-  '';
-  log-format = ''
-    output file ${config.services.caddy.logDir}/access-${domain}.log
-    format filter {
-      # Caddy hides only Cookie and Authorization, not the API's key headers
-      request>headers>X-Api-Key delete
-      request>headers>X-Dev-Key delete
-      request>headers>X-Exp-Key delete
-    }
-  '';
 in {
   imports = [../../caddy.nix ./instances.nix];
 
@@ -98,22 +82,22 @@ in {
   };
 
   services.caddy.virtualHosts."http://${domain}" = {
-    extraConfig = proxy;
-    logFormat = log-format;
-  };
-
-  # For the containers (globals.api.container-url). Any address (0.0.0.0) because podman0
-  # appears only with the first container. Not a virtualHost, or cloudflared would route it.
-  services.caddy.extraConfig = ''
-    http://:${toString container-port} {
-      bind 0.0.0.0
-      ${proxy}
-      log {
-        ${log-format}
+    extraConfig = ''
+      reverse_proxy 127.0.0.1:${toString port} {
+        # Deploys restart the API, hold requests until it is back
+        lb_try_duration 10s
       }
-    }
-  '';
-  networking.firewall.interfaces.podman0.allowedTCPPorts = [container-port];
+    '';
+    logFormat = ''
+      output file ${config.services.caddy.logDir}/access-${domain}.log
+      format filter {
+        # Caddy hides only Cookie and Authorization, not the API's key headers
+        request>headers>X-Api-Key delete
+        request>headers>X-Dev-Key delete
+        request>headers>X-Exp-Key delete
+      }
+    '';
+  };
 
   # ensureDatabases creates the database empty. A fresh install gets the schema from the
   # API's source; a restored dump or migrated data already has tables and is left alone.

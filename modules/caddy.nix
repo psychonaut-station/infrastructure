@@ -70,10 +70,10 @@ in {
     ];
 
     systemd.services.caddy.serviceConfig = import ../lib/hardening.nix {
-      # Only localhost (cloudflared, Prometheus) and the containers.
+      # Only localhost (cloudflared, Prometheus, the services behind it).
       # No certificates, so it never goes out.
       IPAddressDeny = "any";
-      IPAddressAllow = ["localhost" globals.containers.subnet];
+      IPAddressAllow = "localhost";
       # For the admin socket
       RuntimeDirectory = "caddy";
     };

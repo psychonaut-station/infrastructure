@@ -34,8 +34,8 @@
       url = "github:tgstation/tgstation-server/e4ca54dd6ac94aede9fc1b605b955b76a5d5ccd8?dir=build/package/nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # The API's source, built on the host (modules/psychonaut/api). Deployed with
-    # `nix flake update psychonaut-api` and a deploy.
+    # The API's source, built on the host (modules/psychonaut/api).
+    # Deployed with `nix flake update psychonaut-api` and a deploy.
     psychonaut-api = {
       url = "github:psychonaut-station/api";
       flake = false;
@@ -44,6 +44,12 @@
     # Deployed with `nix flake update psychonaut-bot` and a deploy.
     psychonaut-bot = {
       url = "github:psychonaut-station/bot?dir=nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # The website's flake (its package and NixOS module, modules/psychonaut/website.nix).
+    # Deployed with `nix flake update psychonaut-website` and a deploy.
+    psychonaut-website = {
+      url = "github:psychonaut-station/website?dir=nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

@@ -42,11 +42,7 @@ in rec {
     metrics-port = 2019; # for Prometheus
   };
 
-  containers = {
-    subnet = "10.88.100.0/24";
-    # The host as containers see it, podman's bridge gateway in their /etc/hosts
-    host = "host.containers.internal";
-  };
+  containers.subnet = "10.88.100.0/24";
 
   # Private, CGNAT, IPv6 ULA and link-local ranges: podman's network, VPN peers, the
   # provider's internal network. Denied to internet-facing services (IPAddressDeny) and
@@ -63,11 +59,7 @@ in rec {
   cloudflared.metrics-port = 20241;
 
   website = {
-    container = {
-      address = "10.88.100.1";
-      mac = "02:00:0a:58:64:01";
-      uid = 2001;
-    };
+    port = 3001;
     domain = per-host {
       vm = "testing.sefa.moe";
       prod = "ss13.tr";
@@ -121,16 +113,12 @@ in rec {
   };
 
   # The API (modules/psychonaut/api)
-  api = rec {
+  api = {
     port = 8081;
     domain = per-host {
       vm = "api-testing.sefa.moe";
       prod = "api.ss13.tr";
     };
-    # Caddy's site for the website's container, opened on podman's bridge only. It
-    # reaches the API there without going out to Cloudflare and back through the tunnel.
-    container-port = 8082;
-    container-url = "http://${containers.host}:${toString container-port}";
     database = "api";
     patreon-role = per-host {
       vm = "1572343641333309450";

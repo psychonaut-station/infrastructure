@@ -1,80 +1,62 @@
-# The website (github.com/psychonaut-station/website, Next.js on Bun). Its CI publishes
-# ghcr.io/psychonaut-station/website:master on every push to master, podman auto-update
-# (podman.nix) deploys it within minutes. The website's repository decides the version.
+# The website (github.com/psychonaut-station/website, Next.js on Bun): its flake's package
+# and NixOS module (services.psychonaut-website), with our sandbox on top. Deployed with
+# `just update psychonaut-website` and a deploy.
 {
+  inputs,
   config,
   lib,
   pkgs,
   globals,
   ...
 }: let
-  inherit (globals.website) domain;
-  inherit (globals.website.container) address mac uid;
-  port = 3000; # set by the image
-  health-check = "curl -fsS -o /dev/null http://localhost:${toString port}/";
-  # the container module's RuntimeDirectory
-  api-env = "/run/website/api.env";
+  inherit (globals.website) domain port;
+  cfg = config.services.psychonaut-website;
+  # Written by preStart into the unit's RuntimeDirectory
+  api-env = "/run/psychonaut-website/api.env";
 in {
-  imports = [../podman.nix ../caddy.nix ./image-signatures.nix ../tgs/options.nix];
+  imports = [inputs.psychonaut-website.nixosModules.default ../caddy.nix ../tgs/options.nix];
 
   age.secrets.website-env.file = globals.secrets.website-env;
   age.secrets.api-key.file = globals.secrets.api-key;
 
-  # Instead of the image's bun (globals.nix). It writes only to .next/cache (0777).
-  users.users.website = {
-    isSystemUser = true;
-    inherit uid;
-    group = "website";
+  services.psychonaut-website = {
+    enable = true;
+    # Only Caddy talks to it
+    hostname = "127.0.0.1";
+    inherit port;
+    productionUrl = "https://${domain}";
+    cdnUrl = "https://${globals.cdn.domain}";
+    apiUrl = "http://127.0.0.1:${toString globals.api.port}";
+    credentialsFile = config.age.secrets.website-env.path;
   };
-  users.groups.website.gid = uid;
 
-  virtualisation.oci-containers.containers.website = {
-    image = "ghcr.io/psychonaut-station/website:master";
-    user = "${toString uid}:${toString uid}";
-    labels."io.containers.autoupdate" = "registry";
-    environment = {
-      PRODUCTION_URL = "https://${domain}";
-      NEXTAUTH_URL = "https://${domain}";
-      CDN_URL = "https://${globals.cdn.domain}";
-      API_URL = globals.api.container-url;
-    };
-    environmentFiles = [config.age.secrets.website-env.path api-env];
-    # The service counts as started only once the site answers. A new image that never
-    # does fails the restart, and auto-update goes back to the previous image.
-    podman.sdnotify = "healthy";
-    extraOptions = [
-      # Caddy connects to this address, no published port. While the container restarts,
-      # podman's port forward accepts connections it never answers. The fixed MAC keeps
-      # the host's ARP entry valid, otherwise it points at the old container for ~30s.
-      "--ip=${address}"
-      "--mac-address=${mac}"
-      # Hardening. Next.js writes only to its cache (images, fetches), empty on each start
-      # like the container's own layer was.
-      "--cap-drop=all"
-      "--security-opt=no-new-privileges"
-      "--read-only"
-      "--tmpfs=/app/.next/cache:size=64m,mode=1777"
-      # A leak guard, not a budget
-      "--memory=2g"
-      # Every 2s until it first passes, so a start takes seconds instead of a full
-      # interval, then every 30s
-      "--health-startup-cmd=${health-check}"
-      "--health-startup-interval=2s"
-      "--health-cmd=${health-check}"
-      "--health-interval=30s"
-    ];
-  };
-  # The module waits forever for a start (long pulls). Bound it, or an image that never
-  # becomes healthy hangs the start and auto-update with it.
-  systemd.services.podman-website = {
-    # API_KEY is the API's own key, not a copy in website-env
+  systemd.services.psychonaut-website = {
+    # API_KEY is the API's own key, not a copy in website-env. As the service's user, which
+    # can't read agenix's files, so from a LoadCredential copy.
     preStart = ''
       install -m 0600 ${pkgs.writeText "website-api.env" "API_KEY=@API_KEY@\n"} ${api-env}
-      ${pkgs.replace-secret}/bin/replace-secret @API_KEY@ ${config.age.secrets.api-key.path} ${api-env}
+      ${pkgs.replace-secret}/bin/replace-secret @API_KEY@ "$CREDENTIALS_DIRECTORY/api-key" ${api-env}
     '';
     # A new key leaves the unit unchanged (same /run/agenix paths)
     restartTriggers = with config.age.secrets; [website-env.file api-key.file];
-    serviceConfig.TimeoutStartSec = lib.mkForce "5min";
+    serviceConfig =
+      import ../../lib/hardening.nix {
+        # Bun's JIT
+        MemoryDenyWriteExecute = false;
+        # Next.js calls getifaddrs on startup
+        RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX" "AF_NETLINK"];
+        # Leak guard
+        MemoryMax = "2G";
+        # Discord over the internet, the API over localhost
+        IPAddressDeny = globals.private-ranges;
+      }
+      // {
+        RuntimeDirectory = "psychonaut-website";
+        LoadCredential = "api-key:${config.age.secrets.api-key.path}";
+        # After the module's credentialsFile, so its API_KEY wins.
+        # Missing while preStart runs, hence `-`.
+        EnvironmentFile = lib.mkAfter ["-${api-env}"];
+      };
   };
 
   services.caddy.virtualHosts = let
@@ -86,8 +68,8 @@ in {
   in {
     "http://${domain}".extraConfig = ''
       ${redirs}
-      reverse_proxy ${address}:${toString port} {
-        # auto-update restarts the container, hold requests until it is back
+      reverse_proxy ${cfg.hostname}:${toString cfg.port} {
+        # Deploys restart it, hold requests until it is back
         lb_try_duration 30s
       }
     '';
@@ -101,7 +83,7 @@ in {
   services.prometheus.exporters.process.settings.process_names = lib.mkBefore [
     {
       name = "website";
-      cmdline = ["^bun run server\\.js"];
+      cmdline = ["bun server\\.js"];
     }
   ];
 }
