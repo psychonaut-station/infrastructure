@@ -61,36 +61,31 @@
     fenix,
     ...
   }: let
+    inherit (nixpkgs) lib;
     pkgs = nixpkgs.legacyPackages.x86_64-linux;
-    # globals.nix with the host's own values
-    globals = host: import ./globals.nix host;
-    # Colmena nodes, listed in systems/<host>/
+
     hosts = import ./systems;
+    globals = lib.genAttrs hosts (host: import ./globals.nix host);
 
-    colmena-config = {
-      meta = {
-        nixpkgs = pkgs;
-        # Passed to every module as an argument.
-        specialArgs = {inherit inputs nixpkgs fenix;};
-        nodeSpecialArgs = nixpkgs.lib.genAttrs hosts (host: {globals = globals host;});
-      };
-      # Applied to every node
-      defaults = {
-        imports = [inputs.agenix.nixosModules.default];
-      };
+    specialArgs = {inherit inputs nixpkgs fenix;};
+    nodeSpecialArgs = lib.mapAttrs (_: g: {globals = g;}) globals;
+    sharedModules = [inputs.agenix.nixosModules.default];
+
+    meta = {
+      nixpkgs = pkgs;
+      inherit specialArgs nodeSpecialArgs;
     };
-
-    colmena-hosts = nixpkgs.lib.genAttrs hosts (host: {
-      deployment = {
-        targetHost = (globals host).public-address;
-        targetUser = "deploy";
-      };
+    defaults = {
+      imports = sharedModules;
+      deployment.targetUser = "deploy";
+    };
+    nodes = lib.genAttrs hosts (host: {
+      deployment.targetHost = globals.${host}.public-address;
       imports = [./systems/${host}];
     });
   in {
-    colmena = colmena-config // colmena-hosts;
+    colmenaHive = colmena.lib.makeHive ({inherit meta defaults;} // nodes);
 
-    colmenaHive = colmena.lib.makeHive self.outputs.colmena;
     nixosConfigurations = self.colmenaHive.nodes;
 
     devShells.x86_64-linux.default = pkgs.mkShell {
@@ -112,6 +107,6 @@
     checks.x86_64-linux = import ./checks {inherit pkgs self;};
 
     # VM tests, not in `nix flake check`: `nix build .#tests.<name>` or `just test`
-    legacyPackages.x86_64-linux.tests = import ./tests {inherit pkgs inputs;};
+    legacyPackages.x86_64-linux.tests = import ./tests {inherit pkgs specialArgs sharedModules;};
   };
 }

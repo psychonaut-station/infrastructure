@@ -3,9 +3,11 @@
 # a nixosTest module. Its nodes get the specialArgs the hosts get (flake.nix).
 {
   pkgs,
-  inputs,
+  specialArgs,
+  sharedModules,
 }: let
   inherit (pkgs) lib;
+  inherit (specialArgs) inputs;
   vm = import ../globals.nix "vm";
 
   # An age identity made for the tests, every secret is encrypted to it.
@@ -44,17 +46,16 @@
     pkgs.testers.runNixOSTest {
       imports = [./${name}.nix];
       _module.args = {inherit globals wireguard-keys;};
-      node.specialArgs = {
-        inherit inputs globals;
-        inherit (inputs) nixpkgs fenix;
-      };
+      # The hosts' specialArgs, with the tests' globals
+      node.specialArgs = specialArgs // {inherit globals;};
       defaults = {
-        imports = [
-          inputs.agenix.nixosModules.default
-          # The option our modules persist with. / is not rolled back in the tests,
-          # there is no ZFS (modules/impermanence.nix), persist.root is a plain directory.
-          inputs.impermanence.nixosModules.impermanence
-        ];
+        imports =
+          sharedModules
+          ++ [
+            # The option our modules persist with. / is not rolled back in the tests,
+            # there is no ZFS (modules/impermanence.nix), persist.root is a plain directory.
+            inputs.impermanence.nixosModules.impermanence
+          ];
         # impermanence warns when /var/lib/nixos (the users' UIDs) isn't persisted, which our
         # impermanence.nix does on the hosts. UIDs change only on a reboot, no test reboots.
         environment.persistence.${globals.persist.system}.enableWarnings = false;
