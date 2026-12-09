@@ -18,7 +18,7 @@
     ../../modules/psychonaut/game-logs
     ../../modules/psychonaut/server-config
     ../../modules/psychonaut/cdn
-    ../../modules/psychonaut/ytdlp.nix
+    ../../modules/psychonaut/ytdlp
     ./hardware.nix
   ];
 

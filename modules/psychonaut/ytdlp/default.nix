@@ -10,7 +10,7 @@
   inherit (globals.ytdlp.container) address port mac uid;
   health-check = "curl -fsS -o /dev/null http://localhost:${toString port}/health";
 in {
-  imports = [../podman.nix ./image-signatures.nix];
+  imports = [../../podman.nix ../image-signatures.nix];
 
   # Instead of the image's appuser (globals.nix)
   users.users.ytdlp = {

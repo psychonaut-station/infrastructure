@@ -132,7 +132,7 @@ in rec {
     };
   };
 
-  # yt-dlp for the game (modules/psychonaut/ytdlp.nix).
+  # yt-dlp for the game (modules/psychonaut/ytdlp).
   # The game reaches it at http://<address>:<port>
   ytdlp.container = {
     address = "10.88.100.3";
