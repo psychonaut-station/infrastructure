@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts the achievement icons the website shows on the CDN (modules/psychonaut/cdn.nix), as PNGs in
+# Puts the achievement icons the website shows on the CDN (modules/psychonaut/cdn), as PNGs in
 # this instance's directory. The main instance's are also at /tg/achievements/, where the website
 # looks for them. Needs PsychonautStation's tools/dmi/state_converter.py. CDN_INSTANCES_DIR comes
 # from the CDN module, python3-pillow (a python3 with pillow) is on TGS's PATH.

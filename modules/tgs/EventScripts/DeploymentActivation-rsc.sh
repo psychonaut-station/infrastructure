@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Puts the resources PostCompile-rsc.sh zipped into the deployment the game is about to use
-# on the CDN (modules/psychonaut/cdn.nix), in this instance's directory. CDN_INSTANCES_DIR
+# on the CDN (modules/psychonaut/cdn), in this instance's directory. CDN_INSTANCES_DIR
 # comes from the CDN module.
 set -euo pipefail
 

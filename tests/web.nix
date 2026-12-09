@@ -12,7 +12,7 @@ in {
   nodes.machine = {lib, ...}: {
     imports = [
       ../modules/wiki
-      ../modules/psychonaut/cdn.nix
+      ../modules/psychonaut/cdn
       ../modules/psychonaut/game-logs
     ];
     psychonaut.tgs.instances = [

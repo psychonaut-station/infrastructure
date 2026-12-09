@@ -150,7 +150,7 @@ in rec {
     name = "Psychonaut Station Wiki";
   };
 
-  # Public files the website links to (modules/psychonaut/cdn.nix)
+  # Public files the website links to (modules/psychonaut/cdn)
   cdn.domain = per-host {
     vm = "cdn-testing.ss13.tr";
     prod = "cdn.ss13.tr";

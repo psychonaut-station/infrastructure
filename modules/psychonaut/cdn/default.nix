@@ -20,7 +20,7 @@
   game-data = "${globals.tgs.instances-path}/${main.name}/Configuration/GameStaticFiles/data";
   mounted = "/run/caddy/game-data";
 in {
-  imports = [../caddy.nix ../backup/options.nix ../tgs/options.nix];
+  imports = [../../caddy.nix ../../backup/options.nix ../../tgs/options.nix];
 
   users.groups.${group} = lib.mkIf with-tgs {};
 
