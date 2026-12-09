@@ -98,6 +98,8 @@
         deadnix
         alejandra
         mkpasswd
+        backblaze-b2
+        restic
       ];
       NIX_CONFIG = "experimental-features = nix-command flakes";
     };

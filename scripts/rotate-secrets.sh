@@ -10,7 +10,7 @@
 # script prints what is left to do.
 #
 # Not rotated here, since a new file alone would break something:
-#   restic-password      each repository (local, Google Drive) keeps its own copy of the
+#   restic-password      each repository (local, B2) keeps its own copy of the
 #                        key. Change it in all of them on the host first (restic key
 #                        passwd), or the next backup fails
 #   grafana-secret-key   encrypts the keys to what Grafana keeps in its database, a new
@@ -18,7 +18,7 @@
 #   monitor-password     a password you choose and type into Cockpit
 #   bot-token, website-env, grafana-discord-webhook, cloudflared
 #                        issued by Discord and Cloudflare, rotated there
-#   rclone-gdrive        issued by Google, made again with rclone config
+#   b2-env               a B2 application key, made again with backblaze-b2 key create
 #   game-comms, game-word-filter, game-secret
 #                        the game's config files, from the old server and the codebase,
 #                        edited with agenix -e

@@ -184,20 +184,15 @@ tgs-log host="vm":
 
 # --- Backup ---
 
-# Run the local backup now (dump first), waits until it ends
+# Run the B2 backup now (dump first), waits until it ends
 [group('backup')]
 backup host="vm":
-    ssh deploy@$({{ just_executable() }} _vpn {{ host }}) sudo systemctl start restic-backups-local
+    ssh deploy@$({{ just_executable() }} _vpn {{ host }}) sudo systemctl start restic-backups-b2
 
-# List the host's local restic snapshots
+# List the host's snapshots in B2
 [group('backup')]
 snapshots host="vm":
-    ssh deploy@$({{ just_executable() }} _vpn {{ host }}) sudo restic-local snapshots
-
-# Pull a host's restic repository to this machine (scripts/pull-backup.sh), into ~/backups/psychonaut-<host>/restic by default
-[group('backup')]
-pull-backup host="vm" *dest:
-    scripts/pull-backup.sh {{ host }} {{ dest }}
+    ssh deploy@$({{ just_executable() }} _vpn {{ host }}) sudo restic-b2 snapshots
 
 # Every host, from systems/default.nix
 _hosts:

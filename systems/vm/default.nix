@@ -8,8 +8,7 @@
     ../../modules/mariadb.nix
     ../../modules/monitoring
     ../../modules/tgs
-    ../../modules/backup/local.nix
-    ../../modules/backup/gdrive.nix
+    ../../modules/backup/b2.nix
     ../../modules/cloudflared.nix
     ../../modules/wiki
     ../../modules/psychonaut/website.nix

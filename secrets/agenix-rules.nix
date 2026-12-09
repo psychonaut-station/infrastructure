@@ -17,6 +17,14 @@ let
     #   openssl rand -base64 32 | tr -d '\n' | agenix -e <host>/restic-password.age
     "restic-password"
 
+    # The off-site restic repository in Backblaze B2 (modules/backup/b2.nix), an env file:
+    #   RESTIC_REPOSITORY=s3:https://s3.<region>.backblazeb2.com/<bucket>
+    #   AWS_ACCESS_KEY_ID=<keyID>
+    #   AWS_SECRET_ACCESS_KEY=<applicationKey>
+    # The key is the host's own, limited to its bucket and without deleteFiles.
+    #   agenix -e <host>/b2-env.age
+    "b2-env"
+
     # Grafana's admin password (modules/monitoring). Grafana reads it only when it
     # creates its database, later changes need `grafana cli admin reset-admin-password`.
     #   openssl rand -base64 24 | tr -d '\n' | agenix -e <host>/grafana-admin-password.age
@@ -70,20 +78,13 @@ let
     "game-db-password"
   ];
 
-  vm = [
-    # The rclone config with the `gdrive` remote (modules/backup/gdrive.nix). Its own
-    # OAuth client, scope drive.file, and token, made with `rclone config`
-    #   agenix -e vm/rclone-gdrive.age < rclone.conf
-    "rclone-gdrive"
-  ];
-
   prod = [
     # The game's secret_config.txt (like the three above), which config.txt includes last.
     "game-secret"
   ];
 
   hosts = {
-    vm = common ++ vm;
+    vm = common;
     prod = common ++ prod;
   };
 
