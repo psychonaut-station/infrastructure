@@ -1,12 +1,12 @@
-# Grafana dashboard for TGS's own metrics (General:PrometheusPort): the game it runs,
-# then TGS itself. Per-instance metrics carry the instance_name label.
+# Grafana dashboard for TGS's own metrics (General:PrometheusPort): the game it runs, then TGS
+# itself. Per-instance metrics carry the instance_name label.
 let
   inherit (import ../../lib/dashboards.nix) dashboard line row timeseries stat stateTimeline;
 
   perInstance = "{{instance_name}}";
 
-  # tgs_watchdog_status, the order of TGS's WatchdogStatus enum (its HELP text lists
-  # them out of order: 0 Offline, 2 Online, 1 Restoring, 3 Delayed Restart)
+  # tgs_watchdog_status, the order of TGS's WatchdogStatus enum (its HELP text lists them out of
+  # order: 0 Offline, 2 Online, 1 Restoring, 3 Delayed Restart)
   watchdogStatus = [
     {
       value = 0;

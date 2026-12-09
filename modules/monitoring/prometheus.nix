@@ -1,5 +1,5 @@
-# Prometheus and the exporters it scrapes, all on localhost only. Grafana (grafana/)
-# reads Prometheus from there.
+# Prometheus and the exporters it scrapes, all on localhost only. Grafana (grafana/) reads
+# Prometheus from there.
 {
   config,
   lib,
@@ -36,22 +36,21 @@ in {
       enable = true;
       listenAddress = "127.0.0.1";
       enabledCollectors = ["systemd"];
-      # Persisted directories are bind mounts of the persist dataset and would each repeat
-      # its size. Only real mountpoints are kept.
-      # `$$` is a literal `$` for systemd.
+      # Persisted directories are bind mounts of the persist dataset and would each repeat its size.
+      # Only real mountpoints are kept. `$$` is a literal `$` for systemd.
       extraFlags = [
         "--collector.filesystem.mount-points-exclude=^/(dev|proc|run|sys|etc|var|nix/store)($$|/)"
-        # How often systemd restarted each service by itself (Restart=). A service that
-        # keeps crashing and coming back never shows up as failed.
+        # How often systemd restarted each service by itself (Restart=). A service that keeps
+        # crashing and coming back never shows up as failed.
         "--collector.systemd.enable-restarts-metrics"
-        # The default also leaves out .mount units, which would hide a failed one from
-        # the Failed unit alert (impermanence's bind mounts are mount units).
+        # The default also leaves out .mount units, which would hide a failed one from the Failed
+        # unit alert (impermanence's bind mounts are mount units).
         "--collector.systemd.unit-exclude=.+[.](automount|device|scope|slice)"
       ];
     };
 
-    # CPU, memory and swap per program group. Modules add groups for their programs,
-    # matched by process name (comm, max 15 chars). First match wins, catch-all last.
+    # CPU, memory and swap per program group. Modules add groups for their programs, matched by
+    # process name (comm, max 15 chars). First match wins, catch-all last.
     exporters.process = {
       enable = true;
       listenAddress = "127.0.0.1";

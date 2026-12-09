@@ -1,6 +1,6 @@
-# The TGS instances of this host, set in systems/<host>. Imported by the modules that read
-# them, so they work without TGS too. Modules add their own fields by declaring
-# psychonaut.tgs.instances again with a submodule (the API: title, connection address).
+# The TGS instances of this host, set in systems/<host>. Imported by the modules that read them, so
+# they work without TGS too. Modules add their own fields by declaring psychonaut.tgs.instances
+# again with a submodule (the API: title, connection address).
 {
   config,
   lib,
@@ -58,8 +58,8 @@ in {
       description = "The TGS instances, created in the panel. The first is the main one.";
     };
     main = mkOption {
-      # The instance as merged, with the fields other modules add. Not the instances' own
-      # type because it would evaluate it again and apply their config twice (lists doubled).
+      # The instance as merged, with the fields other modules add. Not the instances' own type
+      # because it would evaluate it again and apply their config twice (lists doubled).
       type = types.raw;
       default =
         if cfg.instances == []

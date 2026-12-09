@@ -1,10 +1,10 @@
-# The game's config from a git repository (ours: psychonaut-station/server-config), for the
-# TGS instances that enable psychonaut.tgs.instances.*.server-config. Their
-# Configuration/GameStaticFiles/config, which TGS links into every deployment as `config`,
-# becomes a checkout of it, updated before DreamDaemon starts, at the end of each round
-# (the codebase's tg-Roundend event, the next round reads it) and before an admin reloads
-# the config (tg-PreConfigReload). Secret files and this host's overrides are linked in,
-# secret entries written next to them.
+# The game's config from a git repository (ours: psychonaut-station/server-config), for the TGS
+# instances that enable psychonaut.tgs.instances.*.server-config. Their
+# Configuration/GameStaticFiles/config, which TGS links into every deployment as `config`, becomes a
+# checkout of it, updated before DreamDaemon starts, at the end of each round (the codebase's
+# tg-Roundend event, the next round reads it) and before an admin reloads the config
+# (tg-PreConfigReload). Secret files and this host's overrides are linked in, secret entries written
+# next to them.
 {
   config,
   lib,
@@ -55,8 +55,8 @@
           exit 1
         fi
 
-        # A secret agenix didn't decrypt fails the run, before anything is changed, instead
-        # of becoming a dangling link or an empty value
+        # A secret agenix didn't decrypt fails the run, before anything is changed, instead of
+        # becoming a dangling link or an empty value
         for secret in ${lib.escapeShellArgs secret-paths}; do
           if [[ ! -r $secret ]]; then
             echo "$secret is missing" >&2

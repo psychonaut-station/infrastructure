@@ -12,7 +12,8 @@
   };
 
   # Fires for each series of `expr` above `above` or below `below` for `for`, each with
-  # its own labels. `summary` and `description` may use Grafana's templating: {{ $labels.name }}, {{ $values.A }}.
+  # its own labels. `summary` and `description` may use Grafana's templating: {{ $labels.name }},
+  # {{ $values.A }}.
   rule = {
     uid,
     title,

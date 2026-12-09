@@ -1,7 +1,7 @@
-# Reverse proxy for the web services. Behind cloudflared (cloudflared.nix). Cloudflare
-# terminates TLS, so Caddy serves plain HTTP on localhost only and holds no certificates.
-# Service modules add their own virtualHosts as "http://<host>", with the host from
-# globals.nix. cloudflared.nix routes exactly these hosts to Caddy.
+# Reverse proxy for the web services. Behind cloudflared (cloudflared.nix). Cloudflare terminates
+# TLS, so Caddy serves plain HTTP on localhost only and holds no certificates. Service modules add
+# their own virtualHosts as "http://<host>", with the host from globals.nix. cloudflared.nix routes
+# exactly these hosts to Caddy.
 {
   config,
   lib,
@@ -55,7 +55,6 @@ in {
       '';
     };
 
-    # For the Prometheus in modules/monitoring, unused without it
     services.prometheus.scrapeConfigs = [
       {
         job_name = "caddy";

@@ -1,6 +1,6 @@
-# What every backup shares, whatever its repository: what is backed up, the password,
-# the retention, the database dumps (mysql.nix). Imported by local.nix and gdrive.nix,
-# which don't depend on each other, a host imports either or both.
+# What every backup shares, whatever its repository: what is backed up, the password, the retention,
+# the database dumps (mysql.nix). Imported by modules which don't depend on each other, a host
+# may import multiple of them.
 #
 # Restore on another machine (the password is in secrets/<host>/restic-password.age):
 #   restic -r <repo> snapshots
@@ -59,13 +59,13 @@ in {
 
     age.secrets.restic-password.file = globals.secrets.restic-password;
 
-    # Stay out of the way of the game, DreamDaemon runs at a higher priority.
     systemd.services = lib.mapAttrs' (name: _:
       lib.nameValuePair "restic-backups-${name}" {
         # A failed copy fails the backup, rather than saving last night's copy again.
         inherit (cfg) after;
         requires = cfg.after;
         serviceConfig = {
+          # Stay out of the way of the game, DreamDaemon runs at a higher priority.
           Nice = 19;
           IOSchedulingClass = "idle";
           # A oneshot has no limit by default and a stuck one would never fail, so no alert
@@ -74,7 +74,6 @@ in {
       })
     config.services.restic.backups;
 
-    # Program group for the process exporter (modules/monitoring), unused without it
     services.prometheus.exporters.process.settings.process_names = [
       {
         name = "backup";

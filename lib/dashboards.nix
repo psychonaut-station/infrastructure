@@ -1,5 +1,5 @@
-# Helpers for Grafana dashboards written in Nix: panels that query the Prometheus data
-# source of modules/monitoring/grafana. Modules import this for dashboards of their own.
+# Helpers for Grafana dashboards written in Nix: panels that query the Prometheus data source of
+# modules/monitoring/grafana. Modules import this for dashboards of their own.
 let
   inherit (builtins) elemAt genList head length listToAttrs tail;
   indexed = f: list: genList (i: f i (elemAt list i)) (length list);

@@ -1,6 +1,6 @@
-# Cloudflare Tunnel: cloudflared connects out to Cloudflare and brings the web traffic in
-# through that connection, so no web port is open on the host. Cloudflare terminates TLS.
-# Every host Caddy serves (caddy.nix) goes to Caddy, which routes by Host. Others get 404.
+# Cloudflare Tunnel: cloudflared connects out to Cloudflare and brings the web traffic in through
+# that connection, so no web port is open on the host. Cloudflare terminates TLS. Every host Caddy
+# serves (caddy.nix) goes to Caddy, which routes by Host. Others get 404.
 # DNS: each host (or a wildcard over them) is a proxied CNAME to <tunnel id>.cfargotunnel.com,
 # `cloudflared tunnel route dns` creates it.
 {
@@ -46,14 +46,14 @@ in {
     };
 
     systemd.services."cloudflared-tunnel-${cfg.id}" = {
-      # Connections to Cloudflare, requests and errors, for the Prometheus in
-      # modules/monitoring. Without it cloudflared picks the first free port of 20241-20245.
+      # Connections to Cloudflare, requests and errors, for the Prometheus in modules/monitoring.
+      # Without it cloudflared picks the first free port of 20241-20245.
       environment.TUNNEL_METRICS = "127.0.0.1:${metrics-port}";
       serviceConfig = import ../lib/hardening.nix {
         # Reads net.ipv4.ping_group_range at start and warns without it
         ProcSubset = "all";
-        # Not to podman's network, VPN peers or other private ranges. The host's own
-        # services stay reachable over localhost, but none can be changed without a login.
+        # Not to podman's network, VPN peers or other private ranges. The host's own services stay
+        # reachable over localhost, but none can be changed without a login.
         IPAddressDeny = globals.private-ranges;
       };
     };

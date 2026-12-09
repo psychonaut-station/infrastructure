@@ -1,7 +1,7 @@
 # yt-dlp over HTTP for the game's jukebox and Play Internet Sound (tools/ytdlp_service in
 # github.com/psychonaut-station/PsychonautStation). Its CI publishes
-# ghcr.io/psychonaut-station/ytdlp-service:master weekly with the newest yt-dlp, podman
-# auto-update (podman.nix) deploys it.
+# ghcr.io/psychonaut-station/ytdlp-service:master weekly with the newest yt-dlp, podman auto-update
+# (podman.nix) deploys it.
 {
   lib,
   globals,
@@ -47,7 +47,6 @@ in {
 
   systemd.services.podman-ytdlp.serviceConfig.TimeoutStartSec = lib.mkForce "5min";
 
-  # Program group for the process exporter (modules/monitoring), unused without it
   services.prometheus.exporters.process.settings.process_names = [
     {
       name = "yt-dlp";

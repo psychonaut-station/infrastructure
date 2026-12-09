@@ -1,12 +1,13 @@
-# Impermanence: every boot starts from an empty /, so all state the host keeps must be
-# declared. Expects the ZFS layout of systems/<host>/disko.nix: pool zroot, dataset
-# zroot/root with its @blank snapshot, and the persistent dataset at globals.persist.root.
+# Impermanence: every boot starts from an empty /, so all state the host keeps must be declared.
+# Expects the ZFS layout of systems/<host>/disko.nix: pool zroot, dataset zroot/root with its @blank
+# snapshot, and the persistent dataset at globals.persist.root.
 #
 # Each module persists its own state next to its service:
 #   environment.persistence.${globals.persist.system}.directories = [...];
-# Anything not listed is gone after a reboot. Persisting is not backing up: each module also
-# lists each persisted path in psychonaut.backup.include or, to leave it out, in
-# psychonaut.backup.skip (modules/backup), or evaluation fails.
+#
+# Anything not listed is gone after a reboot. Persisting is not backing up: each module also lists
+# each persisted path in psychonaut.backup.include or, to leave it out, in psychonaut.backup.skip
+# (modules/backup), or evaluation fails.
 {
   config,
   inputs,
@@ -23,10 +24,10 @@
   };
   services.zfs.autoScrub.enable = true;
 
-  # Rolls / back to its blank snapshot on every boot, between the pool import and the
-  # root mount (from tg-infra). Failures are logged rather than failing the unit: a
-  # missed rollback costs one boot with a stale /, while a failed initrd unit leaves a
-  # remote host at an emergency shell nobody can reach.
+  # Rolls / back to its blank snapshot on every boot, between the pool import and the root mount
+  # (from tg-infra). Failures are logged rather than failing the unit, so a missed rollback costs
+  # one boot with a stale /, while a failed initrd unit leaves a remote host at an emergency shell
+  # nobody can reach.
   boot.initrd.systemd.enable = true;
   boot.initrd.systemd.services.rollback-root = {
     description = "Roll back zroot/root to its blank snapshot";
@@ -41,15 +42,15 @@
     '';
   };
 
-  # Mounted in the initrd: agenix decrypts with the SSH host key kept here
-  # (modules/openssh.nix) during activation.
+  # Mounted in the initrd: agenix decrypts with the SSH host key kept here (modules/openssh.nix)
+  # during activation.
   fileSystems.${globals.persist.root}.neededForBoot = true;
 
   environment.persistence.${globals.persist.system} = {
     directories = [
       "/var/log"
-      # UID/GID map: without it, users without a fixed UID can get a new one and
-      # lose access to their persisted files.
+      # UID/GID map: without it, users without a fixed UID can get a new one and lose access to
+      # their persisted files.
       "/var/lib/nixos"
       # Last run of Persistent=true timers (backups, GC), or they all run on every boot
       "/var/lib/systemd/timers"

@@ -1,5 +1,5 @@
-# The API (github.com/psychonaut-station/api, Rust/Rocket), built here from the flake
-# input psychonaut-api and run as a host service on localhost behind Caddy.
+# The API (github.com/psychonaut-station/api, Rust/Rocket), built here from the flake input
+# psychonaut-api and run as a host service on localhost behind Caddy.
 {
   config,
   lib,
@@ -9,14 +9,16 @@
   ...
 }: let
   inherit (globals.api) domain port database;
-  user = "api";
+  user = "psychonaut-api";
   package = pkgs.callPackage ./package.nix {src = inputs.psychonaut-api;};
+
   schema = let
     file = "${inputs.psychonaut-api}/database_schema.sql";
   in
     lib.throwIfNot (builtins.pathExists file) "psychonaut-api has no database_schema.sql" file;
 
-  config-template = (pkgs.formats.toml {}).generate "api-config.toml" (import ./config.nix {
+  toml = pkgs.formats.toml {};
+  config-template = toml.generate "api-config.toml" (import ./config.nix {
     inherit lib globals user;
     inherit (config.psychonaut) tgs;
   });
@@ -53,7 +55,7 @@ in {
     ];
   };
 
-  systemd.services.api = {
+  systemd.services.psychonaut-api = {
     description = "Psychonaut API";
     wantedBy = ["multi-user.target"];
     after = ["mysql.service"];
@@ -71,8 +73,8 @@ in {
       ExecStart = lib.getExe package;
       User = user;
       Group = user;
-      RuntimeDirectory = "api";
-      WorkingDirectory = "/run/api";
+      RuntimeDirectory = "psychonaut-api";
+      WorkingDirectory = "/run/psychonaut-api";
       # agenix's files are root's, systemd hands the service a copy
       LoadCredential = lib.mapAttrsToList (_: name: "${name}:${config.age.secrets.${name}.path}") secrets;
       Restart = "on-failure";
@@ -99,13 +101,13 @@ in {
     '';
   };
 
-  # ensureDatabases creates the database empty. A fresh install gets the schema from the
-  # API's source; a restored dump or migrated data already has tables and is left alone.
-  # The schema starts with DROP TABLE, so never on a database with tables.
-  systemd.services.api-schema = {
+  # ensureDatabases creates the database empty. A fresh install gets the schema from the API's
+  # source; a restored dump or migrated data already has tables and is left alone. The schema starts
+  # with DROP TABLE, so never on a database with tables.
+  systemd.services.psychonaut-api-schema = {
     description = "Psychonaut API database schema";
-    wantedBy = ["api.service"];
-    before = ["api.service"];
+    wantedBy = ["psychonaut-api.service"];
+    before = ["psychonaut-api.service"];
     # ensureDatabases runs in MariaDB's postStart
     requires = ["mysql.service"];
     after = ["mysql.service"];
@@ -124,7 +126,6 @@ in {
     '';
   };
 
-  # Program group for the process exporter (modules/monitoring), unused without it
   services.prometheus.exporters.process.settings.process_names = [
     {
       name = "api";

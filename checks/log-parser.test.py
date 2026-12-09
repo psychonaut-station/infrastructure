@@ -1,5 +1,4 @@
-# Tests modules/psychonaut/game-logs/log-parser.py, which makes the public round logs:
-# what it filters out, which rounds it parses and when.
+# Tests modules/psychonaut/game-logs/log-parser.py, which makes the public round logs.
 # Argument: the parser's path.
 import gzip
 import json
@@ -14,7 +13,6 @@ from pathlib import Path
 PARSER = sys.argv.pop(1)
 
 
-# A log line: an entry, or a string written as it is (to test lines that aren't JSON)
 Entry = str | Mapping[str, object]
 
 
@@ -29,8 +27,8 @@ def end_round(round_dir: Path) -> None:
 
 
 def last_wrote(round_dir: Path, minute: int) -> None:
-    """Sets when the round last wrote, minutes after a time in the past; files written
-    one after another here can get the same mtime."""
+    """Sets when the round last wrote, minutes after a time in the past; files written one after
+    another here can get the same mtime."""
     when = 1_700_000_000 + minute * 60
     for path in [*round_dir.iterdir(), round_dir]:
         os.utime(path, (when, when))
@@ -120,8 +118,8 @@ class LogParserTest(unittest.TestCase):
         self.assertFalse(self.parsed("2026/12/01", "21.30.00").exists())
 
     def test_rounds_with_and_without_database(self) -> None:
-        # A round started without the database, then one with it: by name the first would
-        # be the newest, and the ongoing one would be parsed half written
+        # A round started without the database, then one with it: by name the first would be the
+        # newest, and the ongoing one would be parsed half written
         ended = self.round("2026/12/01", "10.00.00")
         ongoing = self.round("2026/12/01", 500)
         for minute, r in enumerate((ended, ongoing)):

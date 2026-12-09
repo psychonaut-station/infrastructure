@@ -8,8 +8,8 @@
 linkFarm "grafana-dashboards" [
   {
     name = "node-exporter-full.json";
-    # grafana.com/grafana/dashboards/1860. It picks the default Prometheus data source
-    # on its own (a datasource variable, no import inputs), so it is served as is.
+    # grafana.com/grafana/dashboards/1860. It picks the default Prometheus data source on its own
+    # (a datasource variable, no import inputs), so it is served as is.
     path = fetchurl {
       name = "node-exporter-full.json";
       url = "https://grafana.com/api/dashboards/1860/revisions/46/download";

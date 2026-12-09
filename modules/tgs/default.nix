@@ -96,15 +96,15 @@ in {
   # Sandboxing with TGS's exceptions. Every child gets it too: DreamDaemon, PreCompile, cargo, tgui's npm scripts.
   systemd.services.tgstation-server.serviceConfig =
     import ../../lib/hardening.nix {
-      # The official module also grants CAP_SYS_PTRACE, which with ptrace_scope 1 can
-      # attach to root's processes. Likely for process dumps, which we don't use.
+      # The official module also grants CAP_SYS_PTRACE, which with ptrace_scope 1 can attach to
+      # root's processes. Likely for process dumps, which we don't use.
       AmbientCapabilities = lib.mkForce "CAP_SYS_NICE";
       CapabilityBoundingSet = "CAP_SYS_NICE";
       # In its own user namespace CAP_SYS_NICE wouldn't count on the host, and raising
       # DreamDaemon's priority would fail
       PrivateUsers = false;
-      # Its home and the instances (under the home today, but set apart). Outside them
-      # only /tmp (.NET diagnostics, node's compile cache).
+      # Its home and the instances (under the home today, but set apart). Outside them only /tmp
+      # (.NET diagnostics, node's compile cache).
       ReadWritePaths = [globals.tgs.root-path globals.tgs.instances-path "/tmp" "/var/tmp"];
       # systemd deletes it when TGS stops, and DreamDaemon outlives restarts
       PrivateTmp = false;
@@ -119,20 +119,20 @@ in {
       RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX" "AF_NETLINK"];
       # DreamDaemon is i686, native alone would block its system calls
       SystemCallArchitectures = "native x86";
-      # SystemCallLog = "~@system-service" logged nothing over a DreamDaemon launch, a
-      # deploy with PreCompile, reloads and restarts. Not the base's ~@resources: it holds
-      # setpriority, which CAP_SYS_NICE is there for.
+      # SystemCallLog = "~@system-service" logged nothing over a DreamDaemon launch, a deploy with
+      # PreCompile, reloads and restarts. Not the base's ~@resources: it holds setpriority, which
+      # CAP_SYS_NICE is there for.
       SystemCallFilter = "@system-service";
     }
     // {
-      # Graceful shutdown. On SIGTERM, the default, the watchdog dies without waiting for
-      # the server, the game's end isn't recorded and after boot TGS reattaches to a dead game.
+      # Graceful shutdown. On SIGTERM, the default, the watchdog dies without waiting for the
+      # server, the game's end isn't recorded and after boot TGS reattaches to a dead game.
       KillSignal = "SIGUSR1";
     };
 
   # Deploys restart TGS instead of upstream's reload. Both detach DreamDaemon with SIGUSR2
-  # (RestartKillSignal, ReloadSignal), but on reload TGS exits by itself and Restart=
-  # brings it back, which systemd counts like a crash (Service restarted alert).
+  # (RestartKillSignal, ReloadSignal), but on reload TGS exits by itself and Restart= brings it
+  # back, which systemd counts like a crash (Service restarted alert).
   systemd.services.tgstation-server = {
     reloadIfChanged = lib.mkForce false;
     stopIfChanged = false;
@@ -175,29 +175,28 @@ in {
     BINDGEN_EXTRA_CLANG_ARGS_i686_unknown_linux_gnu = "--target=i686-unknown-linux-gnu";
   };
 
-  # The tgui build runs prebuilt binaries from npm (sass-embedded's Dart Sass compiler)
-  # that expect /lib64/ld-linux-x86-64.so.2, which NixOS lacks. nix-ld provides it.
+  # The tgui build runs prebuilt binaries from npm (sass-embedded's Dart Sass compiler) that expect
+  # /lib64/ld-linux-x86-64.so.2, which NixOS lacks. nix-ld provides it.
   programs.nix-ld.enable = true;
 
-  # For PostCompile-achievements.sh's tools/dmi. Under its own name, so whatever else looks
-  # for python3 (DreamDaemon, cargo, tgui's scripts) still finds none.
+  # For PostCompile-achievements.sh's tools/dmi. Under its own name, so whatever else looks for
+  # python3 (DreamDaemon, cargo, tgui's scripts) still finds none.
   systemd.services.tgstation-server.path = [
     (pkgs.writeShellScriptBin "python3-pillow" ''
       exec ${pkgs.python3.withPackages (ps: [ps.pillow])}/bin/python3 "$@"
     '')
   ];
 
-  # The packaged Host Console is built with the watchdog version (1.6.0) as its assembly
-  # version, so the default bootstrap fetches tgstation-server-v1.6.0 and gets a 404.
-  # Seed the core version instead. TGS rewrites this file on every launch, so it is only
-  # created when missing. TgsVersion is the latest release at or before the pinned
-  # tgstation-server flake input (Version.props on master already names the unreleased next).
-  # The watchdog looks for it in $HOME/.tgstation-server, not in the home directory itself.
+  # The packaged Host Console is built with the watchdog version (1.6.0) as its assembly version, so
+  # the default bootstrap fetches tgstation-server-v1.6.0 and gets a 404. Seed the core version
+  # instead. TGS rewrites this file on every launch, so it is only created when missing. TgsVersion
+  # is the latest release at or before the pinned tgstation-server flake input (Version.props on
+  # master already names the unreleased next). The watchdog looks for it in $HOME/.tgstation-server,
+  # not in the home directory itself.
   systemd.tmpfiles.settings."10-tgstation-server" = let
     tgs = config.services.tgstation-server;
     dir = "${globals.tgs.root-path}/.tgstation-server";
   in {
-    # Fixes the owner on every boot, impermanence sets it only on creation
     ${globals.tgs.root-path}.d = {
       user = tgs.username;
       group = tgs.groupname;
@@ -220,7 +219,6 @@ in {
     };
   };
 
-  # For the Prometheus in modules/monitoring, unused without it.
   # TGS's own metrics: game status, deployments, sessions, jobs.
   services.prometheus.scrapeConfigs = [
     {
@@ -228,7 +226,6 @@ in {
       static_configs = [{targets = ["127.0.0.1:${toString globals.tgs.prometheus-port}"];}];
     }
   ];
-  # Program groups for the process exporter
   services.prometheus.exporters.process.settings.process_names = [
     {
       name = "DreamDaemon";
@@ -254,9 +251,8 @@ in {
         uid = "game-offline";
         title = "Game offline";
         # 0 Offline, 1 Restoring. 3 (delayed restart) still runs the game.
-        # A game stopped on purpose fires too. An instance taken offline in the panel has
-        # no status at all, so TGS answering without one counts as 0. TGS down is
-        # Metrics missing.
+        # A game stopped on purpose fires too. An instance taken offline in the panel has no status
+        # at all, so TGS answering without one counts as 0. TGS down is Metrics missing.
         expr = ''tgs_watchdog_status or on() (up{job="${prometheus-job}"} == 1) * 0'';
         below = 2;
         for = "15m";

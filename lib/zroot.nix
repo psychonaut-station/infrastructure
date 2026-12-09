@@ -1,6 +1,6 @@
 # The ZFS pool every host uses, for disko (systems/<host>/disko.nix adds its disks).
-# Datasets and the @blank snapshot are what modules/impermanence.nix and modules/backup
-# expect. Applied only at install, changing it later changes nothing on an installed pool.
+# Datasets and the @blank snapshot are what modules/impermanence.nix and modules/backup expect.
+# Applied only at install, changing it later changes nothing on an installed pool.
 {globals}: {
   type = "zpool";
   # 4K sectors, the safe choice when a disk doesn't report them
@@ -31,14 +31,14 @@
       type = "zfs_fs";
       mountpoint = globals.persist.root;
     };
-    # The restic repository and the database dumps (modules/backup). Not under
-    # /persist so the backup does not back up itself.
+    # The restic repository and the database dumps (modules/backup). Not under /persist so the
+    # backup does not back up itself.
     backup = {
       type = "zfs_fs";
       mountpoint = globals.backup.root;
     };
-    # Never mounted. ZFS needs free space even to delete (copy-on-write), so this
-    # keeps a full pool recoverable, lower the reservation to make room.
+    # Never mounted. ZFS needs free space even to delete (copy-on-write), so this keeps a full pool
+    # recoverable, lower the reservation to make room.
     reserved = {
       type = "zfs_fs";
       options = {

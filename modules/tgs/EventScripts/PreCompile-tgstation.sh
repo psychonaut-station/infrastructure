@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
 
-# NixOS port of the codebase's tools/tgs_scripts/PreCompile.sh. Keep the two in sync.
-# The upstream script installs its tools with apt, rustup and `curl | bash`. Here they come
-# from the service's extra-path (cargo with the i686 target, bun, git, clang) and the
-# cross-compile variables set on the service in default.nix.
-# TGS passes the deployment directory as $1 and sets TGS_INSTANCE_ROOT.
+# NixOS port of the codebase's tools/tgs_scripts/PreCompile.sh. Keep the two in sync. The upstream
+# script installs its tools with apt, rustup and `curl | bash`. Here they come from the service's
+# extra-path (cargo with the i686 target, bun, git, clang) and the cross-compile variables set on
+# the service in default.nix. TGS passes the deployment directory as $1 and sets TGS_INSTANCE_ROOT.
 set -euxo pipefail
 
 deploy_dir="$1"
 
-# Library checkouts and build caches. They persist between deployments, so later builds
-# only fetch and rebuild what changed. This script lives in read-only /etc, hence a
-# separate directory.
+# Library checkouts and build caches. They persist between deployments, so later builds only fetch
+# and rebuild what changed. This script lives in read-only /etc, hence a separate directory.
 work_dir="${TGS_INSTANCE_ROOT}/Configuration/EventScriptsScratch"
 mkdir -p "$work_dir"
 

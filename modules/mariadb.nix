@@ -10,7 +10,6 @@
     enable = true;
     package = pkgs.mariadb;
     settings.mysqld = {
-      # Listens on all interfaces so it can be reached over the VPN.
       bind-address = "0.0.0.0";
       port = globals.mariadb.port;
     };
@@ -27,7 +26,6 @@
   # The dumps cover it (backup/mysql.nix)
   psychonaut.backup.skip = ["${globals.persist.system}${config.services.mysql.dataDir}"];
 
-  # Program group for the process exporter (modules/monitoring), unused without it
   services.prometheus.exporters.process.settings.process_names = [
     {
       name = "MariaDB";

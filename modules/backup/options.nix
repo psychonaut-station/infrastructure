@@ -1,6 +1,6 @@
-# What the backups save, declared by each module next to the state it persists. Imported by
-# those modules, so they work without a backup too. Persisting a path doesn't back it up,
-# common.nix fails evaluation for a persisted path that is in neither include nor skip.
+# What the backups save, declared by each module next to the state it persists. Imported by those
+# modules, so they work without a backup too. Persisting a path doesn't back it up, common.nix fails
+# evaluation for a persisted path that is in neither include nor skip.
 {lib, ...}: let
   paths = description:
     lib.mkOption {

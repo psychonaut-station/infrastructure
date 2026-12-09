@@ -1,6 +1,7 @@
 # Public round logs at /logs/ on the website's host, of the one TGS instance that lists
-# ./WorldReboot-game-logs.sh in its event scripts. After each round it runs log-parser.py, which writes a filtered copy of the game's logs (a few files, no IPs,
-# secret or admin-private lines) gzipped to `dir`. Caddy sends the files as they are.
+# ./WorldReboot-game-logs.sh in its event scripts. After each round it runs log-parser.py, which
+# writes a filtered copy of the game's logs (a few files, no IPs, secret or admin-private lines)
+# gzipped to `dir`. Caddy sends the files as they are.
 {
   config,
   lib,
@@ -42,8 +43,8 @@ in {
     }
   ];
   psychonaut.backup.include = ["${globals.persist.system}${dir}"];
-  # Fixes the owner on every boot, impermanence sets it only on creation. The default
-  # ACL makes new files group-readable over TGS's umask 0077.
+  # Fixes the owner on every boot, impermanence sets it only on creation. The default ACL makes new
+  # files group-readable over TGS's umask 0077.
   systemd.tmpfiles.settings."10-game-logs".${dir} = {
     d = {
       user = tgs.username;
@@ -55,6 +56,7 @@ in {
 
   # From the unit, like the wiki's group. extraGroups would only reload Caddy
   systemd.services.caddy.serviceConfig.SupplementaryGroups = [group];
+
   services.caddy.virtualHosts."http://${globals.website.domain}".extraConfig = ''
     redir /logs /logs/ 308
 
@@ -69,9 +71,9 @@ in {
       header @log Content-Type "text/plain; charset=utf-8"
       header @html Content-Type "text/html; charset=utf-8"
       header @json Content-Type "application/json; charset=utf-8"
-      header @gz {
-        # Browsers unpack it
-        Content-Encoding gzip
+      header @gz Content-Encoding gzip
+
+      header {
         # round_end_data.html holds text players wrote: no scripts, no access to the site
         Content-Security-Policy sandbox
         X-Content-Type-Options nosniff

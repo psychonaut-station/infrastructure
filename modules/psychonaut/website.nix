@@ -1,6 +1,6 @@
-# The website (github.com/psychonaut-station/website, Next.js on Bun): its flake's package
-# and NixOS module (services.psychonaut-website), with our sandbox on top. Deployed with
-# `just update psychonaut-website` and a deploy.
+# The website (github.com/psychonaut-station/website, Next.js on Bun): its flake's package and NixOS
+# module (services.psychonaut-website), with our sandbox on top.
+# Deployed with `just update psychonaut-website` and a deploy.
 {
   inputs,
   config,
@@ -21,8 +21,7 @@ in {
 
   services.psychonaut-website = {
     enable = true;
-    # Only Caddy talks to it
-    hostname = "127.0.0.1";
+    hostname = "127.0.0.1"; # Caddy only
     inherit port;
     productionUrl = "https://${domain}";
     cdnUrl = "https://${globals.cdn.domain}";
@@ -31,8 +30,8 @@ in {
   };
 
   systemd.services.psychonaut-website = {
-    # API_KEY is the API's own key, not a copy in website-env. As the service's user, which
-    # can't read agenix's files, so from a LoadCredential copy.
+    # API_KEY is the API's own key, not a copy in website-env. As the service's user, which can't
+    # read agenix's files, so from a LoadCredential copy.
     preStart = ''
       install -m 0600 ${pkgs.writeText "website-api.env" "API_KEY=@API_KEY@\n"} ${api-env}
       ${pkgs.replace-secret}/bin/replace-secret @API_KEY@ "$CREDENTIALS_DIRECTORY/api-key" ${api-env}
@@ -78,7 +77,6 @@ in {
     '';
   };
 
-  # Program group for the process exporter (modules/monitoring), unused without it.
   # Before the TGS build group, which matches every bun by name.
   services.prometheus.exporters.process.settings.process_names = lib.mkBefore [
     {

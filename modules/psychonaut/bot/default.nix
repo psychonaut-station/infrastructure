@@ -1,5 +1,5 @@
-# The Discord bot (github.com/psychonaut-station/bot, Bun): its flake's package and
-# NixOS module (services.psychonaut-bot), with our sandbox on top.
+# The Discord bot (github.com/psychonaut-station/bot, Bun): its flake's package and NixOS module
+# (services.psychonaut-bot), with our sandbox on top.
 {
   inputs,
   config,
@@ -34,7 +34,6 @@
     };
   };
 
-  # Program group for the process exporter (modules/monitoring), unused without it.
   # Before the TGS build group, which matches every bun by name.
   services.prometheus.exporters.process.settings.process_names = lib.mkBefore [
     {

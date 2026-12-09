@@ -15,9 +15,9 @@ in {
     allowed-origins = ["https://${globals.vpn.address}:${toString port}"];
   };
 
-  # The Cockpit login. Not in wheel, so it can watch but not administer: metrics and
-  # unit states are world readable, systemd-journal grants every service's logs.
-  # No SSH keys and SSH is key only, so this password only works in Cockpit.
+  # The Cockpit login. Not in wheel, so it can watch but not administer: metrics and unit states are
+  # world readable, systemd-journal grants every service's logs. No SSH keys and SSH is key only, so
+  # this password only works in Cockpit.
   age.secrets.monitor-password.file = globals.secrets.monitor-password;
   users.users.monitor = {
     isNormalUser = true;
@@ -28,7 +28,6 @@ in {
   # Record logins in lastlog2.
   security.pam.services.cockpit.lastlog.enable = true;
 
-  # Program group for the process exporter (prometheus.nix), unused without it
   services.prometheus.exporters.process.settings.process_names = [
     {
       name = "Cockpit";

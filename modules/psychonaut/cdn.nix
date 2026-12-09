@@ -15,8 +15,8 @@
   # the game and TGS's event scripts, which create it, read by Caddy's group.
   instances-dir = "${static}/instances";
   group = "cdn";
-  # The main instance's data dir. Inside TGS's home, which is 0700, so Caddy gets it
-  # bind-mounted read-only into its own mount namespace.
+  # The main instance's data dir. Inside TGS's home, which is 0700, so Caddy gets it bind-mounted
+  # read-only into its own mount namespace.
   game-data = "${globals.tgs.instances-path}/${main.name}/Configuration/GameStaticFiles/data";
   mounted = "/run/caddy/game-data";
 in {
@@ -51,9 +51,9 @@ in {
     # For the event scripts that write there
     environment.CDN_INSTANCES_DIR = instances-dir;
   };
-  # The game writes its data 0600 (TGS's umask 0077). The group reads what is served from it,
-  # with default ACLs for what the game makes later, and only passes through data/.
-  # The game makes these on its first run, they get the ACL on the next deploy or boot.
+  # The game writes its data 0600 (TGS's umask 0077). The group reads what is served from it, with
+  # default ACLs for what the game makes later, and only passes through data/. The game makes these
+  # on its first run, they get the ACL on the next deploy or boot.
   systemd.tmpfiles.settings."10-cdn-game-data" = lib.mkIf with-tgs (
     {${game-data}."a+".argument = "g:${group}:--x";}
     // lib.genAttrs (map (dir: "${game-data}/${dir}") ["picture_logs" "character_logs" "player_saves"]) (_: {
@@ -103,9 +103,12 @@ in {
       file_server browse
     }
 
-    # /<ckey>/<name>.png from <first letter>/<ckey>/character_images/ in the saves.
+    # /<ckey>/<name>.png from <first letter>/<ckey>/character_images/ in the saves. The regexp
+    # sees the decoded path and rewrite decodes its result again, so a name holding %2F (sent
+    # as %252F) became a slash, and ? or # cut off the .png: ..%252Fpreferences.json%3F.png
+    # served the saves, any player's. Hence no %, ? or # in a name.
     handle_path /characters* {
-      @image path_regexp image ^/(?P<player>(?P<first>\w)\w+)/(?P<name>[^/]+)\.png$
+      @image path_regexp image ^/(?P<player>(?P<first>\w)\w+)/(?P<name>[^/%?#]+)\.png$
       handle @image {
         rewrite * /{re.image.first}/{re.image.player}/character_images/{re.image.name}.png
         root * ${mounted}/player_saves

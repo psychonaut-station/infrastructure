@@ -21,7 +21,6 @@ in rec {
     # The local restic repository and the database dumps (modules/backup), on their own
     # dataset outside /persist so the backup does not back up itself
     root = "/backup";
-    # scripts/pull-backup.sh reads it from here
     repo = "${root}/restic";
   };
 
@@ -38,7 +37,7 @@ in rec {
   # addresses on podman's network from containers.subnet (podman hands out 10.88.0.x).
   # Containers run as their own host user, `uid` is its uid and gid.
   caddy = {
-    port = 8080; # unprivileged, so Caddy needs no capability
+    port = 8080;
     metrics-port = 2019; # for Prometheus
   };
 
@@ -61,7 +60,7 @@ in rec {
   website = {
     port = 3001;
     domain = per-host {
-      vm = "testing.sefa.moe";
+      vm = "testing.ss13.tr";
       prod = "ss13.tr";
     };
     redirs = {
@@ -116,7 +115,7 @@ in rec {
   api = {
     port = 8081;
     domain = per-host {
-      vm = "api-testing.sefa.moe";
+      vm = "api-testing.ss13.tr";
       prod = "api.ss13.tr";
     };
     database = "api";
@@ -138,7 +137,7 @@ in rec {
   # MediaWiki (modules/wiki)
   wiki = {
     domain = per-host {
-      vm = "wiki-testing.sefa.moe";
+      vm = "wiki-testing.ss13.tr";
       prod = "wiki.ss13.tr";
     };
     name = "Psychonaut Station Wiki";
@@ -146,7 +145,7 @@ in rec {
 
   # Public files the website links to (modules/psychonaut/cdn.nix)
   cdn.domain = per-host {
-    vm = "cdn-testing.sefa.moe";
+    vm = "cdn-testing.ss13.tr";
     prod = "cdn.ss13.tr";
   };
 
@@ -158,7 +157,7 @@ in rec {
 
   ssh = {
     port = 22;
-    openFirewall = true; # false
+    openFirewall = true;
   };
 
   tgs = rec {
@@ -166,7 +165,6 @@ in rec {
     prometheus-port = 5001;
     root-path = "/var/lib/tgstation-server";
     instances-path = "${root-path}/instances";
-    # The instances are set per host: psychonaut.tgs.instances (modules/tgs/options.nix)
   };
 
   vpn = {

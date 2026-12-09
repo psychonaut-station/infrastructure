@@ -1,8 +1,7 @@
-# Event scripts chosen per instance. Each instance lists script files by path in its
-# `event-scripts` (psychonaut.tgs.instances), every listed file is installed in
-# /etc/tgstation-server.d/EventScripts under its own name. TGS runs everything there for every
-# instance, so each script is wrapped: it runs only for the instances that list it and exits 0
-# for the others.
+# Event scripts chosen per instance. Each instance lists script files by path in its `event-scripts`
+# (psychonaut.tgs.instances), every listed file is installed in /etc/tgstation-server.d/EventScripts
+# under its own name. TGS runs everything there for every instance, so each script is wrapped: it
+# runs only for the instances that list it and exits 0 for the others.
 {
   config,
   lib,
@@ -12,8 +11,8 @@
   inherit (config.psychonaut.tgs) instances;
   tgs = config.services.tgstation-server;
 
-  # TGS's events (EventType.cs at the pinned tgstation-server input). It lists the *.sh files
-  # in a scripts directory and runs those whose name starts with the event's.
+  # TGS's events (EventType.cs at the pinned tgstation-server input). It lists the *.sh files in a
+  # scripts directory and runs those whose name starts with the event's.
   events = [
     "RepoResetOrigin"
     "RepoCheckout"

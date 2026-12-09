@@ -104,6 +104,12 @@ in {
         assert curl(cdn, "/characters/foo/bar.png").endswith("image\n")
         assert status(cdn, "/characters/foo/preferences.json") == 400
         assert status(cdn, "/characters/../f/foo/preferences.json") != 200
+        # Double-encoded slash, with ? or # cutting off the .png
+        assert status(cdn, "/characters/foo/..%252Fpreferences.json%3F.png") == 400
+        assert status(cdn, "/characters/foo/..%252Fpreferences.json%23.png") == 400
+        # Names with spaces and Turkish letters still work
+        as_tgs("echo spaced > '${game-data}/player_saves/f/foo/character_images/Hüsnü Sarı.png'")
+        assert curl(cdn, "/characters/foo/H%C3%BCsn%C3%BC%20Sar%C4%B1.png").endswith("spaced\n")
 
     with subtest("round logs: parsed by the event script, served gzipped and sandboxed"):
         round = "${game-data}/logs/2026/12/01/round-1"
@@ -126,6 +132,10 @@ in {
         assert header(response, "Content-Security-Policy") == "sandbox"
         assert header(response, "Content-Type").startswith("text/plain")
         assert "<SECRET-IP>" in response and "10.1.2.3" not in response, response
+        # The listing's template sets its own CSP after ours, which allows its nonce'd script
+        response = curl(website, "/logs/2026/12/01/round-1/")
+        assert "script-src 'nonce-" in header(response, "Content-Security-Policy"), response
+        assert "game.log.gz" in response, response
 
     with subtest("wiki: PHP answers, with the visitor's address from cloudflared"):
         machine.wait_until_succeeds(f"curl -sf -H 'Host: {wiki}' 'http://127.0.0.1:${toString port}/api.php?action=query&meta=siteinfo&format=json'")

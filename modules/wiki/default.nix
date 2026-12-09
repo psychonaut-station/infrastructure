@@ -1,5 +1,5 @@
-# The wiki: nixpkgs' MediaWiki module, PHP-FPM behind Caddy, its database in our MariaDB
-# over the unix socket (unix_socket auth, no password).
+# The wiki: nixpkgs' MediaWiki module, PHP-FPM behind Caddy, its database in our MariaDB over the
+# unix socket (unix_socket auth, no password).
 {
   config,
   options,
@@ -122,8 +122,8 @@ in {
     '';
   };
 
-  # PHP-FPM's master starts as root, hands Caddy the socket and runs the workers as
-  # mediawiki. What PHP runs (ImageMagick, Lua, pygmentize) is in the same sandbox.
+  # PHP-FPM's master starts as root, hands Caddy the socket and runs the workers as mediawiki.
+  # What PHP runs (ImageMagick, Lua, pygmentize) is in the same sandbox.
   systemd.services.phpfpm-mediawiki.serviceConfig = import ../../lib/hardening.nix {
     # On the host, to become mediawiki, chown the socket to Caddy and signal the workers
     PrivateUsers = false;
@@ -135,11 +135,11 @@ in {
     # The module's are full and AF_NETLINK, for postfix's sendmail; the wiki sends no mail
     ProtectSystem = lib.mkForce "strict";
     RestrictAddressFamilies = lib.mkForce ["AF_UNIX" "AF_INET" "AF_INET6"];
-    # "-" so a missing one (hidden by a new bind mount until tmpfiles runs) breaks
-    # only the uploads, not the whole wiki
+    # "-" so a missing one (hidden by a new bind mount until tmpfiles runs) breaks only the uploads,
+    # not the whole wiki
     ReadWritePaths = ["-${cfg.uploadsDir}" "-${cacheDir}"];
-    # Caddy serves the uploads and thumbnails through the group. MediaWiki chmods its
-    # files 0644, this is for the directories it makes (0700 under the base's).
+    # Caddy serves the uploads and thumbnails through the group. MediaWiki chmods its files 0644,
+    # this is for the directories it makes (0700 under the base's).
     UMask = "0027";
     # SpamBlacklist fetches its lists from meta.wikimedia.org, MariaDB is a unix socket
     IPAddressDeny = globals.private-ranges;
@@ -148,8 +148,8 @@ in {
   };
 
   # update.php and the installer, as mediawiki. secret.key is written once, and the base's
-  # UMask 0077 keeps it from Caddy, which reads this directory for the uploads. Reset to
-  # 0600 on every boot and deploy.
+  # UMask 0077 keeps it from Caddy, which reads this directory for the uploads. Reset to 0600 on
+  # every boot and deploy.
   systemd.services.mediawiki-init.serviceConfig = import ../../lib/hardening.nix {
     # PCRE's JIT
     MemoryDenyWriteExecute = false;
@@ -170,8 +170,8 @@ in {
   # Thumbnails are made again on demand, temp holds unfinished uploads, lockdir holds empty lock files
   psychonaut.backup.exclude = map (dir: "${globals.persist.system}${cfg.uploadsDir}/${dir}") ["thumb" "temp" "lockdir"];
 
-  # Caddy serves the uploads (0750 mediawiki:mediawiki). In the unit, so a deploy restarts
-  # Caddy with it; extraGroups would only reload it, keeping the old groups.
+  # Caddy serves the uploads (0750 mediawiki:mediawiki). In the unit, so a deploy restarts Caddy
+  # with it; extraGroups would only reload it, keeping the old groups.
   systemd.services.caddy.serviceConfig.SupplementaryGroups = ["mediawiki"];
 
   services.caddy.virtualHosts."http://${domain}".extraConfig = let
@@ -216,7 +216,6 @@ in {
     }
   '';
 
-  # Program group for the process exporter (modules/monitoring), unused without it
   services.prometheus.exporters.process.settings.process_names = [
     {
       name = "MediaWiki";

@@ -15,8 +15,8 @@
 in {
   imports = [./backup/options.nix];
 
-  # Its netdev and network are networkd's. Enabling networkd here alone would leave it next
-  # to scripted networking, both could manage the same interface.
+  # Its netdev and network are networkd's. Enabling networkd here alone would leave it next to
+  # scripted networking, both could manage the same interface.
   assertions = [
     {
       assertion = config.networking.useNetworkd;

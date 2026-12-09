@@ -1,8 +1,8 @@
 _: let
   keys = import ../keys.nix;
 in {
-  # Users and passwords only come from this repo. Changes made with passwd or useradd
-  # on the host are reverted on the next activation.
+  # Users and passwords only come from this repo. Changes made with passwd or useradd on the host
+  # are reverted on the next activation.
   users.mutableUsers = false;
 
   # No password, login only through sudo from a wheel user.

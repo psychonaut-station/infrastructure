@@ -1,5 +1,5 @@
-# The API's config.toml. The store is world readable, the keys are placeholders,
-# default.nix fills them in from agenix when the service starts.
+# The API's config.toml. The store is world readable, the keys are placeholders, default.nix fills
+# them in from agenix when the service starts.
 {
   lib,
   globals,

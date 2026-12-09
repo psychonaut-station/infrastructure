@@ -1,9 +1,8 @@
-# Podman pulls our images (ghcr.io/psychonaut-station/*) only if they are signed with the
-# org's cosign key. Its private half is a GitHub org secret, each repo's CI signs with it
-# using --recursive, since podman checks the platform's manifest, not the index. A pull of
-# an unsigned image fails, so podman-auto-update keeps the old one. Keyless signatures
-# can't be used because their identity from GitHub Actions is a URI, podman matches only emails.
-# Other images stay unchecked.
+# Podman pulls our images (ghcr.io/psychonaut-station/*) only if they are signed with the org's
+# cosign key. Its private half is a GitHub org secret, each repo's CI signs with it using
+# --recursive, since podman checks the platform's manifest, not the index. A pull of an unsigned
+# image fails, so podman-auto-update keeps the old one. Keyless signatures can't be used because
+# their identity from GitHub Actions is a URI, podman matches only emails. Other images stay unchecked.
 _: {
   virtualisation.containers.policy = {
     default = [{type = "insecureAcceptAnything";}];

@@ -104,7 +104,7 @@
 
     formatter.x86_64-linux = pkgs.alejandra;
 
-    checks.x86_64-linux = import ./checks {inherit pkgs self;};
+    checks.x86_64-linux = import ./checks {inherit pkgs lib self;};
 
     # VM tests, not in `nix flake check`: `nix build .#tests.<name>` or `just test`
     legacyPackages.x86_64-linux.tests = import ./tests {inherit pkgs specialArgs sharedModules;};

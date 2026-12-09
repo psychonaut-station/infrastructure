@@ -1,5 +1,5 @@
-# Containers, run by podman as systemd services (podman-<name>.service). Service modules
-# declare theirs in virtualisation.oci-containers.containers and import this module.
+# Containers, run by podman as systemd services (podman-<name>.service). Service modules declare
+# theirs in virtualisation.oci-containers.containers and import this module.
 {
   lib,
   globals,
@@ -18,8 +18,8 @@ in {
   virtualisation.podman.enable = true;
   virtualisation.oci-containers.backend = "podman";
 
-  # Pulls new images for containers labelled io.containers.autoupdate=registry and
-  # restarts them, rolling back if that fails. "" drops the packaged daily schedule.
+  # Pulls new images for containers labelled io.containers.autoupdate=registry and restarts them,
+  # rolling back if that fails. "" drops the packaged daily schedule.
   systemd.timers.podman-auto-update = {
     wantedBy = ["timers.target"];
     timerConfig = {
@@ -49,7 +49,6 @@ in {
     iifname "podman0" oifname != "${globals.vpn.interface}" accept comment "containers reach out, not into the VPN"
   '';
 
-  # Program group for the process exporter (modules/monitoring), unused without it.
   # The programs inside containers are matched by the modules that run them.
   services.prometheus.exporters.process.settings.process_names = [
     {

@@ -1,5 +1,5 @@
-# Grafana alerts, sent to a Discord channel. The rules on the host itself are here,
-# modules add their own with lib/alert-rules.nix.
+# Grafana alerts, sent to a Discord channel. The rules on the host itself are here, modules add
+# their own with lib/alert-rules.nix.
 {
   config,
   globals,
@@ -30,8 +30,8 @@ in {
             uid = "discord";
             type = "discord";
             settings = {
-              # Not in the provisioning docs, but works (tested on Grafana 13). Grafana
-              # won't start if this is empty.
+              # Not in the provisioning docs, but works (tested on Grafana 13). Grafana won't start
+              # if this is empty.
               url = "$__file{${config.age.secrets.grafana-discord-webhook.path}}";
               # Says which host it comes from. Provisioning expands `$` here, write `$$`.
               title = ''${config.networking.hostName}: {{ template "default.title" . }}'';
@@ -59,8 +59,8 @@ in {
           # Also a failed backup (restic-backups-*, mysql-backup)
           expr = ''node_systemd_unit_state{state="failed"} == 1'';
           above = 0;
-          # Short-lived units can be failed for a moment and then go away (podman's
-          # healthchecks while a container starts). A real failure stays.
+          # Short-lived units can be failed for a moment and then go away (podman's healthchecks
+          # while a container starts). A real failure stays.
           for = "5m";
           summary = "Fires when a systemd unit fails";
           description = "{{ $labels.name }} failed. Logs: `journalctl -u {{ $labels.name }}`";
@@ -68,9 +68,9 @@ in {
         (rule {
           uid = "service-restarted";
           title = "Service restarted";
-          # Restart= only, a manual restart doesn't count. A service that keeps crashing
-          # and coming back never shows up as failed. A service that exits on reload counts
-          # too, which is why deploys restart TGS (modules/tgs).
+          # Restart= only, a manual restart doesn't count. A service that keeps crashing and coming
+          # back never shows up as failed. A service that exits on reload counts too, which is why
+          # deploys restart TGS (modules/tgs).
           expr = "increase(node_systemd_service_restart_total[15m])";
           above = 0;
           summary = "Fires when a service exits and systemd restarts it";
@@ -126,8 +126,8 @@ in {
         (rule {
           uid = "collector-failed";
           title = "Collector failed";
-          # The collectors the rules above read. Their metrics would just be missing, which
-          # counts as OK. Others fail for missing hardware (nfs, nvme on a VPS).
+          # The collectors the rules above read. Their metrics would just be missing, which counts
+          # as OK. Others fail for missing hardware (nfs, nvme on a VPS).
           expr = ''node_scrape_collector_success{collector=~"filesystem|systemd|vmstat|zfs"}'';
           below = 1;
           for = "5m";

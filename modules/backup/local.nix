@@ -1,6 +1,5 @@
-# Nightly backup into a restic repository on this host. The repository is not a backup
-# by itself (same disk): the owner's desktop pulls it over the VPN with
-# scripts/pull-backup.sh.
+# Nightly backup into a restic repository on this host. The repository is not a backup by itself.
+# The owner's desktop pulls it over the VPN with scripts/pull-backup.sh.
 {
   pkgs,
   globals,

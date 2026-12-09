@@ -1,7 +1,7 @@
-# Nightly backup into an off-site restic repository on Google Drive. The OAuth client may
-# only touch files it created (scope drive.file), but that includes this repository, so
-# it doesn't protect against a compromised host. Files pruned here stay in Drive's trash
-# for 30 days and use quota until then.
+# Nightly backup into an off-site restic repository on Google Drive. The OAuth client may only touch
+# files it created (scope drive.file), but that includes this repository, so it doesn't protect
+# against a compromised host. Files pruned here stay in Drive's trash for 30 days and use quota
+# until then.
 #
 # Restore on another machine: rclone's config is in secrets/<host>/rclone-gdrive.age,
 #   RCLONE_CONFIG=<file> restic -r rclone:gdrive:<hostname>/restic snapshots
@@ -28,7 +28,6 @@
   # Not at the same time, if the host has the local backup too
   systemd.services.restic-backups-gdrive.after = ["restic-backups-local.service"];
 
-  # restic runs rclone. Adds to the group common.nix declares.
   services.prometheus.exporters.process.settings.process_names = [
     {
       name = "backup";

@@ -1,6 +1,5 @@
-# Base systemd sandboxing for services. A function a service calls for its
-# serviceConfig with its own exceptions, which replace the base's keys.
-# mkForce where its NixOS module already sets a key.
+# Base systemd sandboxing for services. A function a service calls for its serviceConfig with its
+# own exceptions, which replace the base's keys. mkForce where its NixOS module already sets a key.
 exceptions:
 {
   # No gaining privileges through setuid/setgid binaries or file capabilities

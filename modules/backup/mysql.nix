@@ -14,8 +14,8 @@ in {
   };
 
   config = lib.mkIf enable {
-    # A dump is consistent, while copying MariaDB's files during writes can give a copy
-    # that does not start. InnoDB dumps in one transaction without locking the tables.
+    # A dump is consistent, while copying MariaDB's files during writes can give a copy that does
+    # not start. InnoDB dumps in one transaction without locking the tables.
     services.mysqlBackup = {
       enable = true;
       # Every database a module declares
@@ -28,11 +28,11 @@ in {
     systemd.timers.mysql-backup.enable = false;
 
     systemd.services.mysql-backup = {
-      # A missed backup runs on boot, and would dump before MariaDB is up. Not "requires"
-      # because if MariaDB doesn't start, the dump must run and fail, so an alert fires.
+      # A missed backup runs on boot, and would dump before MariaDB is up. Not "requires" because if
+      # MariaDB doesn't start, the dump must run and fail, so an alert fires.
       after = ["mysql.service"];
-      # Stay out of the way of the game, like the backups (common.nix)
       serviceConfig = {
+        # Stay out of the way of the game
         Nice = 19;
         IOSchedulingClass = "idle";
         TimeoutStartSec = "1h";
@@ -40,7 +40,6 @@ in {
     };
     psychonaut.backup.after = ["mysql-backup.service"];
 
-    # Program group for the process exporter (modules/monitoring), unused without it
     services.prometheus.exporters.process.settings.process_names = [
       {
         name = "backup";

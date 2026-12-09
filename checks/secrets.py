@@ -1,9 +1,8 @@
-# Every .age file under the current directory (secrets/) has a rule in
-# agenix-rules.nix, every rule has its file, and each file is encrypted to
-# exactly the keys its rule lists: a key added without `agenix -r` can't decrypt
-# it, a key removed without one still can. The recipients are read from the
-# plaintext header, where an ssh stanza names its key by the first four bytes of
-# the key's SHA-256.
+# Every .age file under the current directory (secrets/) has a rule in agenix-rules.nix, every rule
+# has its file, and each file is encrypted to exactly the keys its rule lists, so a key added
+# without `agenix -r` can't decrypt it, but a key removed without one still can. The recipients are
+# read from the plaintext header, where an ssh stanza names its key by the first four bytes of the
+# key's SHA-256.
 # Argument: a JSON file of {"<host>/<name>.age": [public keys]}.
 import base64
 import hashlib
