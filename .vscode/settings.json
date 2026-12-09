@@ -4,10 +4,5 @@
     },
     "editor.formatOnSave": true,
     "files.insertFinalNewline": true,
-    "files.trimTrailingWhitespace": true,
-    "material-icon-theme.folders.associations": {
-        "checks": "test",
-        "monitoring": "review",
-        "systems": "server"
-    }
+    "files.trimTrailingWhitespace": true
 }
