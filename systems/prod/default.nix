@@ -12,7 +12,7 @@
     ../../modules/cloudflared.nix
     ../../modules/cloudflare-dns
     ../../modules/wiki
-    ../../modules/psychonaut/website.nix
+    ../../modules/psychonaut/website
     ../../modules/psychonaut/bot
     ../../modules/psychonaut/api
     ../../modules/psychonaut/game-logs

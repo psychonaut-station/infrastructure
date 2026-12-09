@@ -38,7 +38,7 @@ let
     #   agenix -e <host>/grafana-discord-webhook.age
     "grafana-discord-webhook"
 
-    # The website's secrets (modules/psychonaut/website.nix), an env file of KEY=value
+    # The website's secrets (modules/psychonaut/website), an env file of KEY=value
     # lines: NEXTAUTH_SECRET, AUTH_DISCORD_ID, AUTH_DISCORD_SECRET, VERIFY_WEBHOOK_URL.
     # API_KEY comes from api-key.age.
     #   agenix -e <host>/website-env.age

@@ -14,7 +14,7 @@
   # Written by preStart into the unit's RuntimeDirectory
   api-env = "/run/psychonaut-website/api.env";
 in {
-  imports = [inputs.psychonaut-website.nixosModules.default ../caddy.nix ../tgs/options.nix];
+  imports = [inputs.psychonaut-website.nixosModules.default ../../caddy.nix ../../tgs/options.nix];
 
   age.secrets.website-env.file = globals.secrets.website-env;
   age.secrets.api-key.file = globals.secrets.api-key;

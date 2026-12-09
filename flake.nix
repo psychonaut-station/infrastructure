@@ -46,7 +46,7 @@
       url = "github:psychonaut-station/bot?dir=nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # The website's flake (its package and NixOS module, modules/psychonaut/website.nix).
+    # The website's flake (its package and NixOS module, modules/psychonaut/website).
     # Deployed with `nix flake update psychonaut-website` and a deploy.
     psychonaut-website = {
       url = "github:psychonaut-station/website?dir=nix";
