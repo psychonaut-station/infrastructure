@@ -13,7 +13,7 @@
   };
   deny = family: ''iifname "podman0" ${family} daddr { ${lib.concatStringsSep ", " private-ranges.${family}} } reject'';
 in {
-  imports = [./backup/options.nix];
+  imports = [../backup/options.nix ./image-signatures.nix];
 
   virtualisation.podman.enable = true;
   virtualisation.oci-containers.backend = "podman";

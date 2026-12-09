@@ -1,7 +1,7 @@
 # yt-dlp over HTTP for the game's jukebox and Play Internet Sound (tools/ytdlp_service in
 # github.com/psychonaut-station/PsychonautStation). Its CI publishes
 # ghcr.io/psychonaut-station/ytdlp-service:master weekly with the newest yt-dlp, podman auto-update
-# (podman.nix) deploys it.
+# (modules/podman) deploys it.
 {
   lib,
   globals,
@@ -10,7 +10,7 @@
   inherit (globals.ytdlp.container) address port mac uid;
   health-check = "curl -fsS -o /dev/null http://localhost:${toString port}/health";
 in {
-  imports = [../../podman.nix ../image-signatures.nix];
+  imports = [../../podman];
 
   # Instead of the image's appuser (globals.nix)
   users.users.ytdlp = {

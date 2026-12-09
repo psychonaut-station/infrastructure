@@ -45,7 +45,7 @@ in rec {
 
   # Private, CGNAT, IPv6 ULA and link-local ranges: podman's network, VPN peers, the
   # provider's internal network. Denied to internet-facing services (IPAddressDeny) and
-  # containers (modules/podman.nix, which reads only the CIDR ones).
+  # containers (modules/podman, which reads only the CIDR ones).
   private-ranges = [
     "10.0.0.0/8"
     "172.16.0.0/12"
