@@ -10,6 +10,7 @@
     ../../modules/tgs
     ../../modules/backup/b2.nix
     ../../modules/cloudflared.nix
+    ../../modules/cloudflare-dns
     ../../modules/wiki
     ../../modules/psychonaut/website.nix
     ../../modules/psychonaut/bot

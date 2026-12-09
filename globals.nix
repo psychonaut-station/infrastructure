@@ -57,6 +57,13 @@ in rec {
 
   cloudflared.metrics-port = 20241;
 
+  # The Cloudflare zone of the domains below (modules/cloudflare-dns). The token can't look the ID
+  # up, listing zones needs Zone:Read; it is on the zone's overview page.
+  cloudflare.zone = {
+    name = "ss13.tr";
+    id = "960ba0031de04573b8e81f484c8924df";
+  };
+
   website = {
     port = 3001;
     domain = per-host {

@@ -22,6 +22,7 @@ in {
     ./event-scripts.nix
     ../mariadb.nix
     ../backup/options.nix
+    ../cloudflare-dns/options.nix
   ];
 
   services.tgstation-server = {
@@ -273,4 +274,13 @@ in {
 
   # DreamDaemon, game traffic is TCP only
   networking.firewall.allowedTCPPorts = map (instance: instance.port) config.psychonaut.tgs.instances;
+
+  # Where players connect (the website's /connect, the API's connection-address), not through
+  # Cloudflare's proxy, which passes only web traffic
+  psychonaut.dns.records = lib.mkIf (config.psychonaut.tgs.instances != []) {
+    "play.${globals.website.domain}" = {
+      type = "A";
+      content = globals.public-address;
+    };
+  };
 }

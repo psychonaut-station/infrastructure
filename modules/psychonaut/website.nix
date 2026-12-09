@@ -64,18 +64,23 @@ in {
       connect = ["byond://play.${domain}:${toString main.port}" 302];
     };
     redirs = lib.concatMapAttrsStringSep "\n" (name: value: "redir /${name} ${builtins.head value} ${toString (builtins.elemAt value 1)}") (globals.website.redirs // connect);
-  in {
-    "http://${domain}".extraConfig = ''
-      ${redirs}
-      reverse_proxy ${cfg.hostname}:${toString cfg.port} {
-        # Deploys restart it, hold requests until it is back
-        lb_try_duration 30s
-      }
-    '';
-    "http://www.${domain}".extraConfig = ''
-      redir https://${domain}{uri} permanent
-    '';
-  };
+  in
+    {
+      "http://${domain}".extraConfig = ''
+        ${redirs}
+        reverse_proxy ${cfg.hostname}:${toString cfg.port} {
+          # Deploys restart it, hold requests until it is back
+          lb_try_duration 30s
+        }
+      '';
+    }
+    # Only at the zone's apex, since below a subdomain (testing.ss13.tr) www would be two levels down,
+    # where Cloudflare's free certificate doesn't reach
+    // lib.optionalAttrs (domain == globals.cloudflare.zone.name) {
+      "http://www.${domain}".extraConfig = ''
+        redir https://${domain}{uri} permanent
+      '';
+    };
 
   # Before the TGS build group, which matches every bun by name.
   services.prometheus.exporters.process.settings.process_names = lib.mkBefore [

@@ -1,8 +1,8 @@
 # Cloudflare Tunnel: cloudflared connects out to Cloudflare and brings the web traffic in through
 # that connection, so no web port is open on the host. Cloudflare terminates TLS. Every host Caddy
 # serves (caddy.nix) goes to Caddy, which routes by Host. Others get 404.
-# DNS: each host (or a wildcard over them) is a proxied CNAME to <tunnel id>.cfargotunnel.com,
-# `cloudflared tunnel route dns` creates it.
+# DNS: each host is a proxied CNAME to <tunnel id>.cfargotunnel.com, declared here and kept by
+# cloudflare-dns where the host imports it.
 {
   config,
   lib,
@@ -20,7 +20,7 @@
   ];
   metrics-port = toString globals.cloudflared.metrics-port;
 in {
-  imports = [./caddy.nix];
+  imports = [./caddy.nix ./cloudflare-dns/options.nix];
 
   options.psychonaut.tunnel = {
     id = lib.mkOption {
@@ -44,6 +44,12 @@ in {
         default = "http_status:404";
       };
     };
+
+    psychonaut.dns.records = lib.genAttrs hosts (_: {
+      type = "CNAME";
+      content = "${cfg.id}.cfargotunnel.com";
+      proxied = true;
+    });
 
     systemd.services."cloudflared-tunnel-${cfg.id}" = {
       # Connections to Cloudflare, requests and errors, for the Prometheus in modules/monitoring.

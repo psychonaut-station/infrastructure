@@ -79,6 +79,13 @@ let
   ];
 
   prod = [
+    # A Cloudflare API token (modules/cloudflare-dns) the host keeps its DNS records with, a bare
+    # value. Made from the "Edit zone DNS" template with only Zone, DNS, Edit, limited to the zone
+    # (globals.cloudflare.zone). It can still change any record in the zone, so a test host
+    # doesn't get one.
+    #   agenix -e <host>/cloudflare-api-token.age
+    "cloudflare-api-token"
+
     # The game's secret_config.txt (like the three above), which config.txt includes last.
     "game-secret"
   ];
