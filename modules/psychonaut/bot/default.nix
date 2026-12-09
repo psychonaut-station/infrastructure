@@ -24,10 +24,7 @@
   systemd.services.psychonaut-bot = {
     # A new key leaves the unit unchanged (same /run/agenix paths)
     restartTriggers = with config.age.secrets; [bot-token.file api-key.file];
-    serviceConfig = import ../../../lib/hardening.nix {
-      # Bun's JIT. Without it Bun runs in its interpreter, ~7x slower on hot code.
-      MemoryDenyWriteExecute = false;
-      # Leak guard
+    serviceConfig = {
       MemoryMax = "1G";
       # Discord over the internet, the API over localhost
       IPAddressDeny = globals.private-ranges;

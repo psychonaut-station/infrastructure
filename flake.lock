@@ -259,11 +259,11 @@
       },
       "locked": {
         "dir": "nix",
-        "lastModified": 1796581801,
-        "narHash": "sha256-3YDHFFBooxXtMtMtyGZCz16fbj4HUY3ca8j3+VGMjNs=",
+        "lastModified": 1796857276,
+        "narHash": "sha256-kV9FvEwb1pJrTg1WMxfrV9kq7EVVj+/8qGnhKESrmKM=",
         "owner": "psychonaut-station",
         "repo": "bot",
-        "rev": "61dc90645b9ac07f4007ab9df21aebfab90ac027",
+        "rev": "6731cae74ff8ae5f5c243027ed5dfff853922488",
         "type": "github"
       },
       "original": {
@@ -282,11 +282,11 @@
       },
       "locked": {
         "dir": "nix",
-        "lastModified": 1796640793,
-        "narHash": "sha256-2Ia19p4k0fPA5FfkAb/JSbEPSSHa5dtNsfJHrrjT3y8=",
+        "lastModified": 1796857126,
+        "narHash": "sha256-kZjZ+x9z/h3jyjwFfkJbqbVatEE01xoR4qLeocE61g8=",
         "owner": "psychonaut-station",
         "repo": "website",
-        "rev": "3b221ae93ea34f5d54ed10b137e36cf117b94f12",
+        "rev": "506922556784e8d287859f1fb8737923b8381916",
         "type": "github"
       },
       "original": {

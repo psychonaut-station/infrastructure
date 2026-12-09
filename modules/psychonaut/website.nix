@@ -38,24 +38,17 @@ in {
     '';
     # A new key leaves the unit unchanged (same /run/agenix paths)
     restartTriggers = with config.age.secrets; [website-env.file api-key.file];
-    serviceConfig =
-      import ../../lib/hardening.nix {
-        # Bun's JIT
-        MemoryDenyWriteExecute = false;
-        # Next.js calls getifaddrs on startup
-        RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX" "AF_NETLINK"];
-        # Leak guard
-        MemoryMax = "2G";
-        # Discord over the internet, the API over localhost
-        IPAddressDeny = globals.private-ranges;
-      }
-      // {
-        RuntimeDirectory = "psychonaut-website";
-        LoadCredential = "api-key:${config.age.secrets.api-key.path}";
-        # After the module's credentialsFile, so its API_KEY wins.
-        # Missing while preStart runs, hence `-`.
-        EnvironmentFile = lib.mkAfter ["-${api-env}"];
-      };
+    serviceConfig = {
+      RuntimeDirectory = "psychonaut-website";
+      LoadCredential = "api-key:${config.age.secrets.api-key.path}";
+      # After the module's credentialsFile, so its API_KEY wins.
+      # Missing while preStart runs, hence `-`.
+      EnvironmentFile = lib.mkAfter ["-${api-env}"];
+
+      MemoryMax = "2G";
+      # Discord over the internet, the API over localhost
+      IPAddressDeny = globals.private-ranges;
+    };
   };
 
   services.caddy.virtualHosts = let
