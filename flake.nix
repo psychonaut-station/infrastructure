@@ -56,18 +56,21 @@
 
   outputs = inputs @ {
     self,
+    agenix,
     nixpkgs,
     colmena,
-    fenix,
     ...
   }: let
     inherit (nixpkgs) lib;
     pkgs = nixpkgs.legacyPackages.x86_64-linux;
 
+    systems = ["x86_64-linux" "aarch64-linux"];
+    forAllSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+
     hosts = import ./systems;
     globals = lib.genAttrs hosts (import ./globals.nix);
 
-    specialArgs = {inherit inputs nixpkgs fenix;};
+    specialArgs = {inherit inputs nixpkgs;};
     nodeSpecialArgs = lib.mapAttrs (_: g: {globals = g;}) globals;
     sharedModules = [inputs.agenix.nixosModules.default];
 
@@ -88,25 +91,29 @@
 
     nixosConfigurations = self.colmenaHive.nodes;
 
-    devShells.x86_64-linux.default = pkgs.mkShell {
-      packages = with pkgs; [
-        colmena.packages.x86_64-linux.colmena
-        inputs.agenix.packages.x86_64-linux.default
-        just
-        just-lsp
-        statix
-        deadnix
-        alejandra
-        mkpasswd
-        backblaze-b2
-        restic
-      ];
-      NIX_CONFIG = "experimental-features = nix-command flakes";
-    };
+    devShells = forAllSystems (pkgs: let
+      system = pkgs.stdenv.hostPlatform.system;
+    in {
+      default = pkgs.mkShell {
+        packages = with pkgs; [
+          colmena.packages.${system}.colmena
+          agenix.packages.${system}.default
+          just
+          just-lsp
+          statix
+          deadnix
+          alejandra
+          mkpasswd
+          backblaze-b2
+          restic
+        ];
+        NIX_CONFIG = "experimental-features = nix-command flakes";
+      };
+    });
 
-    formatter.x86_64-linux = pkgs.alejandra;
+    formatter = forAllSystems (pkgs: pkgs.alejandra);
 
-    checks.x86_64-linux = import ./checks {inherit pkgs lib self;};
+    checks = forAllSystems (pkgs: import ./checks {inherit pkgs self;});
 
     # VM tests, not in `nix flake check`: `nix build .#tests.<name>` or `just test`
     legacyPackages.x86_64-linux.tests = import ./tests {inherit pkgs specialArgs sharedModules;};

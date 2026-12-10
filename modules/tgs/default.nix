@@ -3,7 +3,6 @@
   pkgs,
   lib,
   inputs,
-  fenix,
   globals,
   ...
 }: let
@@ -33,7 +32,7 @@ in {
     # `systemctl show -p Environment`, only in the running process's environment.
     extra-path = lib.makeBinPath (
       with pkgs; [
-        (with fenix.packages.x86_64-linux;
+        (with inputs.fenix.packages.x86_64-linux;
           combine [
             stable.minimalToolchain
             targets.i686-unknown-linux-gnu.stable.rust-std

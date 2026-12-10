@@ -1,7 +1,7 @@
 _: let
   keys = import ../../keys.nix;
 in {
-  imports = [./sefa];
+  imports = [./sefa.nix];
 
   # Users and passwords only come from this repo. Changes made with passwd or useradd on the host
   # are reverted on the next activation.

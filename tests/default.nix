@@ -8,6 +8,7 @@
 }: let
   inherit (pkgs) lib;
   inherit (specialArgs) inputs;
+
   vm = import ../globals.nix "vm";
 
   # An age identity made for the tests, every secret is encrypted to it.
@@ -24,22 +25,14 @@
   wireguard-keys = import "${pkgs.path}/nixos/tests/wireguard/snakeoil-keys.nix";
 
   # vm's values, with the test secrets and a VPN client whose private key the tests know
-  globals =
-    vm
-    // {
-      secrets = lib.mapAttrs secret vm.secrets;
-      vpn =
-        vm.vpn
-        // {
-          peers = [
-            {
-              name = "client";
-              address = "10.248.0.2";
-              public-key = wireguard-keys.peer0.publicKey;
-            }
-          ];
-        };
-    };
+  secrets = lib.mapAttrs secret vm.secrets;
+  vpn = vm.vpn // {peers = [peer];};
+  peer = {
+    name = "client";
+    address = "10.248.0.2";
+    public-key = wireguard-keys.peer0.publicKey;
+  };
+  globals = vm // {inherit secrets vpn;};
 
   # See: https://nixos.org/manual/nixos/unstable/#sec-writing-nixos-tests
   test = name:

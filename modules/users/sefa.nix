@@ -3,9 +3,9 @@
   globals,
   ...
 }: let
-  keys = import ../../../keys.nix;
+  keys = import ../../keys.nix;
 in {
-  imports = [../../shell/zsh.nix ../../backup/options.nix];
+  imports = [../shell/zsh.nix ../backup/options.nix];
 
   users.users.sefa = {
     isNormalUser = true;
