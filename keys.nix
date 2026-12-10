@@ -1,4 +1,4 @@
-# Public SSH keys, shared by users.nix (login) and secrets/agenix-rules.nix (agenix recipients).
+# Public SSH keys, shared by modules/users and secrets/agenix-rules.nix (agenix recipients).
 rec {
   users = {
     sefa-desktop = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC0+4r6afCKn+hea0x5BU4vliHoRT1LG8Gi+CgHgxPrH";

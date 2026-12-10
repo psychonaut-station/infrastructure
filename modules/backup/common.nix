@@ -14,10 +14,13 @@
   cfg = config.psychonaut.backup;
   # Every persisted directory and file must be under an include or a skip, so a module
   # that persists state can't forget its backup. `or`: a host without impermanence.
-  persisted = lib.concatMap (root:
-    map (dir: dir.persistentStoragePath + dir.dirPath) root.directories
-    ++ map (file: file.persistentStoragePath + file.filePath) root.files)
-  (lib.attrValues (config.environment.persistence or {}));
+  # A user's entries (users.<name>) are kept apart from the root's lists.
+  paths = entries:
+    map (dir: dir.persistentStoragePath + dir.dirPath) entries.directories
+    ++ map (file: file.persistentStoragePath + file.filePath) entries.files;
+  persisted =
+    lib.concatMap (root: paths root ++ lib.concatMap paths (lib.attrValues root.users))
+    (lib.attrValues (config.environment.persistence or {}));
   declared = cfg.include ++ cfg.skip;
   undeclared = lib.filter (path: !lib.any (parent: path == parent || lib.hasPrefix "${parent}/" path) declared) persisted;
 in {

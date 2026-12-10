@@ -3,7 +3,7 @@
     ../../modules/base.nix
     ../../modules/impermanence.nix
     ../../modules/openssh.nix
-    ../../modules/users.nix
+    ../../modules/users
     ../../modules/wireguard.nix
     ../../modules/mariadb.nix
     ../../modules/monitoring

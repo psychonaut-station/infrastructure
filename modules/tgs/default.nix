@@ -156,6 +156,7 @@ in {
     "${root}/.tgstation-server/lib" # TGS itself
     "${root}/.bun"
     "${root}/.cargo"
+    "${root}/.cache"
     "${instances}/*/Game" # compiled deployments
     "${instances}/*/Repository" # the cloned codebase
     "${instances}/*/Configuration/EventScriptsScratch" # Rust checkouts and build caches
