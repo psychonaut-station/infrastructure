@@ -9,7 +9,7 @@ rec {
   # Host keys (/persist/ssh/ssh_host_ed25519_key.pub). A reinstall generates a new one
   # unless the old key is carried over; then update it here and rekey with `agenix -r`.
   systems = {
-    vm = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBrFc7Ot4ihyZMZWr2TNhFeup+/HaRTcV2d0z77jrF2w";
+    vm = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILi+fsTSp+jIvNAUKtg/0zYji1zwutwNmnLMz6uSucZ/";
     # Generated before the install, carried with nixos-anywhere --extra-files
     prod = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIaf7Qdh6p0AwxW2D88jc0ZY57IaSffG7QU21BYABhjk";
   };
