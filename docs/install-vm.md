@@ -285,7 +285,7 @@ TGS runs with an empty database and no instance. The instance is made in its pan
 
 #### Panel login
 
-Open `http://<vm's VPN address>:5000` over the VPN. A new TGS has one account, `Admin` with the password `ISolemlySwearToDeleteTheDataDirectory`. Log in, make your own user with full rights, and change or disable `Admin`.
+Open `https://<tgs domain>/app/` (`globals.tgs.domain`), or `http://<vm's VPN address>:5000` over the VPN. A new TGS has one account, `Admin` with the password `ISolemlySwearToDeleteTheDataDirectory`. The panel is on the internet from the first boot, so do this first: log in, make your own user with full rights, and change or disable `Admin`. To log in with GitHub, link your GitHub account to your user in the panel (its OAuth connections).
 
 #### Instance
 

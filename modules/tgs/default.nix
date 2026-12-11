@@ -14,12 +14,14 @@
   prometheus-job = "tgstation-server";
   # Instances who use a database
   game-databases = builtins.filter (instance: instance.database.password != null) config.psychonaut.tgs.instances;
+  database-passwords = builtins.listToAttrs (map (instance: lib.nameValuePair "game-database-password-${instance.name}" {file = instance.database.password;}) game-databases);
 in {
   imports = [
     inputs.tgstation-server.nixosModules.default
     ./options.nix
     ./event-scripts.nix
     ../mariadb.nix
+    ../caddy.nix
     ../backup/options.nix
     ../cloudflare-dns/options.nix
   ];
@@ -28,6 +30,8 @@ in {
     enable = true;
     production-appsettings = pkgs.writeText "appsettings.Production.yml" (lib.generators.toYAML {} appsettings);
     home-directory = globals.tgs.root-path;
+    # The GitHub OAuth app's secret (Security__OAuth__GitHub__ClientSecret)
+    environmentFile = config.age.secrets.tgs-oauth-github.path;
     # Appended to PATH by the module's wrapper script, not set on the unit, so it isn't in
     # `systemctl show -p Environment`, only in the running process's environment.
     extra-path = lib.makeBinPath (
@@ -63,7 +67,7 @@ in {
     ensureDatabases = [database] ++ config.psychonaut.tgs.databases;
   };
 
-  age.secrets = builtins.listToAttrs (map (instance: lib.nameValuePair "game-database-password-${instance.name}" {file = instance.database.password;}) game-databases);
+  age.secrets = database-passwords // {tgs-oauth-github = {file = globals.secrets.tgs-oauth-github;};};
 
   systemd.services.tgs-game-database-users = lib.mkIf (game-databases != []) {
     description = "MariaDB users of the TGS instances' games";
@@ -136,6 +140,7 @@ in {
   systemd.services.tgstation-server = {
     reloadIfChanged = lib.mkForce false;
     stopIfChanged = false;
+    restartTriggers = [config.age.secrets.tgs-oauth-github.file];
   };
 
   # Owns persisted and backed-up files
@@ -222,6 +227,26 @@ in {
         ServerUpdatePackageUrlFormatter = "https://github.com/tgstation/tgstation-server/releases/download/tgstation-server-v\${version}/ServerUpdatePackage.zip";
       };
     };
+  };
+
+  services.caddy.virtualHosts."http://${globals.tgs.domain}" = {
+    extraConfig = ''
+      reverse_proxy 127.0.0.1:${toString globals.tgs.port} {
+        # Deploys restart it, hold requests until it is back
+        lb_try_duration 30s
+      }
+    '';
+    logFormat = ''
+      format filter {
+        # GitHub's OAuth code, on the redirect back to the panel
+        request>uri query {
+          delete code
+        }
+        resp_headers>Location query {
+          delete code
+        }
+      }
+    '';
   };
 
   # TGS's own metrics: game status, deployments, sessions, jobs.

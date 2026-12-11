@@ -25,7 +25,8 @@
     ShutdownTimeoutMinutes = 0;
   };
   FileLogging.Disable = false;
-  # Listens on all interfaces, the firewall only opens it on the VPN.
+  # Listens on all interfaces, the firewall only opens it on the VPN. Caddy serves it on the
+  # internet through the tunnel (modules/tgs).
   Kestrel.Endpoints.Http.Url = "http://0.0.0.0:${toString globals.tgs.port}";
   ControlPanel = {
     Enable = true;
@@ -36,4 +37,13 @@
   # priority, and deployments run below it (LowPriorityDeploymentProcesses, on by default). Applied
   # when DreamDaemon launches.
   Session.HighPriorityLiveDreamDaemon = true;
+  Security = {
+    OAuth = {
+      GitHub = {
+        RedirectUrl = "https://${globals.tgs.domain}/app/";
+        ClientId = globals.tgs.oauth.github.client-id;
+        # ClientSecret is set by environment variable Security__OAuth__GitHub__ClientSecret
+      };
+    };
+  };
 }

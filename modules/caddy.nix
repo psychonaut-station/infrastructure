@@ -11,12 +11,28 @@
   inherit (globals.caddy) port metrics-port;
   inherit (config.services.caddy) logDir;
 in {
-  # One access log per site, named after the host without the http:// prefix
   options.services.caddy.virtualHosts = lib.mkOption {
     type = lib.types.attrsOf (lib.types.submodule ({config, ...}: {
-      logFormat = lib.mkDefault ''
-        output file ${logDir}/access-${lib.removePrefix "http://" config.hostName}.log
-      '';
+      options.httpsOnly = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+          Redirect what Cloudflare got over http to https, and send HSTS. The zone can't force
+          https for every host, since BYOND fetches the CDN's zip over http.
+        '';
+      };
+      config = {
+        # One access log per site, named after the host without the http:// prefix. A site adds
+        # to it (a format filter), mkForce null turns it off. No newline at the end, since lines
+        # puts one between this and the site's own.
+        logFormat = lib.mkBefore "output file ${logDir}/access-${lib.removePrefix "http://" config.hostName}.log";
+        # cloudflared passes the visitor's scheme in X-Forwarded-Proto
+        extraConfig = lib.mkIf config.httpsOnly (lib.mkBefore ''
+          @http header X-Forwarded-Proto http
+          redir @http https://{host}{uri} 308
+          header Strict-Transport-Security "max-age=31536000"
+        '');
+      };
     }));
   };
 
@@ -44,7 +60,8 @@ in {
       '';
       # Hostnames of the domain that no service claims
       virtualHosts."http://" = {
-        logFormat = null;
+        logFormat = lib.mkForce null;
+        httpsOnly = false;
         extraConfig = "respond 404";
       };
       # Not a virtualHost, or cloudflared would route it

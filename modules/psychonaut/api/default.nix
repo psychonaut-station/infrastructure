@@ -91,7 +91,6 @@ in {
       }
     '';
     logFormat = ''
-      output file ${config.services.caddy.logDir}/access-${domain}.log
       format filter {
         # Caddy hides only Cookie and Authorization, not the API's key headers
         request>headers>X-Api-Key delete

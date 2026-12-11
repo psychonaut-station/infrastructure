@@ -68,6 +68,19 @@ in {
     with subtest("hosts no site claims answer 404"):
         assert status("unknown.example", "/") == 404
 
+    with subtest("what Cloudflare got over http goes to https, but on the CDN"):
+        http = "-H 'X-Forwarded-Proto: http'"
+        response = curl(website, "/logs?x=1", http)
+        assert response.split()[1] == "308", response
+        assert header(response, "Location") == f"https://{website}/logs?x=1", response
+        assert header(response, "Strict-Transport-Security") == "max-age=31536000"
+        response = curl(website, "/logs", "-H 'X-Forwarded-Proto: https'")
+        assert header(response, "Location") == "/logs/", response
+        machine.succeed("echo plain > /var/lib/cdn/plain.txt")
+        response = curl(cdn, "/plain.txt", http)
+        assert response.endswith("plain\n"), response
+        assert "strict-transport-security" not in response.lower(), response
+
     with subtest("CDN: static files"):
         machine.succeed("echo hello > /var/lib/cdn/hello.txt")
         response = curl(cdn, "/hello.txt")

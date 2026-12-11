@@ -184,6 +184,16 @@ in rec {
     prometheus-port = 5001;
     root-path = "/var/lib/tgstation-server";
     instances-path = "${root-path}/instances";
+    domain = per-host {
+      vm = "tgs-testing.ss13.tr";
+      prod = "tgs.ss13.tr";
+    };
+    oauth.github = {
+      client-id = per-host {
+        vm = "Ov23liubrBLhkAaKQqZk";
+        prod = "Ov23li89ahlnnEJHdEEK";
+      };
+    };
   };
 
   vpn = {

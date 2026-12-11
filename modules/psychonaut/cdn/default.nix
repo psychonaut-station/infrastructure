@@ -68,66 +68,70 @@ in {
     SupplementaryGroups = [group];
   };
 
-  services.caddy.virtualHosts."http://${domain}".extraConfig = ''
-    encode gzip zstd
+  services.caddy.virtualHosts."http://${domain}" = {
+    # BYOND fetches the resources over http
+    httpsOnly = false;
+    extraConfig = ''
+      encode gzip zstd
 
-    # The resources change with every deploy. Cloudflare asks again each time and gets a
-    # 304 while they are unchanged.
-    @rsc path */tgstation.zip
-    header @rsc Cache-Control no-cache
-    # A day for the rest, but not for errors, which Cloudflare would keep as long
-    @other not path */tgstation.zip
-    header @other {
-      Cache-Control "public, max-age=86400, proxy-revalidate"
-      match status 2xx 304
-    }
+      # The resources change with every deploy. Cloudflare asks again each time and gets a
+      # 304 while they are unchanged.
+      @rsc path */tgstation.zip
+      header @rsc Cache-Control no-cache
+      # A day for the rest, but not for errors, which Cloudflare would keep as long
+      @other not path */tgstation.zip
+      header @other {
+        Cache-Control "public, max-age=86400, proxy-revalidate"
+        match status 2xx 304
+      }
 
-    header {
-      X-Content-Type-Options nosniff
+      header {
+        X-Content-Type-Options nosniff
 
-      Access-Control-Allow-Origin *
-      Access-Control-Allow-Methods "GET, POST, OPTIONS"
-      Access-Control-Allow-Headers *
-      Access-Control-Max-Age 86400
-    }
+        Access-Control-Allow-Origin *
+        Access-Control-Allow-Methods "GET, POST, OPTIONS"
+        Access-Control-Allow-Headers *
+        Access-Control-Max-Age 86400
+      }
 
-    redir /favicon.ico https://${globals.website.domain}/favicon.ico permanent
+      redir /favicon.ico https://${globals.website.domain}/favicon.ico permanent
 
-    handle_path /pictures* {
-      root * ${mounted}/picture_logs
-      file_server browse
-    }
+      handle_path /pictures* {
+        root * ${mounted}/picture_logs
+        file_server browse
+      }
 
-    handle_path /character-logs* {
-      root * ${mounted}/character_logs
-      file_server browse
-    }
+      handle_path /character-logs* {
+        root * ${mounted}/character_logs
+        file_server browse
+      }
 
-    # /<ckey>/<name>.png from <first letter>/<ckey>/character_images/ in the saves. The regexp
-    # sees the decoded path and rewrite decodes its result again, so a name holding %2F (sent
-    # as %252F) became a slash, and ? or # cut off the .png: ..%252Fpreferences.json%3F.png
-    # served the saves, any player's. Hence no %, ? or # in a name.
-    handle_path /characters* {
-      @image path_regexp image ^/(?P<player>(?P<first>\w)\w+)/(?P<name>[^/%?#]+)\.png$
-      handle @image {
-        rewrite * /{re.image.first}/{re.image.player}/character_images/{re.image.name}.png
-        root * ${mounted}/player_saves
+      # /<ckey>/<name>.png from <first letter>/<ckey>/character_images/ in the saves. The regexp
+      # sees the decoded path and rewrite decodes its result again, so a name holding %2F (sent
+      # as %252F) became a slash, and ? or # cut off the .png: ..%252Fpreferences.json%3F.png
+      # served the saves, any player's. Hence no %, ? or # in a name.
+      handle_path /characters* {
+        @image path_regexp image ^/(?P<player>(?P<first>\w)\w+)/(?P<name>[^/%?#]+)\.png$
+        handle @image {
+          rewrite * /{re.image.first}/{re.image.player}/character_images/{re.image.name}.png
+          root * ${mounted}/player_saves
+          file_server
+        }
+        respond 400
+      }
+
+      ${lib.optionalString with-tgs ''
+        # The main instance's files, where the website looks for the achievement icons (tg/achievements/)
+        handle_path /tg/* {
+          root * ${instances-dir}/${main.name}
+          file_server
+        }
+      ''}
+
+      handle {
+        root * ${static}
         file_server
       }
-      respond 400
-    }
-
-    ${lib.optionalString with-tgs ''
-      # The main instance's files, where the website looks for the achievement icons (tg/achievements/)
-      handle_path /tg/* {
-        root * ${instances-dir}/${main.name}
-        file_server
-      }
-    ''}
-
-    handle {
-      root * ${static}
-      file_server
-    }
-  '';
+    '';
+  };
 }

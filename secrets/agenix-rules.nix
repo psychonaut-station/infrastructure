@@ -76,6 +76,11 @@ let
     # psychonaut.tgs.instances, modules/tgs), a bare value.
     #   openssl rand -hex 32 | tr -d '\n' | agenix -e <host>/game-db-password.age
     "game-db-password"
+
+    # The secret of TGS's GitHub OAuth app (modules/tgs, its client ID is in globals.tgs.oauth),
+    # an environment file for TGS.
+    #   echo 'Security__OAuth__GitHub__ClientSecret=<secret>' | agenix -e <host>/tgs-oauth-github.age
+    "tgs-oauth-github"
   ];
 
   prod = [
