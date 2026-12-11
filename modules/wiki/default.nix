@@ -15,6 +15,10 @@
 in {
   imports = [../caddy.nix ../mariadb.nix ../backup/options.nix];
 
+  # Owns persisted and backed-up files
+  users.users.mediawiki.uid = globals.ids.mediawiki;
+  users.groups.mediawiki.gid = globals.ids.mediawiki;
+
   assertions = [
     {
       assertion = lib.versions.majorMinor cfg.package.version == "1.45";

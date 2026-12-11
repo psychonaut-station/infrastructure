@@ -22,7 +22,7 @@
 in {
   imports = [../../caddy.nix ../../backup/options.nix ../../tgs/options.nix];
 
-  users.groups.${group} = lib.mkIf with-tgs {};
+  users.groups.${group} = lib.mkIf with-tgs {gid = globals.ids.cdn;};
 
   environment.persistence.${globals.persist.system}.directories = [
     {

@@ -12,6 +12,9 @@
 in {
   imports = [./alerting.nix ../../backup/options.nix];
 
+  # NixOS fixes the user's UID but not the group's GID, which owns the persisted data dir
+  users.groups.grafana.gid = config.ids.uids.grafana;
+
   age.secrets.grafana-admin-password = {
     file = globals.secrets.grafana-admin-password;
     owner = user;

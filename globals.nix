@@ -24,6 +24,18 @@ in rec {
     repo = "${root}/restic";
   };
 
+  # Fixed UIDs and GIDs of the users and groups that own persisted files, so every host and every
+  # install gives them the same numbers. restic restores owners by number, and nixos-install
+  # creates the persisted directories before the first boot allocates IDs again. Free in NixOS'
+  # ids (config.ids), above where it allocates normal users. Don't change them on an installed host.
+  ids = {
+    tgstation-server = 2004; # user and group
+    mediawiki = 2005; # user and group
+    game-logs = 2006; # group
+    cdn = 2007; # group
+    mysqlbackup = 2008; # user, its group is nogroup
+  };
+
   cockpit.port = 9090;
 
   # Metrics history (modules/monitoring).

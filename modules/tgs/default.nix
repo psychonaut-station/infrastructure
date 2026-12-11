@@ -138,6 +138,10 @@ in {
     stopIfChanged = false;
   };
 
+  # Owns persisted and backed-up files
+  users.users.${user}.uid = globals.ids.tgstation-server;
+  users.groups.${config.services.tgstation-server.groupname}.gid = globals.ids.tgstation-server;
+
   environment.persistence.${globals.persist.system}.directories = [
     (with config.services.tgstation-server; {
       directory = home-directory;

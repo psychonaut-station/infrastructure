@@ -24,6 +24,8 @@ in {
       compressionAlg = "zstd";
       location = "${globals.backup.root}/mysql";
     };
+    # Owns the dumps on the persistent /backup (globals.ids)
+    users.users.${config.services.mysqlBackup.user}.uid = globals.ids.mysqlbackup;
     # Dumps run right before each restic backup (below), not on their own timer.
     systemd.timers.mysql-backup.enable = false;
 

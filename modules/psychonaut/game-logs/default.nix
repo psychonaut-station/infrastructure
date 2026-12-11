@@ -28,7 +28,7 @@ in {
     }
   ];
 
-  users.groups.${group} = {};
+  users.groups.${group}.gid = globals.ids.game-logs;
 
   systemd.services.tgstation-server.path = [parse-game-logs];
   systemd.services.tgstation-server.serviceConfig.ReadWritePaths = [dir];
