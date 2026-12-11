@@ -110,17 +110,17 @@ deployed host="vm":
 update *inputs:
     nix flake update {{ inputs }}
 
-# Fresh install with nixos-anywhere: WIPES THE DISK. dir mirrors / with persist/; user is the target's current login (root on a rescue system)
+# Fresh install with nixos-anywhere: WIPES THE DISK. dir mirrors / with persist/; user is the target's current login (root on a rescue system); build: local (here, uploads what the cache lacks) or remote (on the target)
 [confirm("This wipes the target's disk. Continue? [y/N]")]
 [group('deploy')]
-install host ip dir user="deploy":
+install host ip dir user="deploy" build="local":
     #!/usr/bin/env bash
     set -euo pipefail
     # chown fails on a missing path, which would stop the install after the disk is wiped
     wg=persist/system/var/lib/wireguard
     chown=()
     [[ -d "{{ dir }}/$wg" ]] && chown=(--chown "$wg" 0:152)
-    nix run github:nix-community/nixos-anywhere -- --flake .#{{ host }} --build-on remote \
+    nix run github:nix-community/nixos-anywhere -- --flake .#{{ host }} --build-on {{ build }} \
       --target-host {{ user }}@{{ ip }} --extra-files "{{ dir }}" "${chown[@]}"
 
 # --- Secrets ---
@@ -164,8 +164,8 @@ rotate host *names:
 
 # SSH into a host over the VPN, or run a command there
 [group('host')]
-ssh host="vm" *cmd:
-    ssh -t deploy@$({{ just_executable() }} _vpn {{ host }}) {{ cmd }}
+ssh host="vm" user="deploy" *cmd:
+    ssh -t {{ user }}@$({{ just_executable() }} _vpn {{ host }}) {{ cmd }}
 
 # Failed units on a host
 [group('host')]
