@@ -53,9 +53,9 @@
     # These are written to /etc/zshrc after oh-my-zsh loads, so they override
     # both oh-my-zsh's aliases and the NixOS defaults (ls, ll, l).
     shellAliases = {
-      ls = "eza --group-directories-first --icons";
-      ll = "eza -lah --group-directories-first --icons --git";
-      lt = "eza --tree --level=2 --icons";
+      ls = "eza --group-directories-first --icons=auto";
+      ll = "eza -lagh --group-directories-first --icons=auto";
+      lt = "eza --tree --level=2 --icons=auto";
       cat = "bat --paging=never";
     };
 
