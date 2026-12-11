@@ -265,7 +265,7 @@ From here on, changes go out with `just deploy`.
 
 ## 7. Set up the services
 
-Every service starts on its own after the first boot. Some start empty and need a step by hand:
+Every service starts on its own after the first boot. Some start empty and need a step by hand. To bring a host's data back from its backup instead, follow [restore.md](restore.md) before setting up the game here.
 
 | Service | State after the install | To do |
 | --- | --- | --- |
