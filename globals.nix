@@ -71,11 +71,11 @@ in rec {
       prod = "ss13.tr";
     };
     redirs = {
-      discord = ["https://discord.com/invite/gWJUzPG599" 307];
-      github = ["https://github.com/psychonaut-station" 308];
-      patreon = ["https://www.patreon.com/PsychonautStation" 308];
-      status = ["https://status.${website.domain}" 308];
-      wiki = ["https://${wiki.domain}" 308];
+      discord = "https://discord.com/invite/gWJUzPG599 307";
+      github = "https://github.com/psychonaut-station 308";
+      patreon = "https://www.patreon.com/PsychonautStation 308";
+      status = "https://status.${website.domain} 308";
+      wiki = "https://${wiki.domain} 308";
     };
   };
 

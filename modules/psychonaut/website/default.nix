@@ -54,9 +54,9 @@ in {
   services.caddy.virtualHosts = let
     inherit (config.psychonaut.tgs) instances main;
     connect = lib.optionalAttrs (instances != []) {
-      connect = ["byond://play.${domain}:${toString main.port}" 302];
+      connect = "byond://play.${domain}:${toString main.port} 302";
     };
-    redirs = lib.concatMapAttrsStringSep "\n" (name: value: "redir /${name} ${builtins.head value} ${toString (builtins.elemAt value 1)}") (globals.website.redirs // connect);
+    redirs = lib.concatMapAttrsStringSep "\n" (name: value: "redir /${name} ${value}") (globals.website.redirs // connect);
   in
     {
       "http://${domain}".extraConfig = ''
