@@ -41,6 +41,7 @@
       ];
       server-config = {
         enable = true;
+        repository = "https://github.com/psychonaut-station/server-config";
         secrets = {
           "comms.txt" = globals.secrets.game-comms;
           "secret_config.txt" = globals.secrets.game-secret;

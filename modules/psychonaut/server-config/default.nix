@@ -110,7 +110,6 @@ in {
         enable = lib.mkEnableOption "the game's config from a git repository";
         repository = mkOption {
           type = types.str;
-          default = "https://github.com/psychonaut-station/server-config";
           description = "The repository, must be public because it is fetched without credentials.";
         };
         branch = mkOption {
