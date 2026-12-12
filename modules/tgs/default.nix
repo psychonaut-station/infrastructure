@@ -6,15 +6,24 @@
   globals,
   ...
 }: let
-  database = "tgstation_server";
   # MariaDB's unix_socket auth matches it against the system user's name
   user = config.services.tgstation-server.username;
   appsettings = import ./appsettings.nix {inherit globals database user;};
   cc32 = pkgs.pkgsi686Linux.stdenv.cc;
   prometheus-job = "tgstation-server";
+
+  database = "tgstation_server";
   # Instances who use a database
   game-databases = builtins.filter (instance: instance.database.password != null) config.psychonaut.tgs.instances;
   database-passwords = builtins.listToAttrs (map (instance: lib.nameValuePair "game-database-password-${instance.name}" {file = instance.database.password;}) game-databases);
+
+  secrets = {
+    # The GitHub OAuth app's secret (Security__OAuth__GitHub__ClientSecret)
+    tgs-oauth-github.file = globals.secrets.tgs-oauth-github;
+    # A GitHub personal access token (General__GitHubAccessToken), so TGS's GitHub API calls
+    # get the authenticated rate limit
+    tgs-github-pat.file = globals.secrets.tgs-github-pat;
+  };
 in {
   imports = [
     inputs.tgstation-server.nixosModules.default
@@ -31,8 +40,6 @@ in {
     enable = true;
     production-appsettings = pkgs.writeText "appsettings.Production.yml" (lib.generators.toYAML {} appsettings);
     home-directory = globals.tgs.root-path;
-    # The GitHub OAuth app's secret (Security__OAuth__GitHub__ClientSecret)
-    environmentFile = config.age.secrets.tgs-oauth-github.path;
     # Appended to PATH by the module's wrapper script, not set on the unit, so it isn't in
     # `systemctl show -p Environment`, only in the running process's environment.
     extra-path = lib.makeBinPath (
@@ -68,7 +75,7 @@ in {
     ensureDatabases = [database] ++ config.psychonaut.tgs.databases;
   };
 
-  age.secrets = database-passwords // {tgs-oauth-github = {file = globals.secrets.tgs-oauth-github;};};
+  age.secrets = database-passwords // secrets;
 
   systemd.services.tgs-game-database-users = lib.mkIf (game-databases != []) {
     description = "MariaDB users of the TGS instances' games";
@@ -130,6 +137,10 @@ in {
       SystemCallFilter = "@system-service";
     }
     // {
+      EnvironmentFile = with config.age.secrets; [
+        tgs-oauth-github.path
+        tgs-github-pat.path
+      ];
       # Graceful shutdown. On SIGTERM, the default, the watchdog dies without waiting for the
       # server, the game's end isn't recorded and after boot TGS reattaches to a dead game.
       KillSignal = "SIGUSR1";
@@ -141,7 +152,7 @@ in {
   systemd.services.tgstation-server = {
     reloadIfChanged = lib.mkForce false;
     stopIfChanged = false;
-    restartTriggers = [config.age.secrets.tgs-oauth-github.file];
+    restartTriggers = map (secret: secret.file) (builtins.attrValues secrets);
   };
 
   # Owns persisted and backed-up files

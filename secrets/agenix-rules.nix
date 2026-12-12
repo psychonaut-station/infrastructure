@@ -81,6 +81,11 @@ let
     # an environment file for TGS.
     #   echo 'Security__OAuth__GitHub__ClientSecret=<secret>' | agenix -e <host>/tgs-oauth-github.age
     "tgs-oauth-github"
+
+    # A GitHub personal access token TGS's GitHub API calls use instead of the anonymous rate
+    # limit (modules/tgs), an environment file for TGS. It needs no access to any repository.
+    #   echo 'General__GitHubAccessToken=<token>' | agenix -e <host>/tgs-github-pat.age
+    "tgs-github-pat"
   ];
 
   prod = [
