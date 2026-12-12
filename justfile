@@ -179,10 +179,10 @@ failed host="vm":
 logs host unit:
     ssh -t deploy@$({{ just_executable() }} _vpn {{ host }}) journalctl -f -u {{ unit }}
 
-# Follow today's TGS job log (clone, compile, event scripts)
+# Follow today's TGS job log in less: Ctrl+C stops following to scroll and search, F follows again, q quits
 [group('host')]
 tgs-log host="vm":
-    ssh -t deploy@$({{ just_executable() }} _vpn {{ host }}) 'sudo tail -f /var/log/tgstation-server/tgs-$(date +%Y%m%d).log'
+    ssh -t deploy@$({{ just_executable() }} _vpn {{ host }}) 'sudo less -R +F /var/log/tgstation-server/tgs-$(date +%Y%m%d).log'
 
 # --- Backup ---
 
