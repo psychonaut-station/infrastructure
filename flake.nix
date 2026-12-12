@@ -2,7 +2,7 @@
   description = "psychonaut infrastructure";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     colmena = {
       url = "github:zhaofengli/colmena";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -83,7 +83,7 @@
       deployment.targetUser = "deploy";
     };
     nodes = lib.genAttrs hosts (host: {
-      deployment.targetHost = globals.${host}.public-address;
+      deployment.targetHost = globals.${host}.deploy-address;
       imports = [./systems/${host}];
     });
   in {

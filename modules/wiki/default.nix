@@ -21,8 +21,8 @@ in {
 
   assertions = [
     {
-      assertion = lib.versions.majorMinor cfg.package.version == "1.45";
-      message = "MediaWiki is ${cfg.package.version}, the wiki's extensions are pinned to REL1_45";
+      assertion = lib.versions.majorMinor cfg.package.version == "1.46";
+      message = "MediaWiki is ${cfg.package.version}, the wiki's extensions are pinned to REL1_46";
     }
   ];
 
@@ -83,8 +83,8 @@ in {
       WikiEditor = null;
       ShowRealUsernames = pkgs.fetchgit {
         url = "https://gerrit.wikimedia.org/r/mediawiki/extensions/ShowRealUsernames";
-        rev = "490ee11f0656c96a530a1f9a8a6d1d5eb9ccaa04"; # REL1_45
-        hash = "sha256-mXsAJ5LW0z9Cf1NsETw+raXAD7/XOkrNNsw2FPz1XQE=";
+        rev = "c0508b82554120835d20d5b5a411863fd77ad168"; # REL1_46
+        hash = "sha256-BCtD7zF9AJ4MaX0ETLbuNNwVkH8cqBYsMrVBvND9Ze0=";
       };
       SimpleBatchUpload = pkgs.fetchFromGitHub {
         owner = "ProfessionalWiki";
@@ -94,8 +94,8 @@ in {
       };
       Tabs = pkgs.fetchgit {
         url = "https://gerrit.wikimedia.org/r/mediawiki/extensions/Tabs";
-        rev = "de3b5488e191b8a6b84abcffe9f65193acaf6d3a"; # REL1_45
-        hash = "sha256-zewXfjjGyMQyWH0661n3zrFASP5kJuHpswpF/cArsi8=";
+        rev = "a5bdf6e55cdeaef4bee86ef126db631c4b0e7f99"; # REL1_46
+        hash = "sha256-J8+81fMYq5IPyx5C7esRWpI4wupmb0sf9BASle0cXVo=";
       };
     };
     extraConfig = ''
@@ -131,9 +131,11 @@ in {
   systemd.services.phpfpm-mediawiki.serviceConfig = import ../../lib/hardening.nix {
     # On the host, to become mediawiki, chown the socket to Caddy and signal the workers
     PrivateUsers = false;
-    CapabilityBoundingSet = "CAP_SETUID CAP_SETGID CAP_CHOWN CAP_KILL";
+    # mkForce, because the module's own sandbox sets these three too and its lists would merge with ours
+    # (its CAP_SETPCAP, its @system-service allowing @resources again)
+    CapabilityBoundingSet = lib.mkForce "CAP_SETUID CAP_SETGID CAP_CHOWN CAP_KILL";
     # The base's, plus the calls for the above (chown, setgroups and setuid were logged)
-    SystemCallFilter = ["@system-service" "~@privileged @resources" "@chown @setuid"];
+    SystemCallFilter = lib.mkForce ["@system-service" "~@privileged @resources" "@chown @setuid"];
     # PCRE's JIT
     MemoryDenyWriteExecute = false;
     # The module's are full and AF_NETLINK, for postfix's sendmail; the wiki sends no mail
@@ -144,7 +146,7 @@ in {
     ReadWritePaths = ["-${cfg.uploadsDir}" "-${cacheDir}"];
     # Caddy serves the uploads and thumbnails through the group. MediaWiki chmods its files 0644,
     # this is for the directories it makes (0700 under the base's).
-    UMask = "0027";
+    UMask = lib.mkForce "0027";
     # SpamBlacklist fetches its lists from meta.wikimedia.org, MariaDB is a unix socket
     IPAddressDeny = globals.private-ranges;
     # Over it the kernel kills a PHP worker, not the game. A host can lower it.

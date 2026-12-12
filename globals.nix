@@ -174,6 +174,11 @@ in rec {
     prod = "88.99.198.158";
   };
 
+  # The address to deploy to, where Colmena connects to the SSH server.
+  # It can be the same as public-address, or a VPN address.
+  # If a deploy breaks WireGuard, set it to public-address until the fix is deployed.
+  deploy-address = vpn.address;
+
   ssh = {
     port = 22;
     openFirewall = true;

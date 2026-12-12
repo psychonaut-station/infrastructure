@@ -80,5 +80,5 @@
   networking.hostName = "psychonaut-prod";
   # Marks the ZFS pool as this host's. Random, unique per host, never changed.
   networking.hostId = "3663d0a2";
-  system.stateVersion = "26.05";
+  system.stateVersion = "26.11";
 }

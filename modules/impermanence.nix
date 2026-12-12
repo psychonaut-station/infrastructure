@@ -28,7 +28,6 @@
   # (from tg-infra). Failures are logged rather than failing the unit, so a missed rollback costs
   # one boot with a stale /, while a failed initrd unit leaves a remote host at an emergency shell
   # nobody can reach.
-  boot.initrd.systemd.enable = true;
   boot.initrd.systemd.services.rollback-root = {
     description = "Roll back zroot/root to its blank snapshot";
     wantedBy = ["initrd.target"];

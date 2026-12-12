@@ -179,10 +179,10 @@ Check `git status` before the install, since nixos-anywhere installs the working
 ## 5. Install
 
 ```sh
-just install vm $IP $FILES root
+just install vm $IP $FILES
 ```
 
-It asks for confirmation, then runs nixos-anywhere. The system is built on your machine (`--build-on local`); with a slow upload, building on the VPS can be quicker, add `remote` as the last argument. `root` is the login on Ubuntu. On the installed system root has no SSH key, you log in as `deploy`.
+It asks for confirmation, then runs nixos-anywhere. The system is built on your machine (`--build-on local`); with a slow upload, building on the VPS can be quicker, add `-b remote` (`--build-on remote`). It logs in as `root`, the login on Ubuntu; `-u <user>` (`--user`) picks another. On the installed system root has no SSH key, you log in as `deploy` (to reinstall a host already on NixOS, give `-u deploy`; if the installer then never comes back on the network, have the provider reinstall Ubuntu and install from there).
 
 | Phase | Duration | If it fails |
 | --- | --- | --- |
@@ -245,7 +245,15 @@ Endpoint = <IP>:51820
 PersistentKeepalive = 25
 ```
 
-Then `just ssh` (it connects over the VPN) must work. Services meant only for the admins are reachable only over the VPN.
+The host key is the same over the VPN, add its VPN address to `known_hosts` too:
+
+```sh
+VPN=$(nix eval --raw --file globals.nix --apply 'g: (g "vm").vpn.address')
+ssh-keygen -R $VPN
+echo "$VPN $(nix eval --raw --file keys.nix systems.vm)" >> ~/.ssh/known_hosts
+```
+
+Then `just ssh` (it connects over the VPN) must work. Services meant only for the admins are reachable only over the VPN, and so are deploys (`globals.deploy-address`).
 
 ### 6.4 Reboot test
 
@@ -259,7 +267,7 @@ ls /root/should-vanish /persist/should-stay    # only the second one exists
 sudo rm /persist/should-stay
 ```
 
-From here on, changes go out with `just deploy`.
+From here on, changes go out with `just deploy`, over the VPN.
 
 ---
 
@@ -451,7 +459,7 @@ The pool wasn't exported or `networking.hostId` changed. From the rescue system,
 
 **Install and system**
 
-- [ ] `just install vm $IP $FILES root` finished
+- [ ] `just install vm $IP $FILES` finished
 - [ ] `known_hosts` updated, `ssh deploy@$IP` works
 - [ ] `zpool status`, `findmnt`, `systemctl --failed`, `/run/agenix`, owners in `/persist` look right
 - [ ] Desktop's WireGuard tunnel set up, `just ssh` works

@@ -113,7 +113,9 @@ update *inputs:
 # Fresh install with nixos-anywhere: WIPES THE DISK. dir mirrors / with persist/; user is the target's current login (root on a rescue system); build: local (here, uploads what the cache lacks) or remote (on the target)
 [confirm("This wipes the target's disk. Continue? [y/N]")]
 [group('deploy')]
-install host ip dir user="deploy" build="local":
+[arg("user", short, long)]
+[arg("build", short, long="build-on")]
+install host ip dir user="root" build="local":
     #!/usr/bin/env bash
     set -euo pipefail
     # chown fails on a missing path, which would stop the install after the disk is wiped
