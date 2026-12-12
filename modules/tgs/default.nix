@@ -20,6 +20,7 @@ in {
     inputs.tgstation-server.nixosModules.default
     ./options.nix
     ./event-scripts.nix
+    ./byond-repatch.nix
     ../mariadb.nix
     ../caddy.nix
     ../backup/options.nix
