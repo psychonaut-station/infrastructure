@@ -24,7 +24,7 @@ How to install the `vm` host on a VPS that runs the provider's Ubuntu. nixos-any
 
 ```mermaid
 flowchart LR
-    A["Ubuntu VPS"] --> B["Local: host keys,<br/>machine-id, rekey"]
+    A["Ubuntu VPS"] --> B["Local: host keys,<br/>rekey"]
     B --> C["nixos-anywhere<br/>(wipes the disk)"]
     C --> D["First boot,<br/>VPN"]
     D --> E["Service setup"]
@@ -141,23 +141,18 @@ $FILES/                                       0700, outside the repository
    ├─ ssh/
    │  ├─ ssh_host_mldsa44_ed25519_key         0600
    │  └─ ssh_host_mldsa44_ed25519_key.pub
-   ├─ age/                                    0700
-   │  └─ host-identity                        0400
-   └─ system/
-      └─ etc/
-         └─ machine-id                0444
+   └─ age/                                    0700
+      └─ host-identity                        0400
 ```
 
 ```sh
 FILES=$(mktemp -d)     # 0700, outside the repository; any such directory will do
 echo $FILES
-mkdir -p $FILES/persist/ssh $FILES/persist/system/etc
+mkdir -p $FILES/persist/ssh
 mkdir -m 0700 $FILES/persist/age
 
 ssh-keygen -t mldsa44-ed25519 -N "" -C "" -f $FILES/persist/ssh/ssh_host_mldsa44_ed25519_key
 (umask 077; age-keygen -pq -o $FILES/persist/age/host-identity) && chmod 400 $FILES/persist/age/host-identity
-tr -d '-' < /proc/sys/kernel/random/uuid > $FILES/persist/system/etc/machine-id
-chmod 444 $FILES/persist/system/etc/machine-id
 
 cut -d' ' -f1-2 $FILES/persist/ssh/ssh_host_mldsa44_ed25519_key.pub    # systems.vm.ssh in keys.nix
 age-keygen -y $FILES/persist/age/host-identity                         # systems.vm.age in keys.nix
@@ -167,7 +162,6 @@ age-keygen -y $FILES/persist/age/host-identity                         # systems
 | --- | --- |
 | SSH host key | ML-DSA-44 + Ed25519, the only host key type sshd offers. Read straight from `/persist/ssh`. |
 | age identity | Post-quantum (ML-KEM-768 + X25519). agenix decrypts the host's secrets with it during activation, before impermanence's bind mounts, so it is read straight from `/persist/age`. Never generated on the host, since the secrets must be encrypted to it before the first boot. |
-| machine-id | The journal and some services key their state on it. Made here, it is the same from the first boot on. |
 
 The WireGuard keys are not made here. `wireguard-keygen.service` generates the private key and a preshared key per client on the first boot, and they never leave the host but to the clients.
 
@@ -189,7 +183,7 @@ Nothing printed means the host will decrypt everything on its first boot.
 Check `git status` before the install, since nixos-anywhere installs the working tree as it is, uncommitted edits included.
 
 > [!TIP]
-> To keep an existing identity instead (same host key and age identity, so `keys.nix` and the secrets stay as they are), put the existing files at the same paths instead of making new ones, and skip the rekey. The same goes for an existing WireGuard directory at `persist/system/var/lib/wireguard` (private key and preshared keys), which `just install` gives to `systemd-network`.
+> To keep an existing identity instead (same host key and age identity, so `keys.nix` and the secrets stay as they are), put the existing files at the same paths instead of making new ones, and skip the rekey. The same goes for an existing WireGuard directory at `persist/system/var/lib/wireguard` (private key and preshared keys), which `just install` gives to `systemd-network`, and for the machine-id at `persist/system/etc/machine-id` (0444). The journal keeps its files under `/var/log/journal/<machine-id>`, so with a new one `journalctl` doesn't show the logs restored from a backup.
 
 ---
 
@@ -230,7 +224,7 @@ zfs list -o name,used,avail,mountpoint           # root, nix, persist, backup, r
 findmnt / /nix /persist /backup /boot            # all mounted
 systemctl --failed                               # empty
 sudo ls /run/agenix                              # every secret decrypted
-cat /etc/machine-id                              # the one from step 4
+cat /etc/machine-id                              # 32 hex digits; the carried one if you kept it
 sudo find /persist -xdev -maxdepth 4 -printf '%u:%g %p\n'
 ```
 
@@ -473,7 +467,7 @@ The pool wasn't exported or `networking.hostId` changed. From the rescue system,
 - [ ] VNC console and rescue system found (recommended)
 - [ ] `ssh root@$IP true` works without a password
 - [ ] MAC, address and gateway match `systems/vm/hardware.nix`, address matches `globals.nix`
-- [ ] Host key, age identity and machine-id in `$FILES`, `keys.nix` updated, `just rekey`, `nix flake check` passes, the identity decrypts every `secrets/vm/*.age`
+- [ ] Host key and age identity in `$FILES`, `keys.nix` updated, `just rekey`, `nix flake check` passes, the identity decrypts every `secrets/vm/*.age`
 - [ ] `git status` reviewed
 
 **Install and system**
