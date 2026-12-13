@@ -227,7 +227,7 @@ Nothing more is needed for the wiki (pages, accounts and uploads are back, thumb
 TGS starts with the snapshot's database: its accounts (log in with the ones you had), its instances and their settings. Each instance's directory is back with its configuration, its event scripts, its BYOND versions and the game's `data/`. What it lacks is the cloned codebase and a deployment. In the panel, for each instance:
 
 1. **Repository**: clone the codebase again, with the same origin and branch. The origin is kept in the clone, not in TGS's database, so the panel doesn't know it anymore.
-2. **Engine**: check that the BYOND version the codebase needs is installed and active. Without one a deploy fails with `EngineNoVersionsInstalled`.
+2. **Engine**: check that the BYOND version the codebase needs is installed and active.
 3. **Deploy**, and follow it with `just tgs-log $HOST`. The first deployment builds the game's Rust libraries from scratch, which takes the longest.
 4. **Launch** the game, unless `AutoStart` already did after the deploy.
 
@@ -290,12 +290,6 @@ Its home has the wrong owner, see [7](#7-owners). Then `sudo systemctl restart t
 <summary><b>The wiki's images, the CDN's game routes or the round logs answer 403</b></summary>
 
 Owners or ACLs, see [7](#7-owners). After fixing them, `sudo systemd-tmpfiles --create` and `sudo systemctl restart caddy`.
-</details>
-
-<details>
-<summary><b>A deploy fails with <code>EngineNoVersionsInstalled</code></b></summary>
-
-The instance has no active BYOND version. Install the one the codebase's `dependencies.sh` names from the panel.
 </details>
 
 ---

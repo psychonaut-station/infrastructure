@@ -2,9 +2,6 @@
 
 How to install the `vm` host on a VPS that runs the provider's Ubuntu. nixos-anywhere replaces Ubuntu with the NixOS system in `systems/vm`, and the services then start empty and are set up by hand where they need it.
 
-> [!WARNING]
-> The install **wipes the target's disk**. Check that the address you give it is the right VPS.
-
 ## Contents
 
 1. [Overview](#1-overview)
@@ -154,8 +151,8 @@ mkdir -m 0700 $FILES/persist/age
 ssh-keygen -t mldsa44-ed25519 -N "" -C "" -f $FILES/persist/ssh/ssh_host_mldsa44_ed25519_key
 (umask 077; age-keygen -pq -o $FILES/persist/age/host-identity) && chmod 400 $FILES/persist/age/host-identity
 
-cut -d' ' -f1-2 $FILES/persist/ssh/ssh_host_mldsa44_ed25519_key.pub    # systems.vm.ssh in keys.nix
-age-keygen -y $FILES/persist/age/host-identity                         # systems.vm.age in keys.nix
+cat $FILES/persist/ssh/ssh_host_mldsa44_ed25519_key.pub    # systems.vm.ssh in keys.nix
+age-keygen -y $FILES/persist/age/host-identity             # systems.vm.age in keys.nix
 ```
 
 | File | Why |
@@ -224,7 +221,6 @@ zfs list -o name,used,avail,mountpoint           # root, nix, persist, backup, r
 findmnt / /nix /persist /backup /boot            # all mounted
 systemctl --failed                               # empty
 sudo ls /run/agenix                              # every secret decrypted
-cat /etc/machine-id                              # 32 hex digits; the carried one if you kept it
 sudo find /persist -xdev -maxdepth 4 -printf '%u:%g %p\n'
 ```
 
@@ -310,10 +306,10 @@ Open `https://<tgs domain>/app/` (`globals.tgs.domain`), or `http://<vm's VPN ad
 
 #### Instance
 
-1. **Create** an instance named `tgstation` at `/var/lib/tgstation-server/instances/tgstation` (TGS accepts only paths under `/var/lib/tgstation-server/instances`), and bring it online.
+1. **Create** an instance named `tgstation` at `/var/lib/tgstation-server/instances/tgstation`, and bring it online.
 2. **Repository**: clone the codebase (`vm` runs `https://github.com/tgstation/tgstation`, branch `master`). A large repository takes a while on a small VPS.
 3. **Event scripts**: the codebase's `.tgs.yml` may make the panel upload its own scripts into the instance's `Configuration/EventScripts`. Those are written for Debian. Remove them, the host installs its own (`event-scripts` in `psychonaut.tgs.instances`).
-4. **Engine**: install the BYOND version the codebase's `dependencies.sh` names. Without one a deploy fails with `EngineNoVersionsInstalled`.
+4. **Engine**: install the BYOND version the codebase's `dependencies.sh` names.
 5. **DreamDaemon**: set the port to the instance's `port` (1337), and turn `AutoStart` on, if you want the game to start again after a reboot.
 
 #### On the host, before the first deploy
