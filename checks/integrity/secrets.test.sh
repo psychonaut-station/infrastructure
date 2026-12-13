@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests checks/secrets.py on age files made here, encrypted to throwaway keys.
+# Tests checks/integrity/secrets.py on age files made here, encrypted to throwaway keys.
 # Arguments: secrets.py's path. Needs python3, age and ssh-keygen.
 set -euo pipefail
 

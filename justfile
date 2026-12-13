@@ -45,7 +45,7 @@ lint:
     statix check .
     deadnix --fail .
 
-# The flake's checks (checks/: lints, eval and script tests) and every host's eval
+# The flake's checks (checks/: lint and integrity) and every host's eval
 [group('check')]
 check:
     nix flake check
