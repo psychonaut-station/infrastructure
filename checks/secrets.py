@@ -1,46 +1,35 @@
 # Every .age file under the current directory (secrets/) has a rule in agenix-rules.nix, every rule
-# has its file, and each file is encrypted to exactly the keys its rule lists, so a key added
-# without `agenix -r` can't decrypt it, but a key removed without one still can. The recipients are
-# read from the plaintext header, where an ssh stanza names its key by the first four bytes of the
-# key's SHA-256.
+# has its file, every recipient is post-quantum (age1pq1, keys.nix) and each file is encrypted to as
+# many post-quantum recipients as its rule lists, so a key added or removed without `agenix -r` is
+# caught. The recipients are read from the plaintext header, where a post-quantum stanza
+# (mlkem768x25519) doesn't name its key, so a key replaced by another keeps the count and passes.
 # Argument: a JSON file of {"<host>/<name>.age": [public keys]}.
-import base64
-import hashlib
 import json
 import os
 import sys
 
-# A header stanza: its kind (ssh-ed25519, X25519, ...) and, for an ssh key, the key's tag
-Recipient = tuple[str, str | None]
+STANZA = "mlkem768x25519"
 
 
-def tag(key: str) -> str:
-    blob = base64.b64decode(key.split()[1])
-    return base64.b64encode(hashlib.sha256(blob).digest()[:4]).decode().rstrip("=")
-
-
-def label(key: str) -> str:
-    parts = key.split()
-    if len(parts) > 2:
-        return parts[2]
-    # An age key (age1...) is one word
-    return f"{parts[0]} ...{parts[1][-8:]}" if len(parts) == 2 else f"...{key[-8:]}"
-
-
-def recipients(path: str) -> list[Recipient]:
+def stanzas(path: str) -> list[str]:
     with open(path, "rb") as f:
         lines = f.read(1 << 16).split(b"\n")
     if lines[0] != b"age-encryption.org/v1":
         raise ValueError("not a binary age file")
-    found: list[Recipient] = []
+    found: list[str] = []
     for line in lines[1:]:
         if line.startswith(b"---"):
             return found
         if line.startswith(b"-> "):
-            kind, *args = line[3:].decode("ascii", "replace").split(" ")
+            kind = line[3:].decode("ascii", "replace").split(" ")[0]
             if not kind.endswith("-grease"):
-                found.append((kind, args[0] if kind.startswith("ssh-") else None))
+                found.append(kind)
     raise ValueError("header has no end")
+
+
+def label(key: str) -> str:
+    parts = key.split()
+    return parts[2] if len(parts) > 2 else f"{parts[0][:12]}...{parts[-1][-8:]}"
 
 
 def main() -> None:
@@ -62,29 +51,25 @@ def main() -> None:
         status = 1
 
     for path, keys in sorted(rules.items()):
+        classic = [label(k) for k in keys if not k.startswith("age1pq1")]
+        if classic:
+            print(f"secrets/{path}: not post-quantum recipients: {', '.join(classic)}")
+            status = 1
         if path not in files:
             continue
-        unsupported = [label(k) for k in keys if not k.startswith("ssh-")]
-        if unsupported:
-            print(f"secrets/{path}: only ssh keys are checked: {', '.join(unsupported)}")
-            status = 1
-            continue
         try:
-            have = set(recipients(path))
+            have = stanzas(path)
         except ValueError as e:
             print(f"secrets/{path}: {e}")
             status = 1
             continue
-        want: dict[Recipient, str] = {(k.split()[0], tag(k)): k for k in keys}
-        missing = sorted(label(want[k]) for k in want.keys() - have)
-        extra = sorted(f"{kind}:{t}" if t else kind for kind, t in have - want.keys())
-        if missing or extra:
+        other = sorted({kind for kind in have if kind != STANZA})
+        if other:
+            print(f"secrets/{path} is readable by classic keys ({', '.join(other)}), needs `agenix -r`")
             status = 1
-            print(f"secrets/{path} needs `agenix -r`")
-            if missing:
-                print(f"  not readable by: {', '.join(missing)}")
-            if extra:
-                print(f"  still readable by {len(extra)} unlisted keys: {', '.join(extra)}")
+        elif len(have) != len(keys):
+            print(f"secrets/{path} needs `agenix -r`: encrypted to {len(have)} keys, its rule lists {len(keys)}")
+            status = 1
 
     sys.exit(status)
 

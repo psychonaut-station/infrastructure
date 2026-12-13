@@ -10,7 +10,7 @@ in {
   users.users.sefa = {
     isNormalUser = true;
     extraGroups = ["wheel"];
-    openssh.authorizedKeys.keys = with keys.users; [sefa-desktop sefa-wsl];
+    openssh.authorizedKeys.keys = [keys.users.sefa.ssh];
     shell = pkgs.zsh;
   };
 

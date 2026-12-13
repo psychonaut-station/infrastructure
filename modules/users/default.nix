@@ -15,7 +15,7 @@ in {
   users.users.deploy = {
     isNormalUser = true;
     extraGroups = ["wheel"];
-    openssh.authorizedKeys.keys = keys.all-users;
+    openssh.authorizedKeys.keys = map (user: user.ssh) keys.all-users;
   };
   nix.settings.trusted-users = ["deploy"];
 }

@@ -115,15 +115,21 @@ update *inputs:
 [group('deploy')]
 [arg("user", short, long)]
 [arg("build", short, long="build-on")]
-install host ip dir user="root" build="local":
+[arg("key", short, long)]
+install host ip dir user="root" build="local" key="":
     #!/usr/bin/env bash
     set -euo pipefail
     # chown fails on a missing path, which would stop the install after the disk is wiped
     wg=persist/system/var/lib/wireguard
     chown=()
     [[ -d "{{ dir }}/$wg" ]] && chown=(--chown "$wg" 0:152)
+    # Without a key nixos-anywhere makes a temporary ed25519 one, which our hosts refuse
+    # (ssh-mldsa44-ed25519 only), so a reinstall over NixOS needs -k ~/.ssh/id_mldsa44_ed25519.
+    # The provider's Ubuntu knows no ML-DSA and takes the temporary one.
+    identity=()
+    [[ -n "{{ key }}" ]] && identity=(-i "{{ key }}")
     nix run github:nix-community/nixos-anywhere -- --flake .#{{ host }} --build-on {{ build }} \
-      --target-host {{ user }}@{{ ip }} --extra-files "{{ dir }}" "${chown[@]}"
+      --target-host {{ user }}@{{ ip }} --extra-files "{{ dir }}" "${chown[@]}" "${identity[@]}"
 
 # --- Secrets ---
 
@@ -151,7 +157,7 @@ secret-random host name:
 secret-hash host name:
     mkpasswd -m yescrypt | tr -d '\n' | agenix -e {{ host }}/{{ name }}.age
 
-# Re-encrypt every secret after changing recipients or a host key
+# Re-encrypt every secret after changing recipients or a host's age identity
 [group('secrets')]
 [working-directory('secrets')]
 rekey:

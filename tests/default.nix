@@ -11,9 +11,9 @@
 
   vm = import ../globals.nix "vm";
 
-  # An age identity made for the tests, every secret is encrypted to it.
+  # A post-quantum age identity made for the tests, every secret is encrypted to it.
   # In the store, so readable by anyone (test values only).
-  identity = pkgs.runCommand "test-age-identity" {nativeBuildInputs = [pkgs.age];} "age-keygen -o $out 2>/dev/null";
+  identity = pkgs.runCommand "test-age-identity" {nativeBuildInputs = [pkgs.age];} "age-keygen -pq -o $out 2>/dev/null";
   # Each holds test-<name>
   secret = name: _:
     pkgs.runCommand "${name}.age" {

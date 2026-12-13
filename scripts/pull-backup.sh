@@ -13,7 +13,8 @@
 # Don't pull around 06:00 UTC, when the host writes to the repository.
 #
 # The first pull needs the host's VPN address in ~/.ssh/known_hosts, with the host key
-# from keys.nix: echo "<vpn address> ssh-ed25519 AAAA..." >> ~/.ssh/known_hosts
+# from keys.nix:
+#   echo "<vpn address> $(nix eval --raw --file keys.nix systems.<host>.ssh)" >> ~/.ssh/known_hosts
 set -euo pipefail
 
 if [[ $# -lt 1 || $# -gt 2 ]]; then

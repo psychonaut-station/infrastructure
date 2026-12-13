@@ -91,13 +91,26 @@
 
     nixosConfigurations = self.colmenaHive.nodes;
 
+    # agenix with the owner's post-quantum age identities, every *.txt in ~/.config/age. On its own
+    # it tries only ~/.ssh/id_rsa and id_ed25519, which can't decrypt files for post-quantum
+    # recipients (keys.nix). Any -i given is added to them. In the dev shell, or outside it with
+    # `nix profile add .#agenix`.
+    packages = forAllSystems (pkgs: {
+      agenix = pkgs.writeShellScriptBin "agenix" ''
+        mapfile -d ''' ids < <(find "''${XDG_CONFIG_HOME:-$HOME/.config}/age" -type f -name '*.txt' -printf '-i\0%p\0')
+        if [ -n "$ids" ]; then set -- "''${ids[@]}" "$@"; fi
+        exec ${lib.getExe' agenix.packages.${pkgs.stdenv.hostPlatform.system}.default "agenix"} "$@"
+      '';
+    });
+
     devShells = forAllSystems (pkgs: let
       system = pkgs.stdenv.hostPlatform.system;
     in {
       default = pkgs.mkShell {
         packages = with pkgs; [
           colmena.packages.${system}.colmena
-          agenix.packages.${system}.default
+          self.packages.${system}.agenix
+          age
           just
           just-lsp
           statix

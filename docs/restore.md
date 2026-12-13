@@ -42,7 +42,7 @@ Every night the host dumps its databases and backs up the dumps together with th
 | `/persist/system/var/lib/mediawiki` | The wiki's uploads and `secret.key` | [6](#6-files) |
 | `/persist/system/var/lib/game-logs` | The public round logs | [6](#6-files) |
 | `/persist/system/var/lib/cdn` | The CDN's static files | [6](#6-files) |
-| `/persist/ssh`, `/persist/system/etc/machine-id`, `/persist/system/var/lib/wireguard`, `/persist/system/var/lib/nixos` | The host's identity, and the numbers its users and groups had | [10](#10-the-hosts-identity) and [7](#7-owners) |
+| `/persist/ssh`, `/persist/age`, `/persist/system/etc/machine-id`, `/persist/system/var/lib/wireguard`, `/persist/system/var/lib/nixos` | The host's identity (SSH host key, the age identity, WireGuard's private and preshared keys), and the numbers its users and groups had | [10](#10-the-hosts-identity) and [7](#7-owners) |
 | `/persist/system/var/log` | Logs | Only if you need them |
 
 What is downloaded or built again is left out on purpose: each instance's cloned repository, its deployments and build caches, TGS's own downloaded core, the wiki's thumbnails, the game's files on the CDN. MariaDB's data directory is left out too, the dumps replace it. The full lists, from the repository's root:
@@ -237,7 +237,7 @@ The server config (`Configuration/GameStaticFiles/config`) comes back without it
 
 ## 10. The host's identity
 
-The steps above restore the services' data, not the host's identity: a fresh install makes a new host key, machine-id and WireGuard key. To install a host with its old identity instead (no rekey, the VPN peers keep the host's key), take them out of the snapshot on your machine before the install, then follow [install-vm.md](install-vm.md) with these files in place of new ones (its tip in step 4).
+The steps above restore the services' data, not the host's identity: a fresh install makes a new host key, age identity, machine-id and WireGuard keys. To install a host with its old identity instead (no rekey, the VPN peers keep the host's key and their preshared keys), take them out of the snapshot on your machine before the install, then follow [install-vm.md](install-vm.md) with these files in place of new ones (its tip in step 4).
 
 From the repository's root, inside the dev shell (`restic` comes with it). Your own key decrypts the host's B2 key and restic password:
 
@@ -250,6 +250,7 @@ export RESTIC_PASSWORD_COMMAND="agenix -d $HOST/restic-password.age"
 restic snapshots
 restic restore $SNAP --target $FILES \
   --include /persist/ssh \
+  --include /persist/age \
   --include /persist/system/etc/machine-id \
   --include /persist/system/var/lib/wireguard
 cd ..

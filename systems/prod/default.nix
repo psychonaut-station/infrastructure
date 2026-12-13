@@ -3,6 +3,7 @@
     ../../modules/base.nix
     ../../modules/impermanence.nix
     ../../modules/openssh.nix
+    ../../modules/agenix.nix
     ../../modules/users
     ../../modules/wireguard.nix
     ../../modules/mariadb.nix

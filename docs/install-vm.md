@@ -24,7 +24,7 @@ How to install the `vm` host on a VPS that runs the provider's Ubuntu. nixos-any
 
 ```mermaid
 flowchart LR
-    A["Ubuntu VPS"] --> B["Local: host key,<br/>machine-id, rekey"]
+    A["Ubuntu VPS"] --> B["Local: host keys,<br/>machine-id, rekey"]
     B --> C["nixos-anywhere<br/>(wipes the disk)"]
     C --> D["First boot,<br/>VPN"]
     D --> E["Service setup"]
@@ -68,7 +68,12 @@ Any Linux machine with Nix (on Windows, WSL). Everything below runs from the rep
 nix develop    # needs flakes: --extra-experimental-features 'nix-command flakes' if nix.conf doesn't enable them
 ```
 
-You also need your own SSH key (`~/.ssh/id_ed25519`), which logs in as `deploy` and decrypts the secrets, and the desktop's WireGuard key, whose public half is in `globals.vpn.peers`.
+You also need:
+
+- your SSH key `~/.ssh/id_mldsa44_ed25519` (`ssh-keygen -t mldsa44-ed25519`, OpenSSH 10.6 or later), which logs in as `deploy`. The hosts accept nothing else; its public half is your `ssh` in `keys.nix`.
+- your age identity `~/.config/age/psychonaut.txt` (`age-keygen -pq`, age 1.3 or later), which decrypts the secrets. The dev shell's `agenix` passes it. Its recipient is your `age` in `keys.nix`.
+- a classic key, `~/.ssh/id_ed25519`, only for the provider's systems, since Ubuntu's OpenSSH and the rescue systems don't know ML-DSA. It isn't in `keys.nix`, the installed host refuses it.
+- the desktop's WireGuard key, whose public half is in `globals.vpn.peers`.
 
 ---
 
@@ -90,7 +95,7 @@ IP=$(nix eval --raw --file globals.nix --apply 'g: (g "vm").public-address')
 echo $IP
 
 ssh-keygen -R $IP                                  # drop any older entry for this address
-ssh-copy-id -i ~/.ssh/id_ed25519.pub root@$IP      # with the provider's root password, once
+ssh-copy-id -i ~/.ssh/id_ed25519.pub root@$IP      # with the provider's root password, once; Ubuntu knows no ML-DSA
 ssh root@$IP true                                  # must not ask for a password
 ```
 
@@ -131,11 +136,13 @@ Install nothing on Ubuntu, the disk is wiped next.
 nixos-anywhere copies a local directory onto the new root (`--extra-files`). It mirrors `/`, and everything in it must be under `persist/`. Anything else lands on the root dataset, which every boot rolls back to empty.
 
 ```text
-$FILES/                               0700, outside the repository
+$FILES/                                       0700, outside the repository
 └─ persist/
    ├─ ssh/
-   │  ├─ ssh_host_ed25519_key         0600
-   │  └─ ssh_host_ed25519_key.pub
+   │  ├─ ssh_host_mldsa44_ed25519_key         0600
+   │  └─ ssh_host_mldsa44_ed25519_key.pub
+   ├─ age/                                    0700
+   │  └─ host-identity                        0400
    └─ system/
       └─ etc/
          └─ machine-id                0444
@@ -145,34 +152,44 @@ $FILES/                               0700, outside the repository
 FILES=$(mktemp -d)     # 0700, outside the repository; any such directory will do
 echo $FILES
 mkdir -p $FILES/persist/ssh $FILES/persist/system/etc
+mkdir -m 0700 $FILES/persist/age
 
-ssh-keygen -t ed25519 -N "" -C "" -f $FILES/persist/ssh/ssh_host_ed25519_key
+ssh-keygen -t mldsa44-ed25519 -N "" -C "" -f $FILES/persist/ssh/ssh_host_mldsa44_ed25519_key
+(umask 077; age-keygen -pq -o $FILES/persist/age/host-identity) && chmod 400 $FILES/persist/age/host-identity
 tr -d '-' < /proc/sys/kernel/random/uuid > $FILES/persist/system/etc/machine-id
 chmod 444 $FILES/persist/system/etc/machine-id
 
-cut -d' ' -f1-2 $FILES/persist/ssh/ssh_host_ed25519_key.pub    # goes into keys.nix
+cut -d' ' -f1-2 $FILES/persist/ssh/ssh_host_mldsa44_ed25519_key.pub    # systems.vm.ssh in keys.nix
+age-keygen -y $FILES/persist/age/host-identity                         # systems.vm.age in keys.nix
 ```
 
 | File | Why |
 | --- | --- |
-| SSH host key | agenix decrypts the host's secrets with it during activation. sshd reads it straight from `/persist/ssh`. |
+| SSH host key | ML-DSA-44 + Ed25519, the only host key type sshd offers. Read straight from `/persist/ssh`. |
+| age identity | Post-quantum (ML-KEM-768 + X25519). agenix decrypts the host's secrets with it during activation, before impermanence's bind mounts, so it is read straight from `/persist/age`. Never generated on the host, since the secrets must be encrypted to it before the first boot. |
 | machine-id | The journal and some services key their state on it. Made here, it is the same from the first boot on. |
 
-The WireGuard key is not made here. `wireguard-keygen.service` generates it on the first boot and it never leaves the host.
+The WireGuard keys are not made here. `wireguard-keygen.service` generates the private key and a preshared key per client on the first boot, and they never leave the host but to the clients.
 
-Now put the new public key into `keys.nix` (`systems.vm`) and re-encrypt the secrets, so `secrets/vm/*.age` are readable by the new key:
+Now put the new public keys into `keys.nix` (`systems.vm`) and re-encrypt the secrets, so `secrets/vm/*.age` are readable by the new identity:
 
 ```sh
-$EDITOR keys.nix          # systems.vm = "ssh-ed25519 AAAA...";
+$EDITOR keys.nix          # systems.vm = { ssh = "ssh-mldsa44-ed25519 AAAA..."; age = "age1pq1..."; };
 just rekey
 just eval vm
-nix flake check           # the secrets check fails if a file's recipients don't match
+nix flake check           # the secrets check fails if a file has more or fewer recipients than its rule
+
+# The check can't tell which key a post-quantum recipient is, so it misses a key replaced by
+# another without the rekey. The host's identity must open every one of its secrets:
+for f in secrets/vm/*.age; do age -d -i $FILES/persist/age/host-identity "$f" > /dev/null || echo "can't decrypt $f"; done
 ```
+
+Nothing printed means the host will decrypt everything on its first boot.
 
 Check `git status` before the install, since nixos-anywhere installs the working tree as it is, uncommitted edits included.
 
 > [!TIP]
-> To keep an existing identity instead (same host key, so `keys.nix` and the secrets stay as they are), put the existing files at the same paths instead of making new ones, and skip the rekey. The same goes for an existing WireGuard key at `persist/system/var/lib/wireguard/private.key`, which `just install` gives to `systemd-network`.
+> To keep an existing identity instead (same host key and age identity, so `keys.nix` and the secrets stay as they are), put the existing files at the same paths instead of making new ones, and skip the rekey. The same goes for an existing WireGuard directory at `persist/system/var/lib/wireguard` (private key and preshared keys), which `just install` gives to `systemd-network`.
 
 ---
 
@@ -182,7 +199,7 @@ Check `git status` before the install, since nixos-anywhere installs the working
 just install vm $IP $FILES
 ```
 
-It asks for confirmation, then runs nixos-anywhere. The system is built on your machine (`--build-on local`); with a slow upload, building on the VPS can be quicker, add `-b remote` (`--build-on remote`). It logs in as `root`, the login on Ubuntu; `-u <user>` (`--user`) picks another. On the installed system root has no SSH key, you log in as `deploy` (to reinstall a host already on NixOS, give `-u deploy`; if the installer then never comes back on the network, have the provider reinstall Ubuntu and install from there).
+It asks for confirmation, then runs nixos-anywhere. The system is built on your machine (`--build-on local`); with a slow upload, building on the VPS can be quicker, add `-b remote` (`--build-on remote`). It logs in as `root`, the login on Ubuntu; `-u <user>` (`--user`) picks another. nixos-anywhere logs in with a temporary ed25519 key it makes and installs, which Ubuntu takes. On the installed system root has no SSH key, you log in as `deploy`, and the host accepts only ML-DSA keys, so to reinstall a host already on NixOS give `-u deploy -k ~/.ssh/id_mldsa44_ed25519`. If the installer then never comes back on the network, have the provider reinstall Ubuntu and install from there.
 
 | Phase | Duration | If it fails |
 | --- | --- | --- |
@@ -201,7 +218,7 @@ The host's key is the one made in [4](#4-prepare-the-hosts-identity), not Ubuntu
 
 ```sh
 ssh-keygen -R $IP
-echo "$IP $(nix eval --raw --file keys.nix systems.vm)" >> ~/.ssh/known_hosts
+echo "$IP $(nix eval --raw --file keys.nix systems.vm.ssh)" >> ~/.ssh/known_hosts
 ssh deploy@$IP
 ```
 
@@ -219,15 +236,16 @@ sudo find /persist -xdev -maxdepth 4 -printf '%u:%g %p\n'
 
 | Looked at | Expected | If not |
 | --- | --- | --- |
-| `/run/agenix` | full | The host key isn't the one in `keys.nix`, or the rekey wasn't done before the install. |
+| `/run/agenix` | full | The age identity isn't the one in `keys.nix`, or the rekey wasn't done before the install. |
 | Owners in `/persist` | each service's directory owned by its own user | The users and groups that own persisted files have fixed IDs (`globals.ids`), so this shouldn't happen. A new service that owns persisted files without an entry there can get another user's ID; give it one, and `chown` its directory. |
 
 ### 6.3 VPN
 
-The host made its WireGuard key on boot. Read its public half:
+The host made its WireGuard key on boot, and a preshared key for each client in `globals.vpn.peers`. Read its public half and your preshared key:
 
 ```sh
 sudo wg show wg0 public-key
+sudo cat /var/lib/wireguard/psk-<your name in globals.vpn.peers>.key
 ```
 
 On the desktop, the tunnel for `vm` (one interface per host):
@@ -240,6 +258,7 @@ DNS = 1.1.1.1, 8.8.8.8
 
 [Peer]
 PublicKey = <the host's public key>
+PresharedKey = <your preshared key>
 AllowedIPs = <vm's VPN subnet, globals.vpn.address with .0/24>
 Endpoint = <IP>:51820
 PersistentKeepalive = 25
@@ -250,7 +269,7 @@ The host key is the same over the VPN, add its VPN address to `known_hosts` too:
 ```sh
 VPN=$(nix eval --raw --file globals.nix --apply 'g: (g "vm").vpn.address')
 ssh-keygen -R $VPN
-echo "$VPN $(nix eval --raw --file keys.nix systems.vm)" >> ~/.ssh/known_hosts
+echo "$VPN $(nix eval --raw --file keys.nix systems.vm.ssh)" >> ~/.ssh/known_hosts
 ```
 
 Then `just ssh` (it connects over the VPN) must work. Services meant only for the admins are reachable only over the VPN, and so are deploys (`globals.deploy-address`).
@@ -429,7 +448,7 @@ The pool wasn't exported or `networking.hostId` changed. From the rescue system,
 <details>
 <summary><b>agenix can't decrypt the secrets</b></summary>
 
-`journalctl -b | grep -i agenix`. The key in `/persist/ssh` isn't the one the secrets are encrypted to. Compare `/persist/ssh/ssh_host_ed25519_key.pub` with `keys.nix`, fix `keys.nix`, `just rekey`, `just deploy vm`.
+`journalctl -b | grep -i agenix`. The identity in `/persist/age` isn't the one the secrets are encrypted to, or it is missing. Compare `sudo age-keygen -y /persist/age/host-identity` (`nix shell nixpkgs#age` if `age` isn't there) with `systems.vm.age` in `keys.nix`, fix `keys.nix`, `just rekey`, `just deploy vm`.
 </details>
 
 <details>
@@ -454,7 +473,7 @@ The pool wasn't exported or `networking.hostId` changed. From the rescue system,
 - [ ] VNC console and rescue system found (recommended)
 - [ ] `ssh root@$IP true` works without a password
 - [ ] MAC, address and gateway match `systems/vm/hardware.nix`, address matches `globals.nix`
-- [ ] Host key and machine-id in `$FILES`, `keys.nix` updated, `just rekey`, `nix flake check` passes
+- [ ] Host key, age identity and machine-id in `$FILES`, `keys.nix` updated, `just rekey`, `nix flake check` passes, the identity decrypts every `secrets/vm/*.age`
 - [ ] `git status` reviewed
 
 **Install and system**

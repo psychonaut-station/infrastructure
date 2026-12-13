@@ -55,6 +55,9 @@ in {
       # Connections to Cloudflare, requests and errors, for the Prometheus in modules/monitoring.
       # Without it cloudflared picks the first free port of 20241-20245.
       environment.TUNNEL_METRICS = "127.0.0.1:${metrics-port}";
+      # Only post-quantum key agreement with Cloudflare's edge. It prefers X25519MLKEM768 anyway,
+      # this drops its P-256 fallback. "Experimental" in its help.
+      environment.TUNNEL_POST_QUANTUM = "true";
       serviceConfig = import ../lib/hardening.nix {
         # Reads net.ipv4.ping_group_range at start and warns without it
         ProcSubset = "all";

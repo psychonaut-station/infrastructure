@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   globals,
   ...
@@ -7,6 +8,7 @@
   inherit (globals) vpn;
   key-dir = "/var/lib/wireguard";
   key-file = "${key-dir}/private.key";
+  psk-file = peer: "${key-dir}/psk-${peer.name}.key";
   key-dir-perms = {
     user = "root";
     group = "systemd-network";
@@ -24,25 +26,34 @@ in {
     }
   ];
 
-  # The private key is generated on the host and never enters the repo or the Nix store.
-  # Read the public key with: sudo wg show ${vpn.interface} public-key
+  # The private key and the preshared keys are generated on the host, whichever is missing, and
+  # never enter the repo or the Nix store. For a client's config:
+  #   sudo wg show ${vpn.interface} public-key
+  #   sudo cat ${key-dir}/psk-<name>.key
   systemd.services.wireguard-keygen = {
-    description = "Generate the WireGuard private key";
+    description = "Generate the WireGuard private and preshared keys";
     wantedBy = ["systemd-networkd.service"];
     before = ["systemd-networkd.service"];
     after = ["systemd-tmpfiles-setup.service"];
-    unitConfig.ConditionPathExists = "!${key-file}";
     path = [pkgs.wireguard-tools];
     serviceConfig = {
+      # Not RemainAfterExit, because a new peer changes the netdev, the deploy restarts networkd,
+      # and that starts this inactive unit again first
       Type = "oneshot";
       UMask = "0077";
     };
-    script = ''
-      wg genkey > ${key-file}
-      # networkd reads the key as the systemd-network user
-      chgrp systemd-network ${key-file}
-      chmod 0640 ${key-file}
-    '';
+    script = let
+      generate = command: file: ''
+        if [ ! -e ${file} ]; then
+          ${command} > ${file}
+          # networkd reads it as the systemd-network user
+          chgrp systemd-network ${file}
+          chmod 0640 ${file}
+        fi
+      '';
+    in
+      generate "wg genkey" key-file
+      + lib.concatMapStrings (peer: generate "wg genpsk" (psk-file peer)) vpn.peers;
   };
 
   # networkd must be able to enter the directory to read the key
@@ -68,6 +79,7 @@ in {
       wireguardPeers =
         map (peer: {
           PublicKey = peer.public-key;
+          PresharedKeyFile = psk-file peer;
           AllowedIPs = ["${peer.address}/32"];
         })
         vpn.peers;
