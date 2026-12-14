@@ -110,6 +110,19 @@ deployed host="vm":
 update *inputs:
     nix flake update {{ inputs }}
 
+# Packages whose version changed between a ref's flake.lock and the working tree's, e.g. after `just update nixpkgs`. Builds both systems from the working tree, so only the lock differs
+[group('deploy')]
+lock-diff host="vm" ref="HEAD":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    old_lock=$(mktemp --suffix=.lock)
+    trap 'rm -f "$old_lock"' EXIT
+    git show "{{ ref }}:flake.lock" > "$old_lock"
+    attr=.#nixosConfigurations.{{ host }}.config.system.build.toplevel
+    old=$(nix build --no-link --print-out-paths --no-write-lock-file --reference-lock-file "$old_lock" "$attr")
+    new=$(nix build --no-link --print-out-paths "$attr")
+    nix store diff-closures "$old" "$new"
+
 # Fresh install with nixos-anywhere: WIPES THE DISK. dir mirrors / with persist/; user is the target's current login (root on a rescue system); build: local (here, uploads what the cache lacks) or remote (on the target)
 [confirm("This wipes the target's disk. Continue? [y/N]")]
 [group('deploy')]
