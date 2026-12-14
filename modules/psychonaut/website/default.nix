@@ -26,6 +26,8 @@ in {
     productionUrl = "https://${domain}";
     cdnUrl = "https://${globals.cdn.domain}";
     apiUrl = "http://127.0.0.1:${toString globals.api.port}";
+    # Round logs and the CDN's files straight from Caddy, not out through Cloudflare and back
+    internalUrl = "http://127.0.0.1:${toString globals.caddy.port}";
     credentialsFile = config.age.secrets.website-env.path;
   };
 

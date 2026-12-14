@@ -282,11 +282,11 @@
       },
       "locked": {
         "dir": "nix",
-        "lastModified": 1797261917,
-        "narHash": "sha256-zXCFK79QPLjXYb++041z6803guOdnrDnhvbFW4SL7aE=",
+        "lastModified": 1797267823,
+        "narHash": "sha256-j8Frxc6jYoU+MWyU1mJs/FUd+X3Rbro788uCpyuaLac=",
         "owner": "psychonaut-station",
         "repo": "website",
-        "rev": "1fce183f000f713793b39b92a6f157e1f304e087",
+        "rev": "0571aa6bc36b27ba2328b7dd5c4ea688dda66fe2",
         "type": "github"
       },
       "original": {
