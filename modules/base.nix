@@ -24,7 +24,7 @@
   networking.nftables.enable = true;
   networking.firewall = {
     enable = true;
-    rejectPackets = true; # false
+    rejectPackets = false;
     filterForward = true; # This option only works with the nftables based firewall.
   };
 
