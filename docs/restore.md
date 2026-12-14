@@ -194,7 +194,10 @@ Then let the host's own rules set what they manage (owners, modes, the ACLs Cadd
 
 ```sh
 sudo systemd-tmpfiles --create
+sudo systemctl restart cdn-game-data
 ```
+
+`cdn-game-data` holds the rules for the game's `data/`, which it applies only once `data/` exists. It may have run while the restore was writing.
 
 ---
 
@@ -203,14 +206,12 @@ sudo systemd-tmpfiles --create
 ```sh
 sudo systemctl start psychonaut-api phpfpm-mediawiki tgstation-server
 sudo systemctl start mediawiki-init
-sudo systemctl restart caddy
 sudo rm -rf /persist/restore
 ```
 
 | Step | Why |
 | --- | --- |
 | `mediawiki-init` | Runs MediaWiki's `update.php`, which brings a database from an older MediaWiki up to the installed one. It installs nothing into a database that has tables. |
-| `caddy` | Caddy mounts the game's `data/` when it starts, and skips it while it is missing. It serves the CDN's game routes from it. |
 
 If you stopped the backup timer, start it again:
 
@@ -289,7 +290,7 @@ Its home has the wrong owner, see [7](#7-owners). Then `sudo systemctl restart t
 <details>
 <summary><b>The wiki's images, the CDN's game routes or the round logs answer 403</b></summary>
 
-Owners or ACLs, see [7](#7-owners). After fixing them, `sudo systemd-tmpfiles --create` and `sudo systemctl restart caddy`.
+Owners or ACLs, see [7](#7-owners). After fixing them, `sudo systemd-tmpfiles --create` and `sudo systemctl restart cdn-game-data`.
 </details>
 
 ---

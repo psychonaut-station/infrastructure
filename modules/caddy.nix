@@ -43,7 +43,8 @@ in {
       globalConfig = ''
         # Only http:// site addresses, no certificates
         auto_https off
-        default_bind 127.0.0.1
+        # The socket systemd holds (caddy.socket below)
+        default_bind fd/3
         # On a TCP port any local process could load a new config.
         # The socket is the caddy user's only.
         admin unix//run/caddy/admin.sock
@@ -67,6 +68,7 @@ in {
       # Not a virtualHost, or cloudflared would route it
       extraConfig = ''
         http://:${toString metrics-port} {
+          bind 127.0.0.1
           metrics /metrics
         }
       '';
@@ -84,6 +86,22 @@ in {
         comm = ["caddy"];
       }
     ];
+
+    # systemd listens and keeps the port while Caddy restarts. Connections made meanwhile
+    # wait in the queue instead of being refused.
+    systemd.sockets.caddy = {
+      description = "Caddy's site port";
+      wantedBy = ["sockets.target"];
+      listenStreams = ["127.0.0.1:${toString port}"];
+      socketConfig = {
+        IPAddressDeny = "any";
+        IPAddressAllow = "localhost";
+      };
+    };
+    systemd.services.caddy = {
+      requires = ["caddy.socket"];
+      after = ["caddy.socket"];
+    };
 
     systemd.services.caddy.serviceConfig = import ../lib/hardening.nix {
       # Only localhost (cloudflared, Prometheus, the services behind it).

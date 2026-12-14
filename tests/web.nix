@@ -6,6 +6,7 @@
   game-logs-script = ../modules/psychonaut/game-logs/WorldReboot-game-logs.sh;
   instance = "/var/lib/tgstation-server/instances/main";
   game-data = "${instance}/Configuration/GameStaticFiles/data";
+  mounted = "/run/cdn-game-data";
 in {
   name = "web";
 
@@ -35,6 +36,9 @@ in {
     tgs-path = with nodes.machine; "${systemd.services.tgstation-server.environment.PATH}:${services.tgstation-server.extra-path}:${nixpkgs.pkgs.bashInteractive}/bin";
     # Caddy's user and the groups its unit gives it
     caddy = with nodes.machine.systemd.services.caddy.serviceConfig; "setpriv --reuid ${User} --regid ${Group} --groups ${builtins.concatStringsSep "," ([Group] ++ SupplementaryGroups)}";
+    # The game data's mount unit, which the CDN's oneshot pulls in
+    mount-unit = builtins.head nodes.machine.systemd.services.cdn-game-data.wants;
+    nobody = "setpriv --reuid nobody --regid nogroup --clear-groups";
   in ''
     import json
     import re
@@ -96,7 +100,11 @@ in {
         assert curl(cdn, "/instances/main/sub/file").endswith("game\n")
 
     with subtest("CDN: the game's data, character images but not the saves"):
-        # The game's first run makes its directories, under TGS's umask 0077
+        caddy_pid = machine.succeed("systemctl show -P MainPID caddy.service")
+        # TGS makes data/ when it sets the instance up, the game's first run fills it
+        as_tgs("mkdir -p ${game-data}")
+        machine.wait_for_unit("cdn-game-data.service")
+        machine.wait_for_unit(r"${mount-unit}")  # raw, since the name holds \x2d
         as_tgs(
             "mkdir -p ${game-data}/picture_logs ${game-data}/character_logs ${game-data}/player_saves/f/foo/character_images"
             " && echo picture > ${game-data}/picture_logs/p.png"
@@ -104,10 +112,6 @@ in {
             " && echo image > ${game-data}/player_saves/f/foo/character_images/bar.png"
             " && echo private > ${game-data}/player_saves/f/foo/preferences.json"
         )
-        # The next deploy or boot adds the ACL, and the bind mount needs data/ to exist
-        machine.succeed("systemd-tmpfiles --create --prefix=${game-data}")
-        machine.succeed("systemctl restart caddy.service")
-        machine.wait_for_unit("caddy.service")
         # Written after, in later rounds
         as_tgs("mkdir -p ${game-data}/picture_logs/2026/12/02/round-1 && echo later > ${game-data}/picture_logs/2026/12/02/round-1/1.png")
         machine.succeed("stat -c %a ${game-data}/picture_logs/2026/12/02/round-1/1.png | grep -qx 640")
@@ -123,6 +127,8 @@ in {
         # Names with spaces and Turkish letters still work
         as_tgs("echo spaced > '${game-data}/player_saves/f/foo/character_images/Hüsnü Sarı.png'")
         assert curl(cdn, "/characters/foo/H%C3%BCsn%C3%BC%20Sar%C4%B1.png").endswith("spaced\n")
+        # The same Caddy, the mount reached it without a restart
+        assert machine.succeed("systemctl show -P MainPID caddy.service") == caddy_pid
 
     with subtest("round logs: parsed by the event script, served gzipped and sandboxed"):
         round = "${game-data}/logs/2026/12/01/round-1"
@@ -211,15 +217,29 @@ in {
             "/var/lib/mediawiki/uploads/a.txt",
         ]:
             machine.succeed(f"${caddy} cat {path}")
-        # The game's data reaches Caddy only through the read-only bind mount, in its own
-        # mount namespace, and not the raw logs there
+        # The game's data reaches Caddy only through the read-only bind mount, as Caddy sees
+        # it in its own mount namespace, and not the raw logs there
         machine.fail("${caddy} ls ${instance}")
         in_caddy = "nsenter --target $(systemctl show -P MainPID caddy.service) --mount ${caddy}"
-        machine.succeed(f"{in_caddy} cat /run/caddy/game-data/picture_logs/p.png")
-        machine.fail(f"{in_caddy} cat /run/caddy/game-data/logs/2026/12/01/round-1/game.log.json")
-        machine.fail(f"{in_caddy} ls /run/caddy/game-data/logs")
+        machine.succeed(f"{in_caddy} cat ${mounted}/picture_logs/p.png")
+        machine.fail(f"{in_caddy} cat ${mounted}/logs/2026/12/01/round-1/game.log.json")
+        machine.fail(f"{in_caddy} ls ${mounted}/logs")
+        machine.fail(f"{in_caddy} touch ${mounted}/picture_logs/new")
+        # Only Caddy's group passes the mount
+        machine.fail("${nobody} ls ${mounted}")
         machine.succeed("stat -c %a /var/lib/mediawiki/secret.key | grep -qx 600")
         machine.fail("${caddy} cat /var/lib/mediawiki/secret.key")
+
+    with subtest("Caddy's port stays systemd's while Caddy is down, a reload keeps it"):
+        machine.succeed("systemctl reload caddy.service")
+        assert status(cdn, "/hello.txt") == 200
+        machine.succeed("systemctl stop caddy.service")
+        bind = "import socket; socket.socket().bind(('127.0.0.1', ${toString port}))"
+        output = machine.fail(f"${nobody} ${nodes.machine.nixpkgs.pkgs.python3}/bin/python3 -c {shlex.quote(bind)} 2>&1")
+        assert "Address already in use" in output, output
+        # A request made meanwhile starts Caddy again and is answered
+        assert status(cdn, "/hello.txt") == 200
+        machine.succeed("systemctl is-active caddy.service")
 
     with subtest("wiki: only Caddy talks to PHP"):
         machine.succeed("stat -c '%U %a' /run/phpfpm/mediawiki.sock | grep -qx 'caddy 600'")

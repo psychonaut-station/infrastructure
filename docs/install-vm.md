@@ -339,16 +339,15 @@ just tgs-log
 
 Then launch the game from the panel.
 
-#### After the game's first run
+#### The CDN's game routes
 
-The game makes its `data/` directories (pictures, character logs, saves) on its first run. The CDN serves some of them, and the permissions and Caddy's mount of `data/` apply only once they exist:
+The CDN serves pictures, character logs and character images from the main instance's `data/`, which TGS makes when it sets the instance up. `cdn-game-data.path` waits for it, then sets the permissions Caddy reads through and mounts it where Caddy finds it, with no restart. Check:
 
 ```sh
-sudo systemd-tmpfiles --create
-sudo systemctl restart caddy
+systemctl status cdn-game-data.path cdn-game-data.service
 ```
 
-Until then the CDN's game routes (`/pictures`, `/character-logs`, `/characters`) answer 403 or 404.
+Until then the routes (`/pictures`, `/character-logs`, `/characters`) answer 404.
 
 </details>
 
@@ -478,6 +477,6 @@ The pool wasn't exported or `networking.hostId` changed. From the rescue system,
 
 - [ ] TGS: own user, `Admin` changed, instance `tgstation` created, repository cloned, Debian event scripts removed, BYOND installed, port set
 - [ ] Game config loaded, `update-server-config` ran
-- [ ] Deployed, game running, `systemd-tmpfiles --create` and Caddy restarted after its first run
+- [ ] Deployed, game running
 - [ ] Sites, game, Grafana and Cockpit answer
 - [ ] `just backup` succeeded, the snapshot is in `just snapshots`

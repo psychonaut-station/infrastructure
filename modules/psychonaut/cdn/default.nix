@@ -2,6 +2,8 @@
 {
   config,
   lib,
+  pkgs,
+  utils,
   globals,
   ...
 }: let
@@ -15,10 +17,24 @@
   # the game and TGS's event scripts, which create it, read by Caddy's group.
   instances-dir = "${static}/instances";
   group = "cdn";
-  # The main instance's data dir. Inside TGS's home, which is 0700, so Caddy gets it bind-mounted
-  # read-only into its own mount namespace.
+  # The main instance's data dir. Inside TGS's home, which is 0700, so it is bind-mounted read-only
+  # outside it. The mount keeps data/'s own permissions, which only Caddy's group passes.
   game-data = "${globals.tgs.instances-path}/${main.name}/Configuration/GameStaticFiles/data";
-  mounted = "/run/caddy/game-data";
+  mounted = "/run/cdn-game-data";
+  # The game writes 0600 (umask 0077). The group only passes data/ and reads the served dirs.
+  # Not systemd.tmpfiles, which would make data/'s missing parents as root.
+  base-dir-rule = ''
+    a+ ${game-data} - - - - g:${group}:--x
+  '';
+  # Made here, so they have the ACL before the game writes. 0750, not 0700, because with an ACL the
+  # group bits are its mask and d chmods on every run, so 0700 would cut cdn's entry to nothing.
+  sub-dir-rule = dir: ''
+    d ${game-data}/${dir} 0750 ${tgs.username} ${tgs.groupname} -
+    A+ ${game-data}/${dir} - - - - g:${group}:r-X,d:g:${group}:r-X
+  '';
+  game-data-rules = pkgs.writeText "cdn-game-data.conf" (
+    base-dir-rule + lib.concatMapStrings sub-dir-rule ["picture_logs" "character_logs" "player_saves"]
+  );
 in {
   imports = [../../caddy.nix ../../backup/options.nix ../../tgs/options.nix];
 
@@ -51,22 +67,34 @@ in {
     # For the event scripts that write there
     environment.CDN_INSTANCES_DIR = instances-dir;
   };
-  # The game writes its data 0600 (TGS's umask 0077). The group reads what is served from it, with
-  # default ACLs for what the game makes later, and only passes through data/. The game makes these
-  # on its first run, they get the ACL on the next deploy or boot.
-  systemd.tmpfiles.settings."10-cdn-game-data" = lib.mkIf with-tgs (
-    {${game-data}."a+".argument = "g:${group}:--x";}
-    // lib.genAttrs (map (dir: "${game-data}/${dir}") ["picture_logs" "character_logs" "player_saves"]) (_: {
-      "A+".argument = "g:${group}:r-X,d:g:${group}:r-X";
-    })
-  );
-
-  # "-": skipped if missing, instead of failing Caddy's start (and every site). There is
-  # no data dir before the game's first run, Caddy then needs a restart to mount it.
-  systemd.services.caddy.serviceConfig = lib.mkIf with-tgs {
-    BindReadOnlyPaths = ["-${game-data}:${mounted}"];
-    SupplementaryGroups = [group];
+  # data/ appears when TGS sets the instance up, after Caddy has started. A mount made on the host
+  # then still shows up in Caddy's mount namespace, so no restart.
+  systemd.paths.cdn-game-data = lib.mkIf with-tgs {
+    description = "Wait for the main instance's game data";
+    wantedBy = ["multi-user.target"];
+    pathConfig.PathExists = game-data;
   };
+  systemd.services.cdn-game-data = lib.mkIf with-tgs {
+    description = "Permissions on the main instance's game data";
+    wants = ["${utils.escapeSystemdPath mounted}.mount"];
+    serviceConfig = {
+      Type = "oneshot";
+      # Stays active, or PathExists would start it again
+      RemainAfterExit = true;
+      ExecStart = "${config.systemd.package}/bin/systemd-tmpfiles --create ${game-data-rules}";
+    };
+  };
+  systemd.mounts = lib.mkIf with-tgs [
+    {
+      description = "The main instance's game data for Caddy";
+      what = game-data;
+      where = mounted;
+      type = "none";
+      options = "bind,ro";
+      after = ["cdn-game-data.service"];
+    }
+  ];
+  systemd.services.caddy.serviceConfig.SupplementaryGroups = lib.mkIf with-tgs [group];
 
   services.caddy.virtualHosts."http://${domain}" = {
     # BYOND fetches the resources over http
