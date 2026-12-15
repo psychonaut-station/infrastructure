@@ -1,0 +1,88 @@
+# On a PR that changes flake.lock, builds every host's system with the base's lock and
+# with the PR's (`just lock-diff`) and comments the packages whose version changed.
+name: Lock Diff
+
+on:
+  pull_request:
+    paths:
+      - flake.lock
+
+permissions: {}
+
+defaults:
+  run:
+    # Adds pipefail, so a failed build isn't hidden by `| tee`
+    shell: bash
+
+jobs:
+  hosts:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    outputs:
+      hosts: ${{ steps.hosts.outputs.hosts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - id: hosts
+        run: echo "hosts=$(nix eval --json --file systems)" >> "$GITHUB_OUTPUT"
+
+  diff:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pull-requests: write
+    needs: hosts
+    strategy:
+      fail-fast: false
+      matrix:
+        host: ${{ fromJSON(needs.hosts.outputs.hosts) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Mount compressed fs at /nix
+        run: |
+          img="$RUNNER_TEMP/nix-store.img"
+          truncate -s 15G "$img"
+          mkfs.btrfs -M "$img"
+          sudo mkdir /nix
+          sudo mount -o defaults,noatime,compress=zstd "$img" /nix
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build systems and compare
+        env:
+          HOST: ${{ matrix.host }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: nix run nixpkgs#just -- lock-diff "$HOST" "$BASE" | tee diff.txt
+
+      - name: Comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOST: ${{ matrix.host }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            echo "### \`$HOST\`"
+            if [[ -s diff.txt ]]; then
+              echo '<details><summary>Packages whose version changed</summary>'
+              echo
+              echo '```'
+              # A comment holds at most 65536 characters
+              head -c 60000 diff.txt
+              echo '```'
+              echo '</details>'
+            else
+              echo 'No package changed version.'
+            fi
+          } > comment.md
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md

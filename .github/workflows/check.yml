@@ -1,5 +1,5 @@
 # Lints (alejandra, statix, deadnix) and every host's evaluation.
-name: check
+name: Check
 
 on:
   push:
