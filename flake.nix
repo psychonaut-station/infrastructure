@@ -119,6 +119,7 @@
           mkpasswd
           backblaze-b2
           restic
+          attic-client
         ];
         NIX_CONFIG = "experimental-features = nix-command flakes";
       };

@@ -1,0 +1,106 @@
+# attic, a Nix binary cache, on the internet at globals.attic.domain over HTTPS
+# (modules/https.nix). Private, reading needs a token too.
+{
+  config,
+  lib,
+  pkgs,
+  globals,
+  ...
+}: let
+  inherit (globals) attic ids;
+  inherit (config.services.atticd) user group;
+  stateDir = "/var/lib/atticd";
+  local = "http://127.0.0.1:${toString attic.port}/";
+  toml = pkgs.formats.toml {};
+in {
+  imports = [./https.nix ./backup/options.nix];
+
+  # ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64, the key its tokens are signed with
+  age.secrets.attic-env.file = globals.secrets.attic-env;
+
+  services.atticd = {
+    enable = true;
+    environmentFile = config.age.secrets.attic-env.path;
+    settings = {
+      listen = "127.0.0.1:${toString attic.port}";
+      api-endpoint = "https://${attic.domain}/";
+      # A path neither pushed nor pulled for this long is deleted
+      garbage-collection.default-retention-period = "30 days";
+    };
+  };
+
+  # Static, so the state isn't under DynamicUser's /var/lib/private
+  users.users.${user} = {
+    isSystemUser = true;
+    inherit group;
+    uid = ids.atticd;
+  };
+  users.groups.${group}.gid = ids.atticd;
+
+  systemd.services.atticd.serviceConfig = {
+    DynamicUser = lib.mkForce false;
+    # The cache is private, systemd's default is 0755
+    StateDirectoryMode = "0700";
+    # Only the proxy reaches it
+    IPAddressDeny = "any";
+    IPAddressAllow = "localhost";
+    # Compressing uploads gets only the spare CPU and disk time
+    CPUSchedulingPolicy = "idle";
+    IOSchedulingClass = "idle";
+    MemoryMax = "1G";
+  };
+  # The path stays the same, so a new key alone wouldn't restart it
+  systemd.services.atticd.restartTriggers = [config.age.secrets.attic-env.file];
+
+  # Makes the cache on a fresh host, private, so no token needs create-cache
+  systemd.services.attic-cache = {
+    description = "Create attic's cache when it is missing";
+    requires = ["atticd.service"];
+    after = ["atticd.service"];
+    wantedBy = ["multi-user.target"];
+    path = [config.services.atticd.package pkgs.attic-client];
+    environment.HOME = "/run/attic-cache";
+    script = ''
+      settings=${toml.generate "attic-server.toml" config.services.atticd.settings}
+      token=$(atticadm -f "$settings" make-token --sub attic-cache --validity 1m \
+        --pull ${attic.cache} --create-cache ${attic.cache})
+      attic login local ${local} "$token"
+      attic cache info local:${attic.cache} > /dev/null || attic cache create local:${attic.cache}
+    '';
+    serviceConfig =
+      import ../lib/hardening.nix {
+        IPAddressDeny = "any";
+        IPAddressAllow = "localhost";
+      }
+      // {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        DynamicUser = true;
+        # The server's key
+        EnvironmentFile = config.services.atticd.environmentFile;
+        RuntimeDirectory = "attic-cache";
+        # atticd may not be listening yet
+        Restart = "on-failure";
+        RestartSec = 5;
+      };
+  };
+
+  psychonaut.https.sites.${attic.domain}.upstream = "127.0.0.1:${toString attic.port}";
+
+  environment.persistence.${globals.persist.system}.directories = [
+    {
+      directory = stateDir;
+      inherit user group;
+      mode = "0700";
+    }
+  ];
+  # The cache gets built again
+  psychonaut.backup.skip = ["${globals.persist.system}${stateDir}"];
+
+  services.prometheus.exporters.process.settings.process_names = [
+    {
+      name = "attic";
+      comm = ["atticd"];
+    }
+  ];
+}

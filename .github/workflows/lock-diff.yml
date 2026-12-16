@@ -9,6 +9,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: lock-diff-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 defaults:
   run:
     # Adds pipefail, so a failed build isn't hidden by `| tee`
@@ -63,6 +67,17 @@ jobs:
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Use the attic cache
+        # A fork's PR gets no secrets
+        if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: ryanccn/attic-action@dc99f5eb1d5c0495aa26f7b56337b30011fa153e # v0.5.2
+        with:
+          endpoint: ${{ vars.ATTIC_ENDPOINT }}
+          cache: ${{ vars.ATTIC_CACHE }}
+          token: ${{ secrets.ATTIC_TOKEN }}
+          # attic-client from our nixpkgs, the server's version
+          inputs-from: .
+
       - name: Build systems and compare
         env:
           HOST: ${{ matrix.host }}
@@ -104,11 +119,14 @@ jobs:
           GH_TOKEN: ${{ steps.app-token-generation.outputs.token }}
           HOSTS: ${{ needs.hosts.outputs.hosts }}
           PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           mapfile -t hosts < <(jq -r '.[]' <<< "$HOSTS")
           # A comment holds at most 65536 characters
           limit=$((60000 / ${#hosts[@]}))
           {
+            echo "For $HEAD_SHA."
+            echo
             for host in "${hosts[@]}"; do
               echo "### \`$host\`"
               if [[ ! -e diff/$host.txt ]]; then

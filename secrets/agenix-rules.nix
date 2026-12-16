@@ -86,6 +86,11 @@ let
     # limit (modules/tgs), an environment file for TGS. It needs no access to any repository.
     #   echo 'General__GitHubAccessToken=<token>' | agenix -e <host>/tgs-github-pat.age
     "tgs-github-pat"
+
+    # attic's environment file, with the key its tokens are signed with.
+    # A new one invalidates every token.
+    #   printf 'ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64=%s\n' "$(openssl genrsa -traditional 4096 | base64 -w0)" | agenix -e <host>/attic-env.age
+    "attic-env"
   ];
 
   prod = [

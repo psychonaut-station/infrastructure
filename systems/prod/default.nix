@@ -20,6 +20,7 @@
     ../../modules/psychonaut/server-config
     ../../modules/psychonaut/cdn
     ../../modules/psychonaut/ytdlp
+    ../../modules/attic.nix
     ./hardware.nix
   ];
 

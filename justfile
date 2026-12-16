@@ -176,6 +176,22 @@ secret-hash host name:
 rekey:
     agenix -r
 
+# An attic token signed with the host's key, flags as atticadm make-token's (no expiry unless --validity): `just attic-token vm github-actions --pull psychonaut --push psychonaut --create-cache psychonaut | gh secret set ATTIC_TOKEN`
+[group('secrets')]
+[positional-arguments]
+attic-token host sub *flags:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    shift 2
+    validity=()
+    [[ " $* " == *" --validity "* ]] || validity=(--validity 100y)
+    # The host's atticadm and server config, as its atticd runs them
+    read -r atticd _ config _ <<< "$(nix eval --raw .#nixosConfigurations.{{ host }}.config.systemd.services.atticd.serviceConfig.ExecStart)"
+    nix build --no-link '.#nixosConfigurations.{{ host }}.config.systemd.units."atticd.service".unit'
+    key=$(cd secrets && agenix -d {{ host }}/attic-env.age | sed -n 's/^ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64=//p')
+    [[ -n $key ]]
+    ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64=$key "$(dirname "$atticd")/atticadm" -f "$config" make-token --sub {{ quote(sub) }} "${validity[@]}" "$@"
+
 # New random values for a host's secrets, all rotatable ones when no name is given
 [group('secrets')]
 rotate host *names:

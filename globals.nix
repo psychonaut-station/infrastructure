@@ -34,6 +34,8 @@ in rec {
     game-logs = 2006; # group
     cdn = 2007; # group
     mysqlbackup = 2008; # user, its group is nogroup
+    atticd = 2009; # user and group
+    https-proxy = 2010; # user and group
   };
 
   cockpit.port = 9090;
@@ -43,6 +45,16 @@ in rec {
   prometheus.port = 9091;
 
   mariadb.port = 3306;
+
+  # The Nix binary cache (modules/attic.nix)
+  attic = {
+    port = 8090;
+    cache = "psychonaut";
+    domain = per-host {
+      vm = "attic-testing.ss13.tr";
+      prod = "attic.ss13.tr";
+    };
+  };
 
   # Web services. Caddy listens on localhost only, cloudflared brings the traffic in from
   # Cloudflare (modules/caddy.nix, modules/cloudflared.nix). Containers get fixed
