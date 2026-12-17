@@ -19,34 +19,12 @@ defaults:
     shell: bash
 
 jobs:
-  hosts:
-    runs-on: ubuntu-26.04
-    permissions:
-      contents: read
-    outputs:
-      hosts: ${{ steps.hosts.outputs.hosts }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install Nix
-        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-
-      - name: Get hosts
-        id: hosts
-        run: echo "hosts=$(nix eval --json --file systems)" >> "$GITHUB_OUTPUT"
-
   diff:
     runs-on: ubuntu-26.04
     permissions:
       contents: read
-    needs: hosts
-    strategy:
-      fail-fast: false
-      matrix:
-        host: ${{ fromJSON(needs.hosts.outputs.hosts) }}
+    outputs:
+      diffs: ${{ steps.build.outputs.diffs }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,25 +57,40 @@ jobs:
           inputs-from: .
 
       - name: Build systems and compare
+        id: build
         env:
-          HOST: ${{ matrix.host }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          mkdir diff
-          nix run nixpkgs#just -- lock-diff "$HOST" "$BASE" | tee "diff/$HOST.txt"
+          mapfile -t hosts < <(nix eval --json --file systems | jq -r '.[]')
+          diffs='{}'
+          failed=()
+          for host in "${hosts[@]}"; do
+            echo "::group::$host"
+            out="$RUNNER_TEMP/diff-$host.txt"
+            if nix run nixpkgs#just -- lock-diff "$host" "$BASE" | tee "$out"; then
+              diffs=$(jq --arg host "$host" --rawfile diff "$out" '.[$host] = $diff' <<< "$diffs")
+            else
+              diffs=$(jq --arg host "$host" '.[$host] = null' <<< "$diffs")
+              failed+=("$host")
+            fi
+            echo "::endgroup::"
+          done
+          echo "diffs=$(jq -c . <<< "$diffs")" >> "$GITHUB_OUTPUT"
+          echo "failed=${failed[*]}" >> "$GITHUB_OUTPUT"
 
-      # Matrix jobs can't pass outputs, each would overwrite the last
-      - name: Upload diff
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: diff-${{ matrix.host }}
-          path: diff/
+      - name: Fail on a failed host
+        if: ${{ steps.build.outputs.failed != '' }}
+        env:
+          FAILED: ${{ steps.build.outputs.failed }}
+        run: |
+          echo "::error::Build failed: $FAILED"
+          exit 1
 
   comment:
     runs-on: ubuntu-26.04
-    needs: [hosts, diff]
+    needs: diff
     # Also when a host failed, so the comment says so
-    if: ${{ !cancelled() && needs.hosts.result == 'success' }}
+    if: ${{ !cancelled() && needs.diff.outputs.diffs != '' }}
     steps:
       - name: Generate App Token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -107,21 +100,14 @@ jobs:
           private-key: ${{ secrets.APP_KEY }}
           permission-pull-requests: write
 
-      - name: Download diffs
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: diff-*
-          path: diff
-          merge-multiple: true
-
       - name: Comment
         env:
           GH_TOKEN: ${{ steps.app-token-generation.outputs.token }}
-          HOSTS: ${{ needs.hosts.outputs.hosts }}
+          DIFFS: ${{ needs.diff.outputs.diffs }}
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          mapfile -t hosts < <(jq -r '.[]' <<< "$HOSTS")
+          mapfile -t hosts < <(jq -r 'keys_unsorted[]' <<< "$DIFFS")
           # A comment holds at most 65536 characters
           limit=$((60000 / ${#hosts[@]}))
           {
@@ -129,16 +115,19 @@ jobs:
             echo
             for host in "${hosts[@]}"; do
               echo "### \`$host\`"
-              if [[ ! -e diff/$host.txt ]]; then
+              if jq -e --arg host "$host" '.[$host] == null' <<< "$DIFFS" > /dev/null; then
                 echo "Build failed, see [the run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
-              elif [[ -s diff/$host.txt ]]; then
-                echo '<details><summary>Packages whose version or size changed</summary>'
-                echo
-                head -c "$limit" "diff/$host.txt" | sed 's/^/- /'
-                echo
-                echo '</details>'
               else
-                echo 'No package changed version or size.'
+                diff=$(jq -r --arg host "$host" '.[$host]' <<< "$DIFFS")
+                if [[ -n $diff ]]; then
+                  echo '<details><summary>Packages whose version or size changed</summary>'
+                  echo
+                  head -c "$limit" <<< "$diff" | sed 's/^/- /'
+                  echo
+                  echo '</details>'
+                else
+                  echo 'No package changed version or size.'
+                fi
               fi
               echo
             done

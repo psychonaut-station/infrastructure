@@ -17,25 +17,15 @@ jobs:
   update:
     runs-on: ubuntu-26.04
     steps:
-      - name: Generate App Token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        id: app-token-generation
-        with:
-          client-id: ${{ vars.APP_CLIENT_ID }}
-          private-key: ${{ secrets.APP_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ steps.app-token-generation.outputs.token }}
           persist-credentials: false
 
       - name: Install Nix
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
-          github_access_token: ${{ steps.app-token-generation.outputs.token }}
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Choose inputs to update
         id: inputs
@@ -51,6 +41,15 @@ jobs:
           fi
           # Empty updates every input
           echo "inputs=${only[*]}" >> "$GITHUB_OUTPUT"
+
+      - name: Generate App Token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token-generation
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
 
       - name: Update flake.lock and create pull request
         uses: DeterminateSystems/update-flake-lock@da03c0f078bc4b2c37ee4f7e072d34bf8f188bb3 # v29
