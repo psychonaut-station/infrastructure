@@ -3,6 +3,8 @@
         "editorconfig.editorconfig",
         "jnoortheen.nix-ide",
         "christian-kohler.path-intellisense",
-        "nefrob.vscode-just-syntax"
+        "nefrob.vscode-just-syntax",
+        "github.vscode-github-actions",
+        "zizmor.zizmor-vscode"
     ]
 }
