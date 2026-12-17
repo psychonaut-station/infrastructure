@@ -85,6 +85,27 @@ in {
       };
   };
 
+  # Without statistics SQLite looks up a chunk through the (state, holders_count) index, which
+  # nearly every chunk matches, so each lookup scanned the whole table and uploads crawled
+  systemd.services.attic-analyze = {
+    description = "Update the query planner's statistics in attic's database";
+    after = ["atticd.service"];
+    startAt = "daily";
+    serviceConfig =
+      import ../lib/hardening.nix {
+        PrivateNetwork = true;
+        ReadWritePaths = [stateDir];
+      }
+      // {
+        Type = "oneshot";
+        User = user;
+        Group = group;
+        ExecStart = "${lib.getExe pkgs.sqlite} ${stateDir}/server.db '.timeout 60000' 'ANALYZE;'";
+        CPUSchedulingPolicy = "idle";
+        IOSchedulingClass = "idle";
+      };
+  };
+
   psychonaut.https.sites.${attic.domain}.upstream = "127.0.0.1:${toString attic.port}";
 
   environment.persistence.${globals.persist.system}.directories = [

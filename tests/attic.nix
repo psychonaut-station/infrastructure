@@ -1,7 +1,7 @@
 # attic over HTTPS. Its proxy gets a certificate over ACME (pebble here, Let's Encrypt on the hosts)
 # by TLS-ALPN on the port systemd holds, atticd itself isn't reachable, the host makes the cache,
 # private, a path pushed from a client is served with a token, and Nix fetches it with the token
-# in netrc.
+# in netrc, and the daily ANALYZE makes chunk lookups use their index.
 {
   globals,
   hostPkgs,
@@ -42,6 +42,7 @@ in {
       security.pki.certificateFiles = [nodes.acme.test-support.acme.caCert];
       # The test's network is a private range, which the proxy is denied on the hosts
       systemd.services.https-proxy.serviceConfig.IPAddressAllow = "192.168.1.0/24";
+      environment.systemPackages = [pkgs.sqlite];
     };
 
     client = {
@@ -96,5 +97,17 @@ in {
             f"NIX_SSL_CERT_FILE=/tmp/root.pem nix copy --from '${url}/${attic.cache}' --option netrc-file /tmp/netrc --no-check-sigs {path}",
             f"test -e {path}",
         )
+
+    with subtest("ANALYZE makes a chunk lookup use the chunk's hash"):
+        lookup = (
+            "sqlite3 -readonly /var/lib/atticd/server.db \"EXPLAIN QUERY PLAN SELECT id FROM chunk"
+            " WHERE chunk_hash = 'x' AND state = 'V' AND compression = 'zstd' LIMIT 1\""
+        )
+        # A chunk each, all valid, so only the hash tells them apart
+        paths = client.succeed("for i in $(seq 10); do echo $i > /tmp/f$i && nix-store --add /tmp/f$i; done")
+        client.succeed(f"{env} attic push server:${attic.cache} {' '.join(paths.split())}")
+        server.succeed(f"{lookup} | grep idx-chunk-state-holders")
+        server.succeed("systemctl start attic-analyze.service")
+        server.succeed(f"{lookup} | grep idx-chunk-chunk-hash")
   '';
 }

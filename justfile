@@ -176,13 +176,24 @@ secret-hash host name:
 rekey:
     agenix -r
 
-# An attic token signed with the host's key, flags as atticadm make-token's (no expiry unless --validity): `just attic-token vm github-actions --pull psychonaut --push psychonaut --create-cache psychonaut | gh secret set ATTIC_TOKEN`
+# New random values for a host's secrets, all rotatable ones when no name is given
 [group('secrets')]
+rotate host *names:
+    scripts/rotate-secrets.sh {{ host }} {{ names }}
+
+# --- Cache ---
+
+# An attic token signed here with the host's key, flags as atticadm make-token's, pull and push on the host's cache when none, no expiry unless --validity: `just attic-token vm github-actions | gh secret set ATTIC_TOKEN`
+[group('cache')]
 [positional-arguments]
 attic-token host sub *flags:
     #!/usr/bin/env bash
     set -euo pipefail
     shift 2
+    if (( $# == 0 )); then
+      read -r cache _ <<< "$({{ just_executable() }} _attic {{ host }})"
+      set -- --pull "$cache" --push "$cache"
+    fi
     validity=()
     [[ " $* " == *" --validity "* ]] || validity=(--validity 100y)
     # The host's atticadm and server config, as its atticd runs them
@@ -192,10 +203,38 @@ attic-token host sub *flags:
     [[ -n $key ]]
     ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64=$key "$(dirname "$atticd")/atticadm" -f "$config" make-token --sub {{ quote(sub) }} "${validity[@]}" "$@"
 
-# New random values for a host's secrets, all rotatable ones when no name is given
-[group('secrets')]
-rotate host *names:
-    scripts/rotate-secrets.sh {{ host }} {{ names }}
+# Log in to a host's attic as server <host>, with the token given, asked for, or made here with -g (pull and push, as you); then `attic use` for Nix unless --no-use
+[group('cache')]
+[arg("generate", short="g", long="generate", value="true")]
+[arg("use", long="no-use", value="false")]
+attic-login host="vm" token="" generate="false" use="true":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    read -r cache endpoint <<< "$({{ just_executable() }} _attic {{ host }})"
+    token={{ quote(token) }}
+    if [[ {{ generate }} == true ]]; then
+      [[ -z $token ]] || { echo "a token or -g, not both" >&2; exit 1; }
+      token=$({{ just_executable() }} attic-token {{ host }} "$(whoami)")
+    elif [[ -z $token ]]; then
+      # Asked for, so it stays out of the shell's history
+      read -rsp "Token: " token; echo
+    fi
+    attic login {{ host }} "$endpoint" "$token"
+    if [[ {{ use }} == true ]]; then
+      attic use "{{ host }}:$cache"
+    fi
+
+# Push paths to a host's attic (after attic-login), the host's system when none is given
+[group('cache')]
+attic-push host="vm" *paths:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    read -r cache _ <<< "$({{ just_executable() }} _attic {{ host }})"
+    paths=({{ paths }})
+    if (( ${#paths[@]} == 0 )); then
+      paths=("$(nix build --no-link --print-out-paths .#nixosConfigurations.{{ host }}.config.system.build.toplevel)")
+    fi
+    attic push "{{ host }}:$cache" "${paths[@]}"
 
 # --- Host ---
 
@@ -238,3 +277,7 @@ _hosts:
 # A host's VPN address, from globals.nix
 _vpn host:
     @nix eval --raw --file globals.nix --apply 'g: (g "{{ host }}").vpn.address'
+
+# A host's attic cache and endpoint, from globals.nix
+_attic host:
+    @nix eval --raw --file globals.nix --apply 'g: let a = (g "{{ host }}").attic; in "${a.cache} https://${a.domain}/"'
