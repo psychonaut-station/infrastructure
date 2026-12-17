@@ -16,6 +16,8 @@ permissions: {}
 jobs:
   update:
     runs-on: ubuntu-26.04
+    # flake-update holds APP_KEY
+    environment: flake-update
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,7 +27,7 @@ jobs:
       - name: Install Nix
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          github_access_token: ${{ github.token }}
 
       - name: Choose inputs to update
         id: inputs
@@ -61,5 +63,5 @@ jobs:
             {{ env.GIT_COMMIT_MESSAGE }}
             ```
 
-            `lock-diff` comments the packages that changed on each host.
+            CI comments the packages that changed on each host and the VM tests' results.
             If colmena changed, install the CLI from the new lock before deploying (or use `nix develop`).

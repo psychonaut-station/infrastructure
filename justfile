@@ -50,16 +50,31 @@ lint:
 check:
     nix flake check
 
-# VM tests (tests/), all when none is given (e.g. `just test web`). Minutes each, need KVM
+# VM tests (tests/), all when none is given (e.g. `just test web`). Minutes each, need KVM. Those that pass go to a host's attic (--cache) unless --no-push, so CI doesn't run them again
 [group('check')]
-test *names:
+[arg("push", long="no-push", value="false")]
+[arg("cache", long="cache")]
+test push="true" cache="vm" *names:
     #!/usr/bin/env bash
     set -euo pipefail
-    names="{{ names }}"
-    if [[ -z $names ]]; then
-      names=$(nix eval --raw .#tests --apply 'tests: toString (builtins.attrNames tests)')
+    read -ra names <<< {{ quote(names) }}
+    if (( ${#names[@]} == 0 )); then
+      read -ra names <<< "$(nix eval --raw .#tests --apply 'tests: toString (builtins.attrNames tests)')"
     fi
-    nix build -L --no-link $(printf '.#tests.%s ' $names)
+    status=0
+    nix build -L --no-link --keep-going "${names[@]/#/.#tests.}" || status=$?
+    if [[ {{ push }} == true ]]; then
+      # A failed test has no output
+      read -ra outs <<< "$(nix eval --raw .#tests --apply "tests: toString (map (name: (builtins.getAttr name tests).outPath) [$(printf '"%s" ' "${names[@]}")])")"
+      passed=()
+      for out in "${outs[@]}"; do
+        [[ ! -e $out ]] || passed+=("$out")
+      done
+      if (( ${#passed[@]} > 0 )); then
+        {{ just_executable() }} attic-push {{ cache }} "${passed[@]}" || echo "Pushing to {{ cache }}'s attic failed" >&2
+      fi
+    fi
+    exit "$status"
 
 # A VM test's Python shell, to start its machines and run commands by hand
 [group('check')]
@@ -183,7 +198,7 @@ rotate host *names:
 
 # --- Cache ---
 
-# An attic token signed here with the host's key, flags as atticadm make-token's, pull and push on the host's cache when none, no expiry unless --validity: `just attic-token vm github-actions | gh secret set ATTIC_TOKEN`
+# An attic token signed here with the host's key, flags as atticadm make-token's, pull and push on the host's cache when none, no expiry unless --validity: `just attic-token vm github-actions-pr --pull psychonaut | gh secret set ATTIC_TOKEN`
 [group('cache')]
 [positional-arguments]
 attic-token host sub *flags:

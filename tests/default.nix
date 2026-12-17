@@ -1,6 +1,7 @@
 # VM tests: each boots NixOS VMs with some of our modules and checks what they do. They take
 # minutes and need KVM, so they are not in `nix flake check`. Each test is tests/<name>.nix,
-# a nixosTest module. Its nodes get the specialArgs the hosts get (flake.nix).
+# a nixosTest module. Its nodes get the specialArgs the hosts get (flake.nix). disko-<host> is
+# each host's disk layout installed and booted (tests/disko).
 {
   pkgs,
   specialArgs,
@@ -60,5 +61,7 @@
   names = map (lib.removeSuffix ".nix") (lib.attrNames (lib.filterAttrs
     (file: type: type == "regular" && lib.hasSuffix ".nix" file && file != "default.nix")
     (builtins.readDir ./.)));
+
+  disko = host: lib.nameValuePair "disko-${host}" (import ./disko {inherit pkgs specialArgs host;});
 in
-  lib.genAttrs names test
+  lib.genAttrs names test // lib.listToAttrs (map disko (import ../systems))

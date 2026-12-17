@@ -1,0 +1,264 @@
+# On every push to master and every PR, runs the flake's checks and the VM tests, and where
+# flake.lock changed builds every host's system with the old lock and the new one (`just lock-diff`).
+# The results go to the run's summary, and on a PR to one comment.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  NIX_STORE_SIZE: 15G
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # adds pipefail
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    # attic-push holds the token that can push to the cache. GitHub gives it only to runs on master,
+    # by the environment's own rule, since any branch can change this file. Others only read.
+    environment: ${{ github.ref == 'refs/heads/master' && 'attic-push' || '' }}
+    outputs:
+      report: ${{ steps.report.outputs.report }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find whether flake.lock changed
+        id: lock
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # run by hand, a new branch or a force push
+          if ! git cat-file -e "$BASE^{commit}" 2> /dev/null; then
+            echo "No base to compare with"
+            exit 0
+          fi
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+
+          # 1 when it changed, more on an error
+          git diff --quiet "$BASE" HEAD -- flake.lock || rc=$?
+          case ${rc:-0} in
+            1)
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              ;;
+            0) ;;
+            *) exit "$rc" ;;
+          esac
+
+      - name: Mount compressed fs at /nix
+        run: |
+          img="$RUNNER_TEMP/nix-store.img"
+          truncate -s "$NIX_STORE_SIZE" "$img"
+          mkfs.btrfs -M "$img"
+          sudo mkdir /nix
+          sudo mount -o defaults,noatime,compress=zstd "$img" /nix
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          github_access_token: ${{ github.token }}
+
+      - name: Use the attic cache
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: ryanccn/attic-action@dc99f5eb1d5c0495aa26f7b56337b30011fa153e # v0.5.2
+        with:
+          endpoint: ${{ vars.ATTIC_ENDPOINT }}
+          cache: ${{ vars.ATTIC_CACHE }}
+          token: ${{ github.ref == 'refs/heads/master' && secrets.ATTIC_TOKEN || secrets.ATTIC_PULL_TOKEN }}
+          skip-push: ${{ github.ref != 'refs/heads/master' }}
+          # attic-client from our nixpkgs, the server's version
+          inputs-from: .
+
+      # Lints and every host's evaluation (checks/).
+      - name: Run checks
+        id: check
+        run: |
+          if nix flake check; then
+            echo "result=passed" >> "$GITHUB_OUTPUT"
+          else
+            echo "result=failed" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build systems and compare
+        id: diff
+        if: ${{ steps.lock.outputs.changed == 'true' }}
+        env:
+          BASE: ${{ steps.lock.outputs.base }}
+        run: |
+          list=$(nix eval --json --file systems | jq -r '.[]')
+          [[ -n $list ]] || { echo "::error::No hosts"; exit 1; }
+          mapfile -t hosts <<< "$list"
+
+          diffs='{}'
+          failed=()
+
+          for host in "${hosts[@]}"; do
+            echo "::group::$host"
+            out="$RUNNER_TEMP/diff-$host.txt"
+            if nix run nixpkgs#just -- lock-diff "$host" "$BASE" | tee "$out"; then
+              diffs=$(jq --arg host "$host" --rawfile diff "$out" '.[$host] = $diff' <<< "$diffs")
+            else
+              diffs=$(jq --arg host "$host" '.[$host] = null' <<< "$diffs")
+              failed+=("$host")
+            fi
+            echo "::endgroup::"
+          done
+
+          jq -c . <<< "$diffs" > "$RUNNER_TEMP/diffs.json"
+          echo "failed=${failed[*]}" >> "$GITHUB_OUTPUT"
+
+      # Every test in tests/, one at a time. A test that passed before
+      # with the same inputs comes from the cache, not run again.
+      - name: VM tests
+        id: tests
+        run: |
+          if [[ ! -w /dev/kvm ]]; then
+            echo "::warning::No KVM on this runner, VM tests skipped"
+            exit 0
+          fi
+
+          list=$(nix eval --json .#tests --apply builtins.attrNames | jq -r '.[]')
+          [[ -n $list ]] || { echo "::error::No VM tests"; exit 1; }
+          mapfile -t names <<< "$list"
+
+          results='{}'
+          failed=()
+
+          for name in "${names[@]}"; do
+            echo "::group::$name"
+            if nix build -L --no-link ".#tests.$name"; then
+              result=passed
+            else
+              result=failed
+              failed+=("$name")
+            fi
+            echo "::endgroup::"
+            results=$(jq --arg name "$name" --arg result "$result" '.[$name] = $result' <<< "$results")
+          done
+
+          jq -c . <<< "$results" > "$RUNNER_TEMP/tests.json"
+          echo "failed=${failed[*]}" >> "$GITHUB_OUTPUT"
+
+      - name: Report
+        id: report
+        if: ${{ !cancelled() }}
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          LOCK: ${{ steps.lock.outputs.changed }}
+          BASE: ${{ steps.lock.outputs.base }}
+          CHECKS: ${{ steps.check.outputs.result }}
+        run: |
+          run="[the run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+          diffs=$RUNNER_TEMP/diffs.json
+          tests=$RUNNER_TEMP/tests.json
+
+          {
+            echo "For $SHA."
+            echo
+            echo "### Checks"
+            if [[ -n $CHECKS ]]; then
+              echo "\`nix flake check\` $CHECKS."
+            else
+              echo "Not run, see $run."
+            fi
+            echo
+            echo "### Lock diff"
+            if [[ -z $BASE ]]; then
+              echo "Skipped, no commit to compare with."
+              echo
+            elif [[ $LOCK != true ]]; then
+              echo "\`flake.lock\` didn't change."
+              echo
+            elif [[ -e $diffs ]]; then
+              mapfile -t hosts < <(jq -r 'keys_unsorted[]' "$diffs")
+              # a comment holds at most 65536 characters
+              limit=$((50000 / ${#hosts[@]}))
+              for host in "${hosts[@]}"; do
+                echo "#### \`$host\`"
+                if jq -e --arg host "$host" '.[$host] == null' "$diffs" > /dev/null; then
+                  echo "Build failed, see $run."
+                else
+                  diff=$(jq -r --arg host "$host" '.[$host]' "$diffs")
+                  if [[ -n $diff ]]; then
+                    echo '<details><summary>Packages whose version or size changed</summary>'
+                    echo
+                    head -c "$limit" <<< "$diff" | sed 's/^/- /'
+                    echo
+                    echo '</details>'
+                  else
+                    echo 'No package changed version or size.'
+                  fi
+                fi
+                echo
+              done
+            else
+              echo "Not run, see $run."
+              echo
+            fi
+            echo "### VM tests"
+            if [[ -e $tests ]]; then
+              jq -r 'to_entries[] | "- `\(.key)` \(.value)"' "$tests"
+            elif [[ ! -w /dev/kvm ]]; then
+              echo "Skipped, the runner has no KVM."
+            else
+              echo "Not run, see $run."
+            fi
+          } > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+          # The store's image (compressed) and the runner's disk it is on, to size the image
+          {
+            echo
+            echo '### Disk'
+            echo '```'
+            df -h /nix "$RUNNER_TEMP"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # as one line JSON string
+          echo "report=$(jq -Rs . report.md)" >> "$GITHUB_OUTPUT"
+
+      - name: Fail on a failed check, host or test
+        if: ${{ steps.check.outputs.result == 'failed' || steps.diff.outputs.failed != '' || steps.tests.outputs.failed != '' }}
+        env:
+          CHECKS: ${{ steps.check.outputs.result }}
+          HOSTS: ${{ steps.diff.outputs.failed }}
+          TESTS: ${{ steps.tests.outputs.failed }}
+        run: |
+          [[ $CHECKS != failed ]] || echo "::error::nix flake check failed"
+          [[ -z $HOSTS ]] || echo "::error::Build failed: $HOSTS"
+          [[ -z $TESTS ]] || echo "::error::VM tests failed: $TESTS"
+          exit 1
+
+  comment:
+    runs-on: ubuntu-26.04
+    needs: check
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.check.outputs.report != '' }}
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ needs.check.outputs.report }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          jq -r . <<< "$REPORT" > comment.md
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md --edit-last --create-if-none
