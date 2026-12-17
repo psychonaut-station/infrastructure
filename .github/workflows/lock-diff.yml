@@ -4,13 +4,13 @@ name: Lock Diff
 
 on:
   pull_request:
-    paths:
-      - flake.lock
+    branches: [master]
+    paths: [flake.lock]
 
 permissions: {}
 
 concurrency:
-  group: lock-diff-${{ github.event.pull_request.number }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
