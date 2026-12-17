@@ -51,8 +51,8 @@ in rec {
     port = 8090;
     cache = "psychonaut";
     domain = per-host {
-      vm = "attic-testing.ss13.tr";
-      prod = "attic.ss13.tr";
+      vm = "cache-testing.ss13.tr";
+      prod = "cache.ss13.tr";
     };
   };
 
