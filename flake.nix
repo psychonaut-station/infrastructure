@@ -111,6 +111,7 @@
           colmena.packages.${system}.colmena
           self.packages.${system}.agenix
           age
+          nil
           just
           just-lsp
           statix

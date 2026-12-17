@@ -4,5 +4,17 @@
     },
     "editor.formatOnSave": true,
     "files.insertFinalNewline": true,
-    "files.trimTrailingWhitespace": true
+    "files.trimTrailingWhitespace": true,
+    "nix.enableLanguageServer": true,
+    "nix.serverPath": "nil",
+    "nix.serverSettings": {
+        "nil": {
+            "formatting": {
+                "command": [
+                    "alejandra"
+                ],
+            },
+        },
+    },
+    "nix.formatterPath": "alejandra"
 }
