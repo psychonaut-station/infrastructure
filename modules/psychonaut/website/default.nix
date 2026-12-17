@@ -53,7 +53,7 @@ in {
     };
   };
 
-  services.caddy.virtualHosts = let
+  psychonaut.http.sites = let
     inherit (config.psychonaut.tgs) instances main;
     connect = lib.optionalAttrs (instances != []) {
       connect = "byond://play.${domain}:${toString main.port} 302";
@@ -61,18 +61,15 @@ in {
     redirs = lib.concatMapAttrsStringSep "\n" (name: value: "redir /${name} ${value}") (globals.website.redirs // connect);
   in
     {
-      "http://${domain}".extraConfig = ''
-        ${redirs}
-        reverse_proxy ${cfg.hostname}:${toString cfg.port} {
-          # Deploys restart it, hold requests until it is back
-          lb_try_duration 30s
-        }
-      '';
+      ${domain} = {
+        upstream = "${cfg.hostname}:${toString cfg.port}";
+        extra-config = redirs;
+      };
     }
     # Only at the zone's apex, since below a subdomain (testing.ss13.tr) www would be two levels down,
     # where Cloudflare's free certificate doesn't reach
     // lib.optionalAttrs (domain == globals.cloudflare.zone.name) {
-      "http://www.${domain}".extraConfig = ''
+      "www.${domain}".extra-config = ''
         redir https://${domain}{uri} permanent
       '';
     };

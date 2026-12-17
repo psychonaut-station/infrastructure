@@ -96,12 +96,10 @@ in {
   ];
   systemd.services.caddy.serviceConfig.SupplementaryGroups = lib.mkIf with-tgs [group];
 
-  services.caddy.virtualHosts."http://${domain}" = {
+  psychonaut.http.sites.${domain} = {
     # BYOND fetches the resources over http
-    httpsOnly = false;
-    extraConfig = ''
-      encode gzip zstd
-
+    https-only = false;
+    extra-config = ''
       # The resources change with every deploy. Cloudflare asks again each time and gets a
       # 304 while they are unchanged.
       @rsc path */tgstation.zip

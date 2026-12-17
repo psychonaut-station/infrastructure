@@ -83,14 +83,10 @@ in {
     };
   };
 
-  services.caddy.virtualHosts."http://${domain}" = {
-    extraConfig = ''
-      reverse_proxy 127.0.0.1:${toString port} {
-        # Deploys restart the API, hold requests until it is back
-        lb_try_duration 10s
-      }
-    '';
-    logFormat = ''
+  psychonaut.http.sites.${domain} = {
+    upstream = "127.0.0.1:${toString port}";
+    try-duration = "10s";
+    log-format = ''
       format filter {
         # Caddy hides only Cookie and Authorization, not the API's key headers
         request>headers>X-Api-Key delete

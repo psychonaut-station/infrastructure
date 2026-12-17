@@ -90,6 +90,10 @@ in {
         response = curl(cdn, "/hello.txt")
         assert response.endswith("hello\n"), response
         assert header(response, "Access-Control-Allow-Origin") == "*"
+        # Every site compresses text, but not a zip
+        machine.succeed("seq 1000 > /var/lib/cdn/long.txt && cp /var/lib/cdn/long.txt /var/lib/cdn/long.zip")
+        assert header(curl(cdn, "/long.txt", "-H 'Accept-Encoding: zstd'"), "Content-Encoding") == "zstd"
+        assert header(curl(cdn, "/long.zip", "-H 'Accept-Encoding: zstd'"), "Content-Encoding") is None
         assert header(response, "X-Content-Type-Options") == "nosniff"
         response = curl(cdn, "/favicon.ico")
         assert header(response, "Location") == f"https://{website}/favicon.ico", response

@@ -1,7 +1,7 @@
 # Reverse proxy for the web services. Behind cloudflared (cloudflared.nix). Cloudflare terminates
 # TLS, so Caddy serves plain HTTP on localhost only and holds no certificates. Service modules add
-# their own virtualHosts as "http://<host>", with the host from globals.nix. cloudflared.nix routes
-# exactly these hosts to Caddy.
+# their sites to psychonaut.http.sites by domain, with the domain from globals.nix. cloudflared.nix
+# routes exactly these domains to Caddy.
 {
   config,
   lib,
@@ -10,33 +10,79 @@
 }: let
   inherit (globals.caddy) port metrics-port;
   inherit (config.services.caddy) logDir;
+  cfg = config.psychonaut.http;
+
+  site = domain: site: {
+    # One access log per site. A site adds to it (a format filter).
+    logFormat = lib.concatStringsSep "\n" (["output file ${logDir}/access-${domain}.log"] ++ lib.optional (site.log-format != "") site.log-format);
+    extraConfig = lib.concatStringsSep "\n" (
+      # Only types that shrink, for the tunnel. Cloudflare compresses for the visitor anyway.
+      ["encode gzip zstd\n"]
+      # cloudflared passes the visitor's scheme in X-Forwarded-Proto
+      ++ lib.optional site.https-only ''
+        @http header X-Forwarded-Proto http
+        redir @http https://{host}{uri} 308
+        header Strict-Transport-Security "max-age=31536000"
+      ''
+      ++ lib.optional (site.upstream != null) ''
+        reverse_proxy ${site.upstream} {
+          # Deploys restart it, hold requests until it is back
+          lb_try_duration ${site.try-duration}
+        }
+      ''
+      ++ [site.extra-config]
+    );
+  };
 in {
-  options.services.caddy.virtualHosts = lib.mkOption {
-    type = lib.types.attrsOf (lib.types.submodule ({config, ...}: {
-      options.httpsOnly = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = ''
-          Redirect what Cloudflare got over http to https, and send HSTS. The zone can't force
-          https for every host, since BYOND fetches the CDN's zip over http.
-        '';
+  options.psychonaut.http.sites = lib.mkOption {
+    type = lib.types.attrsOf (lib.types.submodule {
+      options = {
+        upstream = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          example = "127.0.0.1:8081";
+          description = "Where the site's requests go, on localhost. null for a site that only has extra-config.";
+        };
+        try-duration = lib.mkOption {
+          type = lib.types.str;
+          default = "30s";
+          description = "How long a request waits for the upstream while a deploy restarts it.";
+        };
+        https-only = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = ''
+            Redirect what Cloudflare got over http to https, and send HSTS. The zone can't force
+            https for every host, since some services can only work over http.
+          '';
+        };
+        extra-config = lib.mkOption {
+          type = lib.types.lines;
+          default = "";
+          description = "The site's own Caddyfile directives.";
+        };
+        log-format = lib.mkOption {
+          type = lib.types.lines;
+          default = "";
+          description = "Added to the site's access log block, after its output (a format filter).";
+        };
       };
-      config = {
-        # One access log per site, named after the host without the http:// prefix. A site adds
-        # to it (a format filter), mkForce null turns it off. No newline at the end, since lines
-        # puts one between this and the site's own.
-        logFormat = lib.mkBefore "output file ${logDir}/access-${lib.removePrefix "http://" config.hostName}.log";
-        # cloudflared passes the visitor's scheme in X-Forwarded-Proto
-        extraConfig = lib.mkIf config.httpsOnly (lib.mkBefore ''
-          @http header X-Forwarded-Proto http
-          redir @http https://{host}{uri} 308
-          header Strict-Transport-Security "max-age=31536000"
-        '');
-      };
-    }));
+    });
+    default = {};
+    description = "Sites Caddy serves behind the tunnel, by domain.";
   };
 
   config = {
+    assertions = let
+      # cloudflared routes only psychonaut.http.sites to Caddy
+      others = lib.subtractLists (["http://"] ++ map (domain: "http://${domain}") (lib.attrNames cfg.sites)) (lib.attrNames config.services.caddy.virtualHosts);
+    in [
+      {
+        assertion = others == [];
+        message = "services.caddy.virtualHosts has ${lib.concatStringsSep ", " others}, which cloudflared doesn't route. Declare them in psychonaut.http.sites.";
+      }
+    ];
+
     services.caddy = {
       enable = true;
       httpPort = port;
@@ -59,12 +105,15 @@ in {
           client_ip_headers Cf-Connecting-IP
         }
       '';
-      # Hostnames of the domain that no service claims
-      virtualHosts."http://" = {
-        logFormat = lib.mkForce null;
-        httpsOnly = false;
-        extraConfig = "respond 404";
-      };
+      virtualHosts =
+        lib.mapAttrs' (domain: value: lib.nameValuePair "http://${domain}" (site domain value)) cfg.sites
+        // {
+          # Hostnames of the domain that no service claims
+          "http://" = {
+            logFormat = null;
+            extraConfig = "respond 404";
+          };
+        };
       # Not a virtualHost, or cloudflared would route it
       extraConfig = ''
         http://:${toString metrics-port} {

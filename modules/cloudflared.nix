@@ -11,13 +11,7 @@
 }: let
   cfg = config.psychonaut.tunnel;
   caddy = "http://127.0.0.1:${toString globals.caddy.port}";
-  # The service modules' "http://<host>" sites, without Caddy's catch-all "http://"
-  hosts = lib.pipe config.services.caddy.virtualHosts [
-    lib.attrValues
-    (lib.concatMap (site: [site.hostName] ++ site.serverAliases))
-    (map (lib.removePrefix "http://"))
-    (lib.filter (host: host != ""))
-  ];
+  hosts = lib.attrNames config.psychonaut.http.sites;
   metrics-port = toString globals.cloudflared.metrics-port;
 in {
   imports = [./caddy.nix ./cloudflare-dns/options.nix];

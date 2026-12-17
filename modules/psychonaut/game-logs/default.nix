@@ -57,7 +57,7 @@ in {
   # From the unit, like the wiki's group. extraGroups would only reload Caddy
   systemd.services.caddy.serviceConfig.SupplementaryGroups = [group];
 
-  services.caddy.virtualHosts."http://${globals.website.domain}".extraConfig = ''
+  psychonaut.http.sites.${globals.website.domain}.extra-config = ''
     redir /logs /logs/ 308
 
     handle_path /logs/* {

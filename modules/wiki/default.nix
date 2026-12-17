@@ -180,12 +180,11 @@ in {
   # with it; extraGroups would only reload it, keeping the old groups.
   systemd.services.caddy.serviceConfig.SupplementaryGroups = ["mediawiki"];
 
-  services.caddy.virtualHosts."http://${domain}".extraConfig = let
+  psychonaut.http.sites.${domain}.extra-config = let
     # Entry points run by PHP and files served as they are. Everything else is a page title.
     php-files = ''^/(index|load|api|thumb|opensearch_desc|rest|img_auth)\.php'';
     static-files = ''^/(resources/(assets|lib|src)/|(skins|extensions)/.+\.(css|js|gif|jpg|jpeg|png|svg|wasm|ttf|woff|woff2)$)'';
   in ''
-    encode gzip zstd
     root ${cfg.finalPackage}/share/mediawiki
 
     @php path_regexp ${php-files}

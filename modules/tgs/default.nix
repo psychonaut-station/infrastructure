@@ -241,14 +241,9 @@ in {
     };
   };
 
-  services.caddy.virtualHosts."http://${globals.tgs.domain}" = {
-    extraConfig = ''
-      reverse_proxy 127.0.0.1:${toString globals.tgs.port} {
-        # Deploys restart it, hold requests until it is back
-        lb_try_duration 30s
-      }
-    '';
-    logFormat = ''
+  psychonaut.http.sites.${globals.tgs.domain} = {
+    upstream = "127.0.0.1:${toString globals.tgs.port}";
+    log-format = ''
       format filter {
         # GitHub's OAuth code, on the redirect back to the panel
         request>uri query {
