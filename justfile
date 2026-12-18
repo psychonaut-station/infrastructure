@@ -198,7 +198,7 @@ rotate host *names:
 
 # --- Cache ---
 
-# An attic token signed here with the host's key, flags as atticadm make-token's, pull and push on the host's cache when none, no expiry unless --validity: `just attic-token vm github-actions-pr --pull psychonaut | gh secret set ATTIC_TOKEN`
+# An attic token signed here with the host's key, flags as atticadm make-token's, pull and push on the host's cache when none, no expiry unless --validity: `just attic-token vm github-actions | gh secret set ATTIC_TOKEN --env attic-push`
 [group('cache')]
 [positional-arguments]
 attic-token host sub *flags:
@@ -218,7 +218,7 @@ attic-token host sub *flags:
     [[ -n $key ]]
     ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64=$key "$(dirname "$atticd")/atticadm" -f "$config" make-token --sub {{ quote(sub) }} "${validity[@]}" "$@"
 
-# Log in to a host's attic as server <host>, with the token given, asked for, or made here with -g (pull and push, as you); then `attic use` for Nix unless --no-use
+# Log in to a host's attic as server <host> for pushes, with the token given, asked for, or made here with -g (pull and push, as you); then `attic use` for Nix unless --no-use, through server <host>-read with no token
 [group('cache')]
 [arg("generate", short="g", long="generate", value="true")]
 [arg("use", long="no-use", value="false")]
@@ -231,12 +231,12 @@ attic-login host="vm" token="" generate="false" use="true":
       [[ -z $token ]] || { echo "a token or -g, not both" >&2; exit 1; }
       token=$({{ just_executable() }} attic-token {{ host }} "$(whoami)")
     elif [[ -z $token ]]; then
-      # Asked for, so it stays out of the shell's history
       read -rsp "Token: " token; echo
     fi
     attic login {{ host }} "$endpoint" "$token"
     if [[ {{ use }} == true ]]; then
-      attic use "{{ host }}:$cache"
+      attic login {{ host }}-read "$endpoint"
+      attic use "{{ host }}-read:$cache"
     fi
 
 # Push paths to a host's attic (after attic-login), the host's system when none is given
@@ -293,6 +293,6 @@ _hosts:
 _vpn host:
     @nix eval --raw --file globals.nix --apply 'g: (g "{{ host }}").vpn.address'
 
-# A host's attic cache and endpoint, from globals.nix
+# A host's attic cache and API endpoint (the push site), from globals.nix
 _attic host:
-    @nix eval --raw --file globals.nix --apply 'g: let a = (g "{{ host }}").attic; in "${a.cache} https://${a.domain}/"'
+    @nix eval --raw --file globals.nix --apply 'g: let a = (g "{{ host }}").attic; in "${a.cache} https://${a.push-domain}/"'

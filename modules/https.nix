@@ -23,7 +23,10 @@
       }
     }
   '';
-  site = domain: {upstream}: ''
+  site = domain: {
+    upstream,
+    extra-config,
+  }: ''
     https://${domain} {
       bind fd/3
       tls {
@@ -33,6 +36,7 @@
           disable_http_challenge
         }
       }
+      ${extra-config}
       reverse_proxy ${upstream}
     }
   '';
@@ -45,10 +49,17 @@ in {
   options.psychonaut.https = {
     sites = lib.mkOption {
       type = lib.types.attrsOf (lib.types.submodule {
-        options.upstream = lib.mkOption {
-          type = lib.types.str;
-          example = "127.0.0.1:8090";
-          description = "Where the site's requests go, on localhost.";
+        options = {
+          upstream = lib.mkOption {
+            type = lib.types.str;
+            example = "127.0.0.1:8090";
+            description = "Where the site's requests go, on localhost.";
+          };
+          extra-config = lib.mkOption {
+            type = lib.types.lines;
+            default = "";
+            description = "The site's own Caddyfile directives.";
+          };
         };
       });
       default = {};

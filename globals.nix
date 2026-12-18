@@ -46,13 +46,20 @@ in rec {
 
   mariadb.port = 3306;
 
-  # The Nix binary cache (modules/attic.nix)
-  attic = {
+  # The Nix binary cache (modules/attic.nix). Public, read through Cloudflare at domain,
+  # pushed to at push-domain, straight to the host since uploads are over Cloudflare's limit.
+  attic = rec {
     port = 8090;
     cache = "psychonaut";
+    # A path whose NAR nobody fetched for this long is deleted
+    retention-days = 30;
     domain = per-host {
       vm = "cache-testing.ss13.tr";
       prod = "cache.ss13.tr";
+    };
+    push-domain = per-host {
+      vm = "push.${domain}";
+      prod = "push.${domain}";
     };
   };
 

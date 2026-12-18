@@ -1,5 +1,6 @@
-# attic, a Nix binary cache, on the internet at globals.attic.domain over HTTPS
-# (modules/https.nix). Private, reading needs a token too.
+# attic, a Nix binary cache. Public, read through the tunnel at globals.attic.domain, where
+# Cloudflare keeps what it serves. Pushed to with a token at globals.attic.push-domain over HTTPS
+# (modules/https.nix), since attic uploads a NAR in one request, over Cloudflare's 100 MB limit.
 {
   config,
   lib,
@@ -12,8 +13,9 @@
   stateDir = "/var/lib/atticd";
   local = "http://127.0.0.1:${toString attic.port}/";
   toml = pkgs.formats.toml {};
+  day = 86400;
 in {
-  imports = [./https.nix ./backup/options.nix];
+  imports = [./https.nix ./caddy.nix ./backup/options.nix];
 
   # ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64, the key its tokens are signed with
   age.secrets.attic-env.file = globals.secrets.attic-env;
@@ -23,9 +25,11 @@ in {
     environmentFile = config.age.secrets.attic-env.path;
     settings = {
       listen = "127.0.0.1:${toString attic.port}";
-      api-endpoint = "https://${attic.domain}/";
-      # A path neither pushed nor pulled for this long is deleted
-      garbage-collection.default-retention-period = "30 days";
+      api-endpoint = "https://${attic.push-domain}/";
+      # What `attic use` points Nix at
+      substituter-endpoint = "https://${attic.domain}/";
+      # Counted from its push or the last fetch of its NAR, a narinfo doesn't count
+      garbage-collection.default-retention-period = "${toString attic.retention-days} days";
     };
   };
 
@@ -39,7 +43,7 @@ in {
 
   systemd.services.atticd.serviceConfig = {
     DynamicUser = lib.mkForce false;
-    # The cache is private, systemd's default is 0755
+    # systemd's default is 0755
     StateDirectoryMode = "0700";
     # Only the proxy reaches it
     IPAddressDeny = "any";
@@ -52,9 +56,10 @@ in {
   # The path stays the same, so a new key alone wouldn't restart it
   systemd.services.atticd.restartTriggers = [config.age.secrets.attic-env.file];
 
-  # Makes the cache on a fresh host, private, so no token needs create-cache
+  # Makes the cache on a fresh host, so no token needs create-cache, and keeps it public, which
+  # the read site below relies on
   systemd.services.attic-cache = {
-    description = "Create attic's cache when it is missing";
+    description = "Create attic's cache when it is missing and keep it public";
     requires = ["atticd.service"];
     after = ["atticd.service"];
     wantedBy = ["multi-user.target"];
@@ -63,9 +68,15 @@ in {
     script = ''
       settings=${toml.generate "attic-server.toml" config.services.atticd.settings}
       token=$(atticadm -f "$settings" make-token --sub attic-cache --validity 1m \
-        --pull ${attic.cache} --create-cache ${attic.cache})
+        --pull ${attic.cache} --create-cache ${attic.cache} --configure-cache ${attic.cache} \
+        --configure-cache-retention ${attic.cache})
       attic login local ${local} "$token"
-      attic cache info local:${attic.cache} > /dev/null || attic cache create local:${attic.cache}
+      # configure sends the retention period by default if not given
+      if attic cache info local:${attic.cache} > /dev/null; then
+        attic cache configure local:${attic.cache} --public
+      else
+        attic cache create local:${attic.cache} --public
+      fi
     '';
     serviceConfig =
       import ../lib/hardening.nix {
@@ -106,7 +117,50 @@ in {
       };
   };
 
-  psychonaut.https.sites.${attic.domain}.upstream = "127.0.0.1:${toString attic.port}";
+  psychonaut.https.sites.${attic.push-domain} = {
+    upstream = "127.0.0.1:${toString attic.port}";
+    # Only the API, which the client pushes through. Reads go through Cloudflare
+    extra-config = ''
+      @cache not path /_api/*
+      respond @cache 404
+    '';
+  };
+
+  # Only what Nix reads from a binary cache. Cloudflare keeps the answers by the cache rule
+  # and this site's Cache-Control.
+  psychonaut.http.sites.${attic.domain}.extra-config = ''
+    @read {
+      method GET HEAD
+      path /${attic.cache}/nix-cache-info /${attic.cache}/*.narinfo /${attic.cache}/nar/*
+      expression `{query} == ""`
+    }
+    handle @read {
+      # Under attic's retention, so Cloudflare never keeps a NAR attic has dropped or would drop
+      @nar path /${attic.cache}/nar/*
+      header @nar {
+        Cache-Control "public, max-age=${toString (attic.retention-days * day * 2 / 3)}"
+        match status 2xx
+      }
+      # A narinfo for an hour, so a path GC'd here doesn't stay long
+      @info not path /${attic.cache}/nar/*
+      header @info {
+        Cache-Control "public, max-age=3600"
+        match status 2xx
+      }
+      # Errors aren't kept, or a path pushed after a 404 would stay missing
+      header {
+        Cache-Control no-store
+        match status 4xx 5xx
+      }
+      reverse_proxy 127.0.0.1:${toString attic.port} {
+        # Never authenticate through public, no matter what
+        header_up -Authorization
+      }
+    }
+    handle {
+      respond 404
+    }
+  '';
 
   environment.persistence.${globals.persist.system}.directories = [
     {

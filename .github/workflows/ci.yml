@@ -29,7 +29,7 @@ jobs:
     permissions:
       contents: read
     # attic-push holds the token that can push to the cache. GitHub gives it only to runs on master,
-    # by the environment's own rule, since any branch can change this file. Others only read.
+    # by the environment's own rule, since any branch can change this file. The cache is public.
     environment: ${{ github.ref == 'refs/heads/master' && 'attic-push' || '' }}
     outputs:
       report: ${{ steps.report.outputs.report }}
@@ -50,14 +50,12 @@ jobs:
             echo "No base to compare with"
             exit 0
           fi
+
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
 
-          # 1 when it changed, more on an error
           git diff --quiet "$BASE" HEAD -- flake.lock || rc=$?
           case ${rc:-0} in
-            1)
-              echo "changed=true" >> "$GITHUB_OUTPUT"
-              ;;
+            1) echo "changed=true" >> "$GITHUB_OUTPUT" ;;
             0) ;;
             *) exit "$rc" ;;
           esac
@@ -76,15 +74,33 @@ jobs:
           github_access_token: ${{ github.token }}
 
       - name: Use the attic cache
-        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        if: ${{ vars.ATTIC_ENDPOINT != '' }}
+        env:
+          ENDPOINT: ${{ vars.ATTIC_ENDPOINT }}
+          CACHE: ${{ vars.ATTIC_CACHE }}
+        run: |
+          # attic-client from our nixpkgs, the server's version.
+          attic() { nix run --inputs-from . nixpkgs#attic-client -- "$@"; }
+          attic login read "$ENDPOINT"
+          attic use "read:$CACHE"
+
+      # Its post step pushes what the run built
+      - name: Push to the attic cache
+        if: ${{ github.ref == 'refs/heads/master' }}
         uses: ryanccn/attic-action@dc99f5eb1d5c0495aa26f7b56337b30011fa153e # v0.5.2
         with:
           endpoint: ${{ vars.ATTIC_ENDPOINT }}
           cache: ${{ vars.ATTIC_CACHE }}
-          token: ${{ github.ref == 'refs/heads/master' && secrets.ATTIC_TOKEN || secrets.ATTIC_PULL_TOKEN }}
-          skip-push: ${{ github.ref != 'refs/heads/master' }}
-          # attic-client from our nixpkgs, the server's version
+          token: ${{ secrets.ATTIC_TOKEN }}
+          skip-use: true
           inputs-from: .
+          # Fetched sources, downloads and the npm packages bun2nix unpacks for every
+          # platform, which only a build reads and is quick to get again. One an output
+          # needs at runtime still goes, attic pushes each path's closure.
+          exclude-paths: |
+            -source$
+            -bun-pkg-
+            \.(tar\.gz|tgz|tar\.xz|zip|crate)$
 
       # Lints and every host's evaluation (checks/).
       - name: Run checks
@@ -170,7 +186,7 @@ jobs:
           tests=$RUNNER_TEMP/tests.json
 
           {
-            echo "For $SHA."
+            echo "For [$SHA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$SHA)."
             echo
             echo "### Checks"
             if [[ -n $CHECKS ]]; then
