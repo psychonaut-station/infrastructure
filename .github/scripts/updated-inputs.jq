@@ -24,11 +24,11 @@ def same_repository($a; $b):
 # Linked to GitHub's compare page when both revisions are in the same repository
 def change($old; $new):
   if same_repository($old; $new) then
-    "[`\($old | short_rev)`...`\($new | short_rev)`](https://github.com/\($new.owner)/\($new.repo)/compare/\($old.rev)...\($new.rev))"
+    " - [`\($old | short_rev)`...`\($new | short_rev)`](https://github.com/\($new.owner)/\($new.repo)/compare/\($old.rev)...\($new.rev))"
   else
-    "`\($old | short_rev)` → `\($new | short_rev)`"
+    " - `\($old | short_rev)` → `\($new | short_rev)`"
   end
-  + " (\($old | date) → \($new | date))";
+  + " - \($old | date) → \($new | date)";
 
 ($old[0] | locked_inputs) as $before
 | ($new[0] | locked_inputs) as $after
@@ -36,10 +36,10 @@ def change($old; $new):
 | $before[$name] as $was
 | $after[$name] as $is
 | select($was != $is)
-| "- [ ] `\($name)` "
+| "- [ ] \($name)"
   + (
-    if $was == null then "added at `\($is | short_rev)` (\($is | date))"
-    elif $is == null then "removed"
+    if $was == null then " - added at `\($is | short_rev)` - \($is | date)"
+    elif $is == null then " - removed"
     else change($was; $is)
     end
   )

@@ -40,7 +40,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Find whether flake.lock changed
+      - name: Find whether flake lock changed
         id: lock
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -102,7 +102,6 @@ jobs:
             -bun-pkg-
             \.(tar\.gz|tgz|tar\.xz|zip|crate)$
 
-      # Lints and every host's evaluation (checks/).
       - name: Run checks
         id: check
         run: |
@@ -140,9 +139,8 @@ jobs:
           jq -c . <<< "$diffs" > "$RUNNER_TEMP/diffs.json"
           echo "failed=${failed[*]}" >> "$GITHUB_OUTPUT"
 
-      # Every test in tests/, one at a time. A test that passed before
-      # with the same inputs comes from the cache, not run again.
-      - name: VM tests
+      # A test that passed before with the same inputs comes from the cache.
+      - name: Run VM tests
         id: tests
         run: |
           if [[ ! -w /dev/kvm ]]; then

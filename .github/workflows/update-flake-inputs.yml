@@ -13,6 +13,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   update:
     runs-on: ubuntu-26.04
@@ -61,10 +65,12 @@ jobs:
           list=$(jq -nr --slurpfile old "$RUNNER_TEMP/old.lock" --slurpfile new flake.lock -f .github/scripts/updated-inputs.jq)
 
           cat > "$RUNNER_TEMP/body.md" << EOF
-          This is an automated pull request to update the flake inputs to their newest versions.
-          ### Updated inputs
+          This is an automated pull request to update the flake inputs to their latest versions.
+
+          The following inputs have updated:
+
           $list
-          ---
+
           [CI]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/ci.yml) comments the packages that changed on each host and the tests' results.
           If colmena or another tool changed, update yours or use \`nix develop\`.
           EOF
@@ -82,7 +88,7 @@ jobs:
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           token: ${{ steps.app-token-generation.outputs.token }}
-          branch: actions/update-flake-inputs
+          branch: workflow/update-flake-inputs/${{ github.ref_name }}
           author: ${{ vars.APP_ACTOR }} <${{ vars.APP_ACTOR_ID }}+${{ vars.APP_ACTOR }}@users.noreply.github.com>
           title: Update flake inputs
           body-path: ${{ runner.temp }}/body.md
