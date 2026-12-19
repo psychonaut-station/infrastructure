@@ -18,8 +18,6 @@ in {
         ../modules/wireguard.nix
         ../modules/mariadb.nix
       ];
-      # Like the hosts, WireGuard needs it
-      networking.useNetworkd = true;
     };
 
     # Somewhere on the internet, and a VPN client once the test sets up its interface

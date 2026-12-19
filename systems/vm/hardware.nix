@@ -32,7 +32,6 @@ in {
 
   # The provider has no DHCP. Matched by MAC, so it doesn't depend on the name.
   networking.useDHCP = false;
-  networking.useNetworkd = true;
   systemd.network.networks."10-wan" = {
     matchConfig.MACAddress = mac;
     address = ["5.10.223.246/24"];

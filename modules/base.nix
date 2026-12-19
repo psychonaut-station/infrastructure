@@ -21,6 +21,7 @@
 
   # Each module declares its open ports next to the service, NixOS merges the lists.
   # Full list: nix eval .#nixosConfigurations.<host>.config.networking.firewall
+  networking.useNetworkd = true;
   networking.nftables.enable = true;
   networking.firewall = {
     enable = true;
