@@ -60,6 +60,8 @@ jobs:
           nix flake update --commit-lock-file "${inputs[@]}"
 
       - name: List updated inputs
+        env:
+          TRIGGERED_BY: ${{ github.event_name == 'workflow_dispatch' && format('Triggered by @{0}', github.triggering_actor) || '' }}
         run: |
           git show "$GITHUB_SHA:flake.lock" > "$RUNNER_TEMP/old.lock"
 
@@ -76,6 +78,11 @@ jobs:
           If colmena or another tool changed, update yours or use \`nix develop\`.
           EOF
 
+          if [[ -n "$TRIGGERED_BY" ]]; then
+            echo >> "$RUNNER_TEMP/body.md"
+            echo "$TRIGGERED_BY" >> "$RUNNER_TEMP/body.md"
+          fi
+
       - name: Generate App Token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app-token-generation
@@ -91,5 +98,5 @@ jobs:
           token: ${{ steps.app-token-generation.outputs.token }}
           branch: workflow/update-flake-inputs/${{ github.ref_name }}
           author: ${{ vars.APP_ACTOR }} <${{ vars.APP_ACTOR_ID }}+${{ vars.APP_ACTOR }}@users.noreply.github.com>
-          title: Update flake inputs
+          title: ${{ github.event_name == 'schedule' && 'Weekly' || 'Manual' }} update of flake inputs
           body-path: ${{ runner.temp }}/body.md
