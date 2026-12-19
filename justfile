@@ -47,7 +47,7 @@ lint:
     actionlint
     zizmor --offline --persona pedantic .github
 
-# The flake's checks (checks/: lint and integrity) and every host's eval
+# The flake's checks (checks/: lint, integrity and unit) and every host's eval
 [group('check')]
 check:
     nix flake check

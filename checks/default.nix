@@ -1,5 +1,5 @@
-# The flake's checks, run by `nix flake check`: lint (style and static analysis) and integrity
-# (the repository's rules and our scripts' behavior).
+# The flake's checks, run by `nix flake check`, in three groups. lint is style and static analysis,
+# integrity the repository's own state and unit our scripts' behavior.
 {
   pkgs,
   self,
@@ -12,4 +12,4 @@
     '';
   args = {inherit pkgs check;};
 in
-  import ./lint args // import ./integrity args
+  import ./lint args // import ./integrity args // import ./unit args
