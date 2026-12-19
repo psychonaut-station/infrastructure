@@ -104,6 +104,7 @@ in {
       # 304 while they are unchanged.
       @rsc path */tgstation.zip
       header @rsc Cache-Control no-cache
+
       # A day for the rest, but not for errors, which Cloudflare would keep as long
       @other not path */tgstation.zip
       header @other {
@@ -122,22 +123,26 @@ in {
 
       redir /favicon.ico https://${globals.website.domain}/favicon.ico permanent
 
-      handle_path /pictures* {
+      redir /pictures /pictures/ permanent
+      handle_path /pictures/* {
         root * ${mounted}/picture_logs
-        file_server browse
+        file_server {
+          browse ${./browse.html}
+        }
       }
 
-      handle_path /character-logs* {
+      redir /character-logs /character-logs/ permanent
+      handle_path /character-logs/* {
         root * ${mounted}/character_logs
-        file_server browse
+        file_server {
+          browse ${./browse.html}
+        }
       }
 
-      # /<ckey>/<name>.png from <first letter>/<ckey>/character_images/ in the saves. The regexp
-      # sees the decoded path and rewrite decodes its result again, so a name holding %2F (sent
-      # as %252F) became a slash, and ? or # cut off the .png: ..%252Fpreferences.json%3F.png
-      # served the saves, any player's. Hence no %, ? or # in a name.
-      handle_path /characters* {
-        @image path_regexp image ^/(?P<player>(?P<first>\w)\w+)/(?P<name>[^/%?#]+)\.png$
+      # /<ckey>/<name>.png, from <first letter>/<ckey>/character_images/ in the saves. Only what
+      # the game allows in a name, and no #, because rewrite decodes it a second time.
+      handle_path /characters/* {
+        @image path_regexp image `^/(?P<player>(?P<first>\w)\w+)/(?P<name>[A-Za-z0-9 '.~@$&+-]+)\.png$`
         handle @image {
           rewrite * /{re.image.first}/{re.image.player}/character_images/{re.image.name}.png
           root * ${mounted}/player_saves

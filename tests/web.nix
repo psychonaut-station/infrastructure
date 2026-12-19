@@ -43,6 +43,7 @@ in {
     import json
     import re
     import shlex
+    import urllib.parse
 
     def curl(host, path, *options):
         """Headers and body"""
@@ -128,9 +129,13 @@ in {
         # Double-encoded slash, with ? or # cutting off the .png
         assert status(cdn, "/characters/foo/..%252Fpreferences.json%3F.png") == 400
         assert status(cdn, "/characters/foo/..%252Fpreferences.json%23.png") == 400
-        # Names with spaces and Turkish letters still work
-        as_tgs("echo spaced > '${game-data}/player_saves/f/foo/character_images/Hüsnü Sarı.png'")
-        assert curl(cdn, "/characters/foo/H%C3%BCsn%C3%BC%20Sar%C4%B1.png").endswith("spaced\n")
+        # Every character a name can hold, and nothing else
+        name = "O'Neil-Smith Jr. 2+2 ~@$&"
+        as_tgs(f"echo valid > {shlex.quote(f'${game-data}/player_saves/f/foo/character_images/{name}.png')}")
+        encoded = urllib.parse.quote(name, safe="")
+        assert curl(cdn, f"/characters/foo/{encoded}.png").endswith("valid\n")
+        as_tgs("echo invalid > '${game-data}/player_saves/f/foo/character_images/Hüsnü.png'")
+        assert status(cdn, "/characters/foo/H%C3%BCsn%C3%BC.png") == 400
         # The same Caddy, the mount reached it without a restart
         assert machine.succeed("systemctl show -P MainPID caddy.service") == caddy_pid
 

@@ -79,7 +79,9 @@ in {
         X-Content-Type-Options nosniff
       }
 
-      file_server browse
+      file_server {
+        browse ${../cdn/browse.html}
+      }
     }
   '';
 }
