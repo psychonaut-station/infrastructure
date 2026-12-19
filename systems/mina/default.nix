@@ -87,7 +87,7 @@
   # Under the ~1.2 GB available with everything running
   systemd.services.phpfpm-mediawiki.serviceConfig.MemoryMax = "768M";
 
-  networking.hostName = "psychonaut-vm";
+  networking.hostName = "psychonaut-mina";
   # Marks the ZFS pool as this host's. Random, unique per host, never changed.
   networking.hostId = "ad0a83d2";
   system.stateVersion = "26.11";

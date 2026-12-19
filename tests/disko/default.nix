@@ -43,7 +43,7 @@ in
       networking.hostId = hostId;
     };
     inherit (installed) extendModules;
-    # disko's 4 GiB disks don't hold vm's 4 GiB swap and a pool
+    # disko's 4 GiB disks don't hold mina's 4 GiB swap and a pool
     extraInstallerConfig.virtualisation.emptyDiskImages = lib.mkForce (map (_: 8192) disks);
     # disko sets GRUB's devices for the test's disks, which mirroredBoots refuses (it installs to
     # each of its own)

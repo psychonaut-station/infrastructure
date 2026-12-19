@@ -1,6 +1,6 @@
 # Restoring a host from its backup
 
-How to bring a host's data back from its B2 backup: the databases, the game server (TGS), the wiki, the round logs and the CDN. The steps are the same on a freshly installed host (see [install-vm.md](install-vm.md)) and on a running one that should go back to an earlier state.
+How to bring a host's data back from its B2 backup: the databases, the game server (TGS), the wiki, the round logs and the CDN. The steps are the same on a freshly installed host (see [install-mina.md](install-mina.md)) and on a running one that should go back to an earlier state.
 
 > [!WARNING]
 > A restore replaces the services' data with the snapshot's. Whatever they wrote after the snapshot is lost.
@@ -56,7 +56,7 @@ just option psychonaut.backup.skip $HOST
 
 ## 2. Requirements
 
-- The host is installed and its services run. On a fresh install, follow [install-vm.md](install-vm.md) up to its first boot and VPN, and **don't create a TGS instance in the panel**: the restored database brings the instances back.
+- The host is installed and its services run. On a fresh install, follow [install-mina.md](install-mina.md) up to its first boot and VPN, and **don't create a TGS instance in the panel**: the restored database brings the instances back.
 - `just ssh $HOST` works over the VPN.
 - The host reads its own repository with `restic-b2`, which takes the B2 key and the restic password from its decrypted secrets. To read a repository without its host, see [10](#10-the-hosts-identity).
 - No backup runs meanwhile. The B2 job starts daily at 06:30 UTC with a fresh dump, which would catch the databases half imported. Restore at another time, or stop its timer for the duration:
@@ -72,7 +72,7 @@ just option psychonaut.backup.skip $HOST
 From the repository's root:
 
 ```sh
-HOST=vm
+HOST=mina
 just snapshots $HOST
 ```
 
@@ -238,7 +238,7 @@ The server config (`Configuration/GameStaticFiles/config`) comes back without it
 
 ## 10. The host's identity
 
-The steps above restore the services' data, not the host's identity: a fresh install makes a new host key, age identity, machine-id and WireGuard keys. To install a host with its old identity instead (no rekey, the VPN peers keep the host's key and their preshared keys), take them out of the snapshot on your machine before the install, then follow [install-vm.md](install-vm.md) with these files in place of new ones (its tip in step 4).
+The steps above restore the services' data, not the host's identity: a fresh install makes a new host key, age identity, machine-id and WireGuard keys. To install a host with its old identity instead (no rekey, the VPN peers keep the host's key and their preshared keys), take them out of the snapshot on your machine before the install, then follow [install-mina.md](install-mina.md) with these files in place of new ones (its tip in step 4).
 
 From the repository's root, inside the dev shell (`restic` comes with it). Your own key decrypts the host's B2 key and restic password:
 

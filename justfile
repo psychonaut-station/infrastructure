@@ -1,6 +1,6 @@
 #!/usr/bin/env just --justfile
 
-# Common commands for this repo. `just` lists them. Most take a host, `vm` when left out.
+# Common commands for this repo. `just` lists them. Most take a host, `mina` when left out.
 # Commands that reach a host connect over the VPN as deploy.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
@@ -15,7 +15,7 @@ default:
 
 # Evaluate a host's whole system (the quickest check)
 [group('check')]
-eval host="vm":
+eval host="mina":
     nix eval --raw .#nixosConfigurations.{{ host }}.config.system.build.toplevel.drvPath; echo
 
 # Evaluate every host
@@ -29,9 +29,9 @@ eval-all:
       echo "$h: $drv"
     done
 
-# One option's value as JSON, e.g. `just option networking.firewall.allowedTCPPorts prod`
+# One option's value as JSON, e.g. `just option networking.firewall.allowedTCPPorts celeste`
 [group('check')]
-option path host="vm":
+option path host="mina":
     nix eval --json .#nixosConfigurations.{{ host }}.config.{{ path }}; echo
 
 # Format with alejandra
@@ -56,7 +56,7 @@ check:
 [group('check')]
 [arg("push", long="no-push", value="false")]
 [arg("cache", long="cache")]
-test push="true" cache="vm" *names:
+test push="true" cache="mina" *names:
     #!/usr/bin/env bash
     set -euo pipefail
     read -ra names <<< {{ quote(names) }}
@@ -87,28 +87,28 @@ test-interactive name:
 
 # Build here and activate. goal: switch, boot, test, build, dry-activate; flags go to colmena (e.g. --reboot)
 [group('deploy')]
-deploy host="vm" goal="switch" *flags:
+deploy host="mina" goal="switch" *flags:
     #!/usr/bin/env bash
     set -euo pipefail
-    if [[ "{{ host }}" == prod && "{{ goal }}" != dry-activate && "{{ goal }}" != build ]]; then
-      read -rp "{{ goal }} on prod? [y/N] " answer
+    if [[ "{{ host }}" == celeste && "{{ goal }}" != dry-activate && "{{ goal }}" != build ]]; then
+      read -rp "{{ goal }} on celeste? [y/N] " answer
       [[ "$answer" == y ]] || exit 1
     fi
     colmena apply --on {{ host }} {{ goal }} {{ flags }}
 
 # Show which units a deploy would restart or reload, change nothing
 [group('deploy')]
-dry host="vm":
+dry host="mina":
     colmena apply --on {{ host }} dry-activate
 
 # Build a host's system without deploying
 [group('deploy')]
-build host="vm":
+build host="mina":
     colmena apply --on {{ host }} build
 
 # Is the working tree deployed? Compares the built path with the host's current system
 [group('deploy')]
-deployed host="vm":
+deployed host="mina":
     #!/usr/bin/env bash
     set -euo pipefail
     local=$(nix eval --raw .#nixosConfigurations.{{ host }}.config.system.build.toplevel.outPath)
@@ -129,7 +129,7 @@ update *inputs:
 
 # Packages whose version changed between a ref's flake.lock and the working tree's, e.g. after `just update nixpkgs`. Builds both systems from the working tree, so only the lock differs
 [group('deploy')]
-lock-diff host="vm" ref="HEAD":
+lock-diff host="mina" ref="HEAD":
     #!/usr/bin/env bash
     set -euo pipefail
     old_lock=$(mktemp --suffix=.lock)
@@ -163,7 +163,7 @@ install host ip dir user="root" build="local" key="":
 
 # --- Secrets ---
 
-# Edit (or create) a secret: `just secret-edit vm api-key`
+# Edit (or create) a secret: `just secret-edit mina api-key`
 [group('secrets')]
 [working-directory('secrets')]
 secret-edit host name:
@@ -200,7 +200,7 @@ rotate host *names:
 
 # --- Cache ---
 
-# An attic token signed here with the host's key, flags as atticadm make-token's, pull and push on the host's cache when none, no expiry unless --validity: `just attic-token vm github-actions | gh secret set ATTIC_TOKEN --env attic-push`
+# An attic token signed here with the host's key, flags as atticadm make-token's, pull and push on the host's cache when none, no expiry unless --validity: `just attic-token mina github-actions | gh secret set ATTIC_TOKEN --env attic-push`
 [group('cache')]
 [positional-arguments]
 attic-token host sub *flags:
@@ -224,7 +224,7 @@ attic-token host sub *flags:
 [group('cache')]
 [arg("generate", short="g", long="generate", value="true")]
 [arg("use", long="no-use", value="false")]
-attic-login host="vm" token="" generate="false" use="true":
+attic-login host="mina" token="" generate="false" use="true":
     #!/usr/bin/env bash
     set -euo pipefail
     read -r cache endpoint <<< "$({{ just_executable() }} _attic {{ host }})"
@@ -243,7 +243,7 @@ attic-login host="vm" token="" generate="false" use="true":
 
 # Push paths to a host's attic (after attic-login), the host's system when none is given
 [group('cache')]
-attic-push host="vm" *paths:
+attic-push host="mina" *paths:
     #!/usr/bin/env bash
     set -euo pipefail
     read -r cache _ <<< "$({{ just_executable() }} _attic {{ host }})"
@@ -257,34 +257,34 @@ attic-push host="vm" *paths:
 
 # SSH into a host over the VPN, or run a command there
 [group('host')]
-ssh host="vm" user="deploy" *cmd:
+ssh host="mina" user="deploy" *cmd:
     ssh -t {{ user }}@$({{ just_executable() }} _vpn {{ host }}) {{ cmd }}
 
 # Failed units on a host
 [group('host')]
-failed host="vm":
+failed host="mina":
     ssh deploy@$({{ just_executable() }} _vpn {{ host }}) systemctl --failed
 
-# Follow a unit's journal: `just logs vm caddy`
+# Follow a unit's journal: `just logs mina caddy`
 [group('host')]
 logs host unit:
     ssh -t deploy@$({{ just_executable() }} _vpn {{ host }}) journalctl -f -u {{ unit }}
 
 # Follow today's TGS job log in less: Ctrl+C stops following to scroll and search, F follows again, q quits
 [group('host')]
-tgs-log host="vm":
+tgs-log host="mina":
     ssh -t deploy@$({{ just_executable() }} _vpn {{ host }}) 'sudo less -R +F /var/log/tgstation-server/tgs-$(date +%Y%m%d).log'
 
 # --- Backup ---
 
 # Run the B2 backup now (dump first), waits until it ends
 [group('backup')]
-backup host="vm":
+backup host="mina":
     ssh deploy@$({{ just_executable() }} _vpn {{ host }}) sudo systemctl start restic-backups-b2
 
 # List the host's snapshots in B2
 [group('backup')]
-snapshots host="vm":
+snapshots host="mina":
     ssh deploy@$({{ just_executable() }} _vpn {{ host }}) sudo restic-b2 snapshots
 
 # Every host, from systems/default.nix

@@ -93,7 +93,7 @@ let
     "attic-env"
   ];
 
-  prod = [
+  celeste = [
     # A Cloudflare API token (modules/cloudflare-dns) the host keeps its DNS records with, a bare
     # value. Made from the "Edit zone DNS" template with only Zone, DNS, Edit, limited to the zone
     # (globals.cloudflare.zone). It can still change any record in the zone, so a test host
@@ -106,8 +106,8 @@ let
   ];
 
   hosts = {
-    vm = common;
-    prod = common ++ prod;
+    celeste = common ++ celeste;
+    mina = common;
   };
 
   rules = host:
@@ -118,8 +118,8 @@ let
 in
   # One attribute per file, every host's in one set, as the agenix CLI reads it:
   #   {
-  #     "vm/monitor-password.age".publicKeys = [keys.users.sefa.age keys.systems.vm.age];
-  #     "prod/monitor-password.age".publicKeys = [keys.users.sefa.age keys.systems.prod.age];
+  #     "mina/monitor-password.age".publicKeys = [keys.users.sefa.age keys.systems.mina.age];
+  #     "celeste/monitor-password.age".publicKeys = [keys.users.sefa.age keys.systems.celeste.age];
   #     ...
   #   }
   builtins.listToAttrs (builtins.concatLists (builtins.attrValues (builtins.mapAttrs rules hosts)))

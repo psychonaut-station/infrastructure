@@ -93,7 +93,7 @@ if rotated api-dev-key || rotated api-exposed-key; then
 fi
 if rotated api-exposed-key; then
   cat <<'EOF'
-- Where the game sends the exposed key too (APITOKEN in its secret-entries, prod), it
+- Where the game sends the exposed key too (APITOKEN in its secret-entries, celeste), it
   takes the new one at the end of the round, when its config is written. Until then the API refuses the game's calls, so
   deploy between rounds or end the round.
 EOF

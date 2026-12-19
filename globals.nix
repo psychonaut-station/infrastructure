@@ -54,12 +54,12 @@ in rec {
     # A path whose NAR nobody fetched for this long is deleted
     retention-days = 30;
     domain = per-host {
-      vm = "cache-testing.ss13.tr";
-      prod = "cache.ss13.tr";
+      celeste = "cache.ss13.tr";
+      mina = "cache-testing.ss13.tr";
     };
     push-domain = per-host {
-      vm = "push.${domain}";
-      prod = "push.${domain}";
+      celeste = "push.${domain}";
+      mina = "push.${domain}";
     };
   };
 
@@ -98,8 +98,8 @@ in rec {
   website = {
     port = 3001;
     domain = per-host {
-      vm = "testing.ss13.tr";
-      prod = "ss13.tr";
+      celeste = "ss13.tr";
+      mina = "testing.ss13.tr";
     };
     redirs = {
       discord = "https://discord.com/invite/gWJUzPG599 307";
@@ -113,31 +113,31 @@ in rec {
   # The Discord bot's application and the server it serves (modules/psychonaut/bot).
   bot = {
     application-id = per-host {
-      vm = "1221854290226970786";
-      prod = "1220007595834605718";
+      celeste = "1220007595834605718";
+      mina = "1221854290226970786";
     };
     guild-id = per-host {
-      vm = "605154109452189717";
-      prod = "913790339557494845";
+      celeste = "913790339557494845";
+      mina = "605154109452189717";
     };
     channels = {
       verify = per-host {
-        vm = "864092758025568257";
-        prod = "1287804692759445574";
+        celeste = "1287804692759445574";
+        mina = "864092758025568257";
       };
       submissions = per-host {
-        vm = "1300782796482154538";
-        prod = "1299861982425649173";
+        celeste = "1299861982425649173";
+        mina = "1300782796482154538";
       };
     };
     submission = {
       role = per-host {
-        vm = "1284510448351318161";
-        prod = "913826227142418482";
+        celeste = "913826227142418482";
+        mina = "1284510448351318161";
       };
       help-thread = per-host {
-        vm = "1571256096927256697";
-        prod = "1405611179404955758";
+        celeste = "1405611179404955758";
+        mina = "1571256096927256697";
       };
       questions = [
         "BYOND ckeyiniz (küçük harflerle bitişik olan) nedir, kullandığınız başka hesaplar var mı?"
@@ -153,13 +153,13 @@ in rec {
   api = {
     port = 8081;
     domain = per-host {
-      vm = "api-testing.ss13.tr";
-      prod = "api.ss13.tr";
+      celeste = "api.ss13.tr";
+      mina = "api-testing.ss13.tr";
     };
     database = "api";
     patreon-role = per-host {
-      vm = "1572343641333309450";
-      prod = "1185650476742619186";
+      celeste = "1185650476742619186";
+      mina = "1572343641333309450";
     };
   };
 
@@ -175,22 +175,22 @@ in rec {
   # MediaWiki (modules/wiki)
   wiki = {
     domain = per-host {
-      vm = "wiki-testing.ss13.tr";
-      prod = "wiki.ss13.tr";
+      celeste = "wiki.ss13.tr";
+      mina = "wiki-testing.ss13.tr";
     };
     name = "Psychonaut Station Wiki";
   };
 
   # Public files the website links to (modules/psychonaut/cdn)
   cdn.domain = per-host {
-    vm = "cdn-testing.ss13.tr";
-    prod = "cdn.ss13.tr";
+    celeste = "cdn.ss13.tr";
+    mina = "cdn-testing.ss13.tr";
   };
 
   # The host's public IPv4, where players connect
   public-address = per-host {
-    vm = "5.10.223.246";
-    prod = "88.99.198.158";
+    celeste = "88.99.198.158";
+    mina = "5.10.223.246";
   };
 
   # The address to deploy to, where Colmena connects to the SSH server.
@@ -209,13 +209,13 @@ in rec {
     root-path = "/var/lib/tgstation-server";
     instances-path = "${root-path}/instances";
     domain = per-host {
-      vm = "tgs-testing.ss13.tr";
-      prod = "tgs.ss13.tr";
+      celeste = "tgs.ss13.tr";
+      mina = "tgs-testing.ss13.tr";
     };
     oauth.github = {
       client-id = per-host {
-        vm = "Ov23liubrBLhkAaKQqZk";
-        prod = "Ov23li89ahlnnEJHdEEK";
+        celeste = "Ov23li89ahlnnEJHdEEK";
+        mina = "Ov23liubrBLhkAaKQqZk";
       };
     };
   };
@@ -224,15 +224,15 @@ in rec {
     interface = "wg0";
     port = 51820;
     address = per-host {
-      vm = "10.248.0.1";
-      prod = "10.249.0.1";
+      celeste = "10.249.0.1";
+      mina = "10.248.0.1";
     };
     peers = [
       {
         name = "sefa";
         address = per-host {
-          vm = "10.248.0.2";
-          prod = "10.249.0.2";
+          celeste = "10.249.0.2";
+          mina = "10.248.0.2";
         };
         public-key = "ZEl5AlYsFAw/mjOzxjo5QY/zqs9SwJpB4jVTUWDf+0U=";
       }

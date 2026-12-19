@@ -54,7 +54,7 @@ class Record(TypedDict):
     tags: list[str]
 
 
-OURS = "[psychonaut-infra-auto](psychonaut-vm)"
+OURS = "[psychonaut-infra-auto](psychonaut-mina)"
 TUNNEL = "e031924e.cfargotunnel.com"
 
 
@@ -235,7 +235,7 @@ check("duplicate", [r["id"] for r in zone.get("play.testing.ss13.tr")], ["2"])
 zone = FakeZone(
     [
         record("1", "old-testing.ss13.tr", "CNAME", TUNNEL, comment=OURS),
-        record("2", "ss13.tr", "CNAME", "prod.cfargotunnel.com", comment="[psychonaut-infra-auto](psychonaut-prod)"),
+        record("2", "ss13.tr", "CNAME", "celeste.cfargotunnel.com", comment="[psychonaut-infra-auto](psychonaut-celeste)"),
         record("3", "status.ss13.tr", "CNAME", "status.example.com"),
     ]
 )
