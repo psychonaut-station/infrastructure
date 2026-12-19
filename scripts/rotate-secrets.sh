@@ -16,9 +16,13 @@
 #   grafana-secret-key   encrypts the keys to what Grafana keeps in its database, a new
 #                        one leaves them unreadable
 #   monitor-password     a password you choose and type into Cockpit
-#   bot-token, website-env, grafana-discord-webhook, cloudflared
+#   bot-token, website-env, grafana-discord-webhook, cloudflared, cloudflare-api-token
 #                        issued by Discord and Cloudflare, rotated there
+#   tgs-oauth-github, tgs-github-pat
+#                        a GitHub OAuth app's client secret and a personal access token,
+#                        made again on GitHub
 #   b2-env               a B2 application key, made again with backblaze-b2 key create
+#   attic-env            signs attic's tokens, a new one invalidates every token
 #   game-comms, game-word-filter, game-secret
 #                        the game's config files, from the old server and the codebase,
 #                        edited with agenix -e

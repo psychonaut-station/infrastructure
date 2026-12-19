@@ -78,7 +78,7 @@
 
   # Cloudflare tunnel psychonaut-vm
   psychonaut.tunnel = {
-    id = "e031924e-4675-4e08-8621-55cfc88a0ef8";
+    id = "4a31d449-7f80-48e3-a224-9a6a7d08953b";
     credentials = globals.secrets.cloudflared;
   };
 
