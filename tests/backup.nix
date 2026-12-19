@@ -40,7 +40,7 @@ in {
         machine.succeed("systemctl start restic-backups-local.service")
         machine.succeed("restic-local restore latest --target /restore")
         machine.succeed("grep -qx kept /restore${system}/var/lib/state/file")
-        machine.succeed("zstdcat /restore${mysqlBackup.location}/test.zst | grep -q in-the-dump")
+        machine.succeed("zstdcat /restore${mysqlBackup.location}/test.zst | grep in-the-dump >/dev/null")
 
     with subtest("it leaves out what is excluded, skipped or not declared"):
         machine.fail("test -e /restore${system}/var/lib/state/cache")

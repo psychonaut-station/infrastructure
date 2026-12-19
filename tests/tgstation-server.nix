@@ -118,7 +118,7 @@ in {
         print(info)
         assert info["version"] == "${(bootstrap nodes.machine).TgsVersion}", info
         assert info["validInstancePaths"] == ["${instances-path}"], info
-        machine.succeed("curl -sf http://127.0.0.1:${toString prometheus-port}/metrics | grep -q '^tgs_'")
+        machine.succeed("curl -sf http://127.0.0.1:${toString prometheus-port}/metrics | grep '^tgs_' >/dev/null")
 
     with subtest("TGS and its children have CAP_SYS_NICE only, and no new privileges"):
         status = machine.succeed(f"cat /proc/{main_pid()}/status")
