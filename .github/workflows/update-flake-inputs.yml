@@ -1,0 +1,88 @@
+name: Update Flake Inputs
+
+on:
+  schedule:
+    # Runs weekly on Saturday, at 04:00 UTC
+    - cron: "0 4 * * 6"
+  workflow_dispatch:
+    inputs:
+      update:
+        description: Inputs to update, space-separated. Empty updates all
+        type: string
+        default: ""
+
+permissions: {}
+
+jobs:
+  update:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    environment: github-app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          github_access_token: ${{ github.token }}
+
+      - name: Choose inputs to update
+        id: inputs
+        env:
+          INPUTS: ${{ inputs.update }}
+        run: |
+          read -ra inputs <<< "$INPUTS"
+          unknown=$(nix flake metadata --json | jq -r '.locks.nodes.root.inputs | $ARGS.positional - keys | join(" ")' --args "${inputs[@]}")
+          if [[ -n $unknown ]]; then
+            echo "::error::No such input: $unknown"
+            exit 1
+          fi
+          echo "inputs=${inputs[*]}" >> "$GITHUB_OUTPUT"
+
+      - name: Update inputs
+        env:
+          INPUTS: ${{ steps.inputs.outputs.inputs }}
+          COMMITTER_NAME: ${{ vars.APP_ACTOR }}
+          COMMITTER_EMAIL: ${{ vars.APP_ACTOR_ID }}+${{ vars.APP_ACTOR }}@users.noreply.github.com
+        run: |
+          read -ra inputs <<< "$INPUTS"
+          git config user.name "$COMMITTER_NAME"
+          git config user.email "$COMMITTER_EMAIL"
+          nix flake update --commit-lock-file "${inputs[@]}"
+
+      - name: List updated inputs
+        run: |
+          git show "$GITHUB_SHA:flake.lock" > "$RUNNER_TEMP/old.lock"
+
+          list=$(jq -nr --slurpfile old "$RUNNER_TEMP/old.lock" --slurpfile new flake.lock -f .github/scripts/updated-inputs.jq)
+
+          cat > "$RUNNER_TEMP/body.md" << EOF
+          This is an automated pull request to update the flake inputs to their newest versions.
+          ### Updated inputs
+          $list
+          ---
+          [CI]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/ci.yml) comments the packages that changed on each host and the tests' results.
+          If colmena or another tool changed, update yours or use \`nix develop\`.
+          EOF
+
+      - name: Generate App Token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token-generation
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Create pull request
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          token: ${{ steps.app-token-generation.outputs.token }}
+          branch: actions/update-flake-inputs
+          author: ${{ vars.APP_ACTOR }} <${{ vars.APP_ACTOR_ID }}+${{ vars.APP_ACTOR }}@users.noreply.github.com>
+          title: Update flake inputs
+          body-path: ${{ runner.temp }}/body.md
