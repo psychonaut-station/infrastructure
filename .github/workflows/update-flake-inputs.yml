@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   update:
+    name: update
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -84,7 +85,7 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
 
-      - name: Create pull request
+      - name: Create pull request # zizmor: ignore[superfluous-actions] gh pr create neither updates the open PR nor skips an unchanged lock
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           token: ${{ steps.app-token-generation.outputs.token }}

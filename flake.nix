@@ -117,6 +117,9 @@
           statix
           deadnix
           alejandra
+          actionlint
+          shellcheck
+          zizmor
           mkpasswd
           backblaze-b2
           restic

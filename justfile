@@ -44,6 +44,8 @@ fmt:
 lint:
     statix check .
     deadnix --fail .
+    actionlint
+    zizmor --offline --persona pedantic .github
 
 # The flake's checks (checks/: lint and integrity) and every host's eval
 [group('check')]

@@ -25,6 +25,7 @@ defaults:
 
 jobs:
   check:
+    name: check # the required status check matches this name
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -262,11 +263,12 @@ jobs:
           exit 1
 
   comment:
+    name: comment
     runs-on: ubuntu-26.04
     needs: check
     if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.check.outputs.report != '' }}
     permissions:
-      pull-requests: write
+      pull-requests: write # posts the report and edits it on later runs
     steps:
       - name: Comment
         env:
