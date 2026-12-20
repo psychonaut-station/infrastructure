@@ -15,4 +15,8 @@ rustPlatform.buildRustPackage {
   nativeBuildInputs = [pkg-config];
   buildInputs = [openssl];
   meta.mainProgram = "psychonaut-api";
+  # The game tables it writes to, it only reads (SELECT) the others.
+  passthru.gameTableGrants = {
+    discord_links = "INSERT, UPDATE";
+  };
 }

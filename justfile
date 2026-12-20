@@ -220,11 +220,11 @@ attic-token host sub *flags:
     [[ -n $key ]]
     ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64=$key "$(dirname "$atticd")/atticadm" -f "$config" make-token --sub {{ quote(sub) }} "${validity[@]}" "$@"
 
-# Log in to a host's attic as server <host> for pushes, with the token given, asked for, or made here with -g (pull and push, as you); then `attic use` for Nix unless --no-use, through server <host>-read with no token
+# Log in to a host's attic as server <host> for pushes, with the token given, asked for, or made here with -g (pull and push, as you); with --use also `attic use` for Nix, through server <host>-read with no token.
 [group('cache')]
 [arg("generate", short="g", long="generate", value="true")]
-[arg("use", long="no-use", value="false")]
-attic-login host="mina" token="" generate="false" use="true":
+[arg("use", long="use", value="true")]
+attic-login host="mina" token="" generate="false" use="false":
     #!/usr/bin/env bash
     set -euo pipefail
     read -r cache endpoint <<< "$({{ just_executable() }} _attic {{ host }})"

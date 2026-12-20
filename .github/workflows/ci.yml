@@ -128,7 +128,7 @@ jobs:
           for host in "${hosts[@]}"; do
             echo "::group::$host"
             out="$RUNNER_TEMP/diff-$host.txt"
-            if nix run nixpkgs#just -- lock-diff "$host" "$BASE" | tee "$out"; then
+            if nix run --inputs-from . nixpkgs#just -- lock-diff "$host" "$BASE" | tee "$out"; then
               diffs=$(jq --arg host "$host" --rawfile diff "$out" '.[$host] = $diff' <<< "$diffs")
             else
               diffs=$(jq --arg host "$host" '.[$host] = null' <<< "$diffs")

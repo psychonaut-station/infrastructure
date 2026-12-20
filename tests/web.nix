@@ -1,6 +1,6 @@
 # The web services behind Caddy, as cloudflared reaches them (127.0.0.1, Host header):
-# the CDN with the game's data, the wiki, the public round logs. What is served, what is
-# not, and the permissions that decide it.
+# the CDN with the game's data, the wiki, the public round logs, TGS's panel. What is served,
+# what is not, and the permissions that decide it.
 {globals, ...}: let
   inherit (globals.caddy) port;
   game-logs-script = ../modules/psychonaut/game-logs/WorldReboot-game-logs.sh;
@@ -39,6 +39,20 @@ in {
     # The game data's mount unit, which the CDN's oneshot pulls in
     mount-unit = builtins.head nodes.machine.systemd.services.cdn-game-data.wants;
     nobody = "setpriv --reuid nobody --regid nogroup --clear-groups";
+    # Stands in for TGS on its port, answers with the X-Forwarded-For it got
+    tgs-stand-in = nodes.machine.nixpkgs.pkgs.writeText "tgs-stand-in.py" ''
+      from http.server import BaseHTTPRequestHandler, HTTPServer
+
+      class Handler(BaseHTTPRequestHandler):
+          def do_GET(self):
+              self.send_response(200)
+              self.end_headers()
+              self.wfile.write(self.headers.get("X-Forwarded-For", "").encode())
+
+          do_POST = do_GET
+
+      HTTPServer(("127.0.0.1", ${toString globals.tgs.port}), Handler).serve_forever()
+    '';
   in ''
     import json
     import re
@@ -96,6 +110,8 @@ in {
         assert header(curl(cdn, "/long.txt", "-H 'Accept-Encoding: zstd'"), "Content-Encoding") == "zstd"
         assert header(curl(cdn, "/long.zip", "-H 'Accept-Encoding: zstd'"), "Content-Encoding") is None
         assert header(response, "X-Content-Type-Options") == "nosniff"
+        # What the game writes runs no script on the CDN's host
+        assert header(response, "Content-Security-Policy") == "sandbox"
         response = curl(cdn, "/favicon.ico")
         assert header(response, "Location") == f"https://{website}/favicon.ico", response
 
@@ -165,6 +181,22 @@ in {
         assert "script-src 'nonce-" in header(response, "Content-Security-Policy"), response
         assert "game.log.gz" in response, response
 
+    with subtest("TGS: the visitor's address, not Caddy's, no Bridge or password login from outside"):
+        tgs = "${globals.tgs.domain}"
+        machine.succeed("systemd-run --unit tgs-stand-in ${nodes.machine.nixpkgs.pkgs.python3}/bin/python3 ${tgs-stand-in}")
+        machine.wait_for_open_port(${toString globals.tgs.port})
+        # TGS takes the last entry, and its Bridge lets a loopback address in
+        response = curl(tgs, "/api/", "-H 'Cf-Connecting-IP: 203.0.113.7'", "-H 'X-Forwarded-For: 127.0.0.1'")
+        assert response.endswith("\r\n\r\n203.0.113.7"), response
+        for path in ["/Bridge", "/api/Bridge?data=x", "/api/bridge/", "/BRIDGE"]:
+            assert status(tgs, path) == 404, path
+        # A login with a password (Admin:x) only over the VPN, GitHub's and a token's pass
+        for scheme in ["Basic", "basic"]:
+            assert status(tgs, "/api", "-X POST", f"-H 'Authorization: {scheme} QWRtaW46eA=='") == 403, scheme
+        assert status(tgs, "/api", "-X POST", "-H 'Authorization: OAuth code'", "-H 'OAuthProvider: GitHub'") == 200
+        assert status(tgs, "/api/Instance", "-H 'Authorization: Bearer token'") == 200
+        machine.succeed("systemctl stop tgs-stand-in")
+
     with subtest("wiki: PHP answers, with the visitor's address from cloudflared"):
         machine.wait_until_succeeds(f"curl -sf -H 'Host: {wiki}' 'http://127.0.0.1:${toString port}/api.php?action=query&meta=siteinfo&format=json'")
         # Both, as cloudflared sends them: Caddy logs the first, MediaWiki reads the second
@@ -218,6 +250,22 @@ in {
         machine.succeed(f"stat -c '%U:%G %a' $(dirname /var/lib/mediawiki/uploads/{thumb.group(1)}) | grep -qx 'mediawiki:mediawiki 750'")
         response = curl(wiki, f"/images/{thumb.group(1)}")
         assert header(response, "Content-Type") == "image/png", response
+
+    with subtest("Caddy follows no link TGS's user makes in what it serves"):
+        # Caddy's own log, which its user reads and nothing may serve
+        target = f"/var/log/caddy/access-{cdn}.log"
+        links = {
+            "/var/lib/cdn/instances/main/link": (cdn, "/tg/link"),
+            "${game-data}/picture_logs/link": (cdn, "/pictures/link"),
+            "/var/lib/game-logs/link": (website, "/logs/link"),
+        }
+        for link, (host, path) in links.items():
+            as_tgs(f"ln -s {target} {link}")
+            assert status(host, path) != 200, path
+        machine.succeed(f"${caddy} cat {target} >/dev/null")
+        # A listing with a link in it still works
+        assert status(cdn, "/pictures/") == 200
+        machine.succeed(f"rm {' '.join(links)}")
 
     with subtest("Caddy's user and groups read what it serves, not TGS's home or secret.key"):
         for path in [

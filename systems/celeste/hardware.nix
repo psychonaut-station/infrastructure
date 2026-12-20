@@ -26,10 +26,12 @@ in {
 
   # Hetzner: IPv4 from DHCP, IPv6 static (::2 of the server's /64, gateway fe80::1).
   # Matched by MAC, so it doesn't depend on the name.
+  # See https://wiki.nixos.org/wiki/Install_NixOS_on_Hetzner_Online
   networking.useDHCP = false;
   systemd.network.networks."10-wan" = {
     matchConfig.MACAddress = mac;
     networkConfig.DHCP = "ipv4";
+    networkConfig.IPv6AcceptRA = false;
     address = ["2a01:4f8:221:261e::2/64"];
     routes = [{Gateway = "fe80::1";}];
     linkConfig.RequiredForOnline = "routable";

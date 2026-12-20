@@ -42,25 +42,18 @@ in {
   };
   users.groups.${user} = {};
 
-  # unix_socket authentication lets in the system user of the same name only. It writes
-  # to the games' discord_links, a grant on one table fails while the table doesn't exist.
-  services.mysql = {
-    ensureDatabases = [database];
-    ensureUsers = [
-      {
-        name = user;
-        # Its own database and every instance's
-        ensurePermissions = lib.genAttrs (map (db: "${db}.*") ([database] ++ config.psychonaut.tgs.databases)) (_: "SELECT, INSERT, UPDATE");
-      }
-    ];
-  };
-
   systemd.services.psychonaut-api = {
     description = "Psychonaut API";
     wantedBy = ["multi-user.target"];
     after = ["mysql.service"];
     # It reads config.toml from its working directory
     preStart = ''
+      for name in ${lib.concatStringsSep " " (lib.attrValues secrets)}; do
+        if [ -z "$(tr -d '[:space:]' < "$CREDENTIALS_DIRECTORY/$name")" ]; then
+          echo "$name is empty" >&2
+          exit 1
+        fi
+      done
       install -m 0600 ${config-template} config.toml
       ${lib.concatStrings (lib.mapAttrsToList (placeholder: name: ''
           ${pkgs.replace-secret}/bin/replace-secret ${placeholder} "$CREDENTIALS_DIRECTORY/${name}" config.toml
@@ -83,17 +76,20 @@ in {
     };
   };
 
-  psychonaut.http.sites.${domain} = {
-    upstream = "127.0.0.1:${toString port}";
-    try-duration = "10s";
-    log-format = ''
-      format filter {
-        # Caddy hides only Cookie and Authorization, not the API's key headers
-        request>headers>X-Api-Key delete
-        request>headers>X-Dev-Key delete
-        request>headers>X-Exp-Key delete
+  # unix_socket authentication lets in the system user of the same name only. In every
+  # instance's database it writes only to the tables its package names (psychonaut-api-grants
+  # below), so a compromised API can't lift bans or make itself a game admin.
+  services.mysql = {
+    ensureDatabases = [database];
+    ensureUsers = [
+      {
+        name = user;
+        ensurePermissions =
+          # CREATE and DROP for the schema, the rest for the API itself
+          {"${database}.*" = "SELECT, INSERT, UPDATE, CREATE, DROP";}
+          // lib.genAttrs (map (db: "${db}.*") config.psychonaut.tgs.databases) (_: "SELECT");
       }
-    '';
+    ];
   };
 
   # ensureDatabases creates the database empty. A fresh install gets the schema from the API's
@@ -107,17 +103,80 @@ in {
     requires = ["mysql.service"];
     after = ["mysql.service"];
     path = [config.services.mysql.package];
-    serviceConfig = {
+    serviceConfig = import ../../../lib/hardening.nix {
       Type = "oneshot";
       RemainAfterExit = true;
+      User = user;
+      Group = user;
+      # MariaDB's socket only
+      IPAddressDeny = "any";
     };
-    # As root, MariaDB's admin over the socket
+    # The source comes from another repository, so not as MariaDB's root
     script = ''
       tables=$(mariadb -N -B -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '${database}'")
       if [ "$tables" -eq 0 ]; then
         echo "Empty database ${database}, loading the schema"
         mariadb ${database} < ${schema}
       fi
+    '';
+  };
+
+  # A grant on a table fails while the table doesn't exist, and a game database is empty until
+  # its schema is loaded by hand, so this runs on every start of the API and skips a missing one.
+  # It takes back the table grants the package no longer names (ensurePermissions never revokes),
+  # and changes a listed one only when its privileges differ.
+  systemd.services.psychonaut-api-grants = lib.mkIf (config.psychonaut.tgs.databases != []) {
+    description = "Psychonaut API's grants on the games' tables";
+    wantedBy = ["psychonaut-api.service"];
+    before = ["psychonaut-api.service"];
+    # ensureUsers runs in MariaDB's postStart
+    requires = ["mysql.service"];
+    after = ["mysql.service"];
+    path = [config.services.mysql.package];
+    serviceConfig.Type = "oneshot";
+    script = let
+      account = "'${user}'@'localhost'";
+      # As MariaDB lists a table's privileges in mysql.tables_priv, to compare with what is granted
+      normalize = privileges: lib.concatStringsSep "," (lib.sort lib.lessThan (map (p: lib.toLower (lib.trim p)) (lib.splitString "," privileges)));
+    in
+      # A failed query fails the unit, instead of reading as a missing table
+      "set -o pipefail\n"
+      + lib.concatMapStrings (db: let
+        query = sql: "mariadb -N -B -e \"${sql}\"";
+        privileges-of = table: query "SELECT LOWER(Table_priv) FROM mysql.tables_priv WHERE User = '${user}' AND Host = 'localhost' AND Db = '${db}' AND Table_name = '${table}'";
+      in ''
+        granted=$(${query "SELECT Table_name FROM mysql.tables_priv WHERE User = '${user}' AND Host = 'localhost' AND Db = '${db}'"})
+        for table in $granted; do
+          case " ${lib.concatStringsSep " " (lib.attrNames package.gameTableGrants)} " in
+            *" $table "*) ;;
+            *) mariadb -e "REVOKE ALL PRIVILEGES ON \`${db}\`.\`$table\` FROM ${account}" ;;
+          esac
+        done
+        ${lib.concatStrings (lib.mapAttrsToList (table: privileges: ''
+            if [ -n "$(${query "SELECT 1 FROM information_schema.tables WHERE table_schema = '${db}' AND table_name = '${table}'"})" ]; then
+              current=$(${privileges-of table} | tr ',' '\n' | sort | paste -sd,)
+              if [ "$current" != "${normalize privileges}" ]; then
+                # only when they differ, so a deploy doesn't take the API's rights away for a moment
+                [ -n "$current" ] && mariadb -e "REVOKE ALL PRIVILEGES ON \`${db}\`.\`${table}\` FROM ${account}"
+                mariadb -e "GRANT ${privileges} ON \`${db}\`.\`${table}\` TO ${account}"
+              fi
+            else echo "${db} has no ${table} yet, restart psychonaut-api after loading its schema"; fi
+          '')
+          package.gameTableGrants)}
+      '')
+      config.psychonaut.tgs.databases;
+  };
+
+  psychonaut.http.sites.${domain} = {
+    upstream = "127.0.0.1:${toString port}";
+    try-duration = "10s";
+    log-format = ''
+      format filter {
+        # Caddy hides only Cookie and Authorization, not the API's key headers
+        request>headers>X-Api-Key delete
+        request>headers>X-Dev-Key delete
+        request>headers>X-Exp-Key delete
+      }
     '';
   };
 

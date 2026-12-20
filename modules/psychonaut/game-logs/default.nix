@@ -6,10 +6,14 @@
   config,
   lib,
   pkgs,
+  utils,
   globals,
   ...
 }: let
   dir = "/var/lib/game-logs";
+  # What Caddy serves it from. TGS writes the logs, and nosymfollow keeps Caddy from following a
+  # link there to what only Caddy's user and groups may read.
+  served = "/run/game-logs";
   group = "game-logs";
   tgs = config.services.tgstation-server;
   script = ./WorldReboot-game-logs.sh;
@@ -57,11 +61,24 @@ in {
   # From the unit, like the wiki's group. extraGroups would only reload Caddy
   systemd.services.caddy.serviceConfig.SupplementaryGroups = [group];
 
+  systemd.mounts = [
+    {
+      description = "The round logs for Caddy";
+      what = dir;
+      where = served;
+      type = "none";
+      options = "bind,ro,nosymfollow";
+      unitConfig.RequiresMountsFor = dir;
+    }
+  ];
+  systemd.services.caddy.wants = ["${utils.escapeSystemdPath served}.mount"];
+  systemd.services.caddy.after = ["${utils.escapeSystemdPath served}.mount"];
+
   psychonaut.http.sites.${globals.website.domain}.extra-config = ''
     redir /logs /logs/ 308
 
     handle_path /logs/* {
-      root * ${dir}
+      root * ${served}
 
       @log path *.log.gz
       @html path *.html.gz

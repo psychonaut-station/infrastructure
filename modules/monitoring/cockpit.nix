@@ -1,18 +1,25 @@
 {
   config,
+  lib,
   globals,
   ...
 }: let
   inherit (globals.cockpit) port;
 in {
-  # Monitoring only. Closed to the outside, reached over the VPN or an SSH tunnel.
+  # Monitoring only. Closed to the outside, reached over the VPN.
   services.cockpit = {
     enable = true;
     inherit port;
     openFirewall = false;
     # Cockpit rejects the websocket from any other address the page was opened on.
-    # The module already allows localhost (SSH tunnel), add the VPN address.
     allowed-origins = ["https://${globals.vpn.address}:${toString port}"];
+  };
+
+  # On the VPN's address only, so the sandboxed services, which deny private ranges, can't reach it
+  # over localhost. FreeBind, since systemd may open the socket before wg0 has the address.
+  systemd.sockets.cockpit = {
+    listenStreams = lib.mkForce ["" "${globals.vpn.address}:${toString port}"];
+    socketConfig.FreeBind = true;
   };
 
   # The Cockpit login. Not in wheel, so it can watch but not administer: metrics and unit states are

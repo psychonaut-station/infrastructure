@@ -13,6 +13,9 @@
   # Serves the static files without TGS too. `or`: its module may not be imported.
   with-tgs = config.services.tgstation-server.enable or false;
   static = "/var/lib/cdn";
+  # What Caddy serves it from. TGS writes in instances/, and nosymfollow keeps Caddy from following
+  # a link there to what only Caddy's user and groups may read (its logs, the wiki's deleted files).
+  served = "/run/cdn";
   # One directory per TGS instance, instances/<name>, served at /instances/<name>/. Written by
   # the game and TGS's event scripts, which create it, read by Caddy's group.
   instances-dir = "${static}/instances";
@@ -84,16 +87,29 @@ in {
       ExecStart = "${config.systemd.package}/bin/systemd-tmpfiles --create ${game-data-rules}";
     };
   };
-  systemd.mounts = lib.mkIf with-tgs [
-    {
-      description = "The main instance's game data for Caddy";
-      what = game-data;
-      where = mounted;
-      type = "none";
-      options = "bind,ro";
-      after = ["cdn-game-data.service"];
-    }
-  ];
+  systemd.mounts =
+    lib.optionals with-tgs [
+      {
+        description = "The main instance's game data for Caddy";
+        what = game-data;
+        where = mounted;
+        type = "none";
+        options = "bind,ro,nosymfollow";
+        after = ["cdn-game-data.service"];
+      }
+    ]
+    ++ [
+      {
+        description = "The CDN's files for Caddy";
+        what = static;
+        where = served;
+        type = "none";
+        options = "bind,ro,nosymfollow";
+        unitConfig.RequiresMountsFor = static;
+      }
+    ];
+  systemd.services.caddy.wants = ["${utils.escapeSystemdPath served}.mount"];
+  systemd.services.caddy.after = ["${utils.escapeSystemdPath served}.mount"];
   systemd.services.caddy.serviceConfig.SupplementaryGroups = lib.mkIf with-tgs [group];
 
   psychonaut.http.sites.${domain} = {
@@ -114,6 +130,8 @@ in {
 
       header {
         X-Content-Type-Options nosniff
+        # The game and TGS write here, so an .html or .svg runs no script on this host
+        Content-Security-Policy sandbox
 
         Access-Control-Allow-Origin *
         Access-Control-Allow-Methods "GET, POST, OPTIONS"
@@ -154,13 +172,13 @@ in {
       ${lib.optionalString with-tgs ''
         # The main instance's files, where the website looks for the achievement icons (tg/achievements/)
         handle_path /tg/* {
-          root * ${instances-dir}/${main.name}
+          root * ${served}/instances/${main.name}
           file_server
         }
       ''}
 
       handle {
-        root * ${static}
+        root * ${served}
         file_server
       }
     '';

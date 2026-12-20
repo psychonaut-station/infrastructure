@@ -66,6 +66,8 @@ class LogParserTest(unittest.TestCase):
             {"ts": "t5", "cat": "game-compat", "msg": "compat line"},
             {"ts": "t6", "cat": "game-debug", "msg": "debug from 10.7.7.7"},
             {"ts": "t7", "cat": "game-say", "msg": ""},
+            {"ts": "t8", "cat": "admin", "msg": "Admin banned ckey (10.6.6.6)"},
+            {"ts": 9, "cat": "game-say", "msg": 42},
             "not json",
         ])
         write_log(r / "attack.log.json", [{"ts": "t", "cat": "attack", "msg": "x", "secret": True}])
@@ -81,6 +83,8 @@ class LogParserTest(unittest.TestCase):
             "[t2] GAME-ACCESS: Login: ckey from <SECRET-IP> || BYOND v516",
             "[t5] GAME-COMPAT: compat line",
             "<FILTERED CATEGORY GAME-DEBUG>",
+            "[t8] ADMIN: Admin banned ckey (<SECRET-IP>)",
+            "[9] GAME-SAY: 42",
         ])
         self.assertEqual(self.read(out / "round_end_data.html.gz"), "<p>end</p>")
         self.assertEqual(self.read(out / "round_end_data.json.gz"), '{"ended": true}')

@@ -3,6 +3,7 @@
     settings = {
       experimental-features = ["nix-command" "flakes"];
       trusted-users = ["@wheel"];
+      allowed-users = ["@wheel"];
     };
     channel.enable = false;
     gc = {
@@ -30,6 +31,8 @@
   };
 
   security.sudo.wheelNeedsPassword = false;
+  # Only wheel may run it, so a service user can't reach a sudo bug
+  security.sudo.execWheelOnly = true;
   zramSwap.enable = true;
 
   environment.systemPackages = with pkgs; [

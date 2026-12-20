@@ -65,13 +65,22 @@ in {
     wantedBy = ["multi-user.target"];
     path = [config.services.atticd.package pkgs.attic-client];
     environment.HOME = "/run/attic-cache";
-    script = ''
+    # The token in a file, which the client's config names. On attic login's command line every
+    # local user could read it while it ran.
+    script = let
+      client-config = toml.generate "attic-client.toml" {
+        servers.local = {
+          endpoint = local;
+          token-file = "/run/attic-cache/token";
+        };
+      };
+    in ''
       settings=${toml.generate "attic-server.toml" config.services.atticd.settings}
-      token=$(atticadm -f "$settings" make-token --sub attic-cache --validity 1m \
+      (umask 077 && atticadm -f "$settings" make-token --sub attic-cache --validity 1m \
         --pull ${attic.cache} --create-cache ${attic.cache} --configure-cache ${attic.cache} \
-        --configure-cache-retention ${attic.cache})
-      attic login local ${local} "$token"
-      # configure sends the retention period by default if not given
+        --configure-cache-retention ${attic.cache} > "$HOME/token")
+      mkdir -p "$HOME/.config/attic"
+      ln -sf ${client-config} "$HOME/.config/attic/config.toml"
       if attic cache info local:${attic.cache} > /dev/null; then
         attic cache configure local:${attic.cache} --public
       else

@@ -29,6 +29,9 @@ in {
         return len(json.loads(machine.succeed("restic-local snapshots --json")))
 
     machine.wait_for_unit("mysql.service")
+    # mysql_install_db's anonymous users and the grants on test% are gone (initialScript)
+    machine.fail("mysql -u nobody-in-particular -e 'SELECT 1'")
+    machine.succeed("test -z \"$(mysql -N -e \"SELECT 1 FROM mysql.db WHERE User = 'PUBLIC'\")\"")
     machine.succeed(
         "mysql test -e \"CREATE TABLE t (v TEXT); INSERT INTO t VALUES ('in-the-dump')\"",
         "echo kept > /var/lib/state/file",

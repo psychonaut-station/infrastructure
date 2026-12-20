@@ -302,7 +302,7 @@ TGS runs with an empty database and no instance. The instance is made in its pan
 
 #### Panel login
 
-Open `https://<tgs domain>/app/` (`globals.tgs.domain`), or `http://<mina's VPN address>:5000` over the VPN. A new TGS has one account, `Admin` with the password `ISolemlySwearToDeleteTheDataDirectory`. The panel is on the internet from the first boot, so do this first: log in, make your own user with full rights, and change or disable `Admin`. To log in with GitHub, link your GitHub account to your user in the panel (its OAuth connections).
+A new TGS has one account, `Admin` with the password `ISolemlySwearToDeleteTheDataDirectory`. The panel is on the internet from the first boot (`https://<tgs domain>/app/`, `globals.tgs.domain`), but there it takes only GitHub logins, since Caddy refuses any login with a password. So log in over the VPN first (`http://<mina's VPN address>:5000/app/`), make your own user with full rights, link your GitHub account to it, and disable `Admin`. From then on log in with GitHub from anywhere.
 
 #### Instance
 
@@ -319,6 +319,9 @@ The game's database (`ss13`) and its user exist, but it has no tables. Load the 
 ```sh
 I=/var/lib/tgstation-server/instances/tgstation
 sudo mariadb ss13 < $I/Repository/SQL/tgstation_schema.sql
+# The API may write to discord_links only once the table exists, every start of it grants that
+sudo systemctl restart psychonaut-api
+journalctl -u psychonaut-api-grants -b | tail -3
 ```
 
 The server config (`Configuration/GameStaticFiles/config`) is fetched before every launch, but TGS links `GameStaticFiles` into a deployment when it compiles. If that directory doesn't exist yet, the first deployment keeps the codebase's own config. Fetch it once by hand:

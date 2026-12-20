@@ -120,6 +120,15 @@ in {
         assert info["validInstancePaths"] == ["${instances-path}"], info
         machine.succeed("curl -sf http://127.0.0.1:${toString prometheus-port}/metrics | grep '^tgs_' >/dev/null")
 
+    with subtest("the GitHub secrets are in TGS's appsettings, not in its processes' environment"):
+        settings = "/run/tgstation-server/appsettings.Production.yml"
+        machine.succeed(f"test \"$(stat -c '%U %a' {settings})\" = 'tgstation-server 600'")
+        machine.succeed(f"grep -q '\"GitHubAccessToken\":\"test-tgs-github-pat\"' {settings}")
+        machine.succeed(f"grep -q '\"ClientSecret\":\"test-tgs-oauth-github\"' {settings}")
+        machine.fail("for p in $(pgrep -u tgstation-server); do tr '\\0' '\\n' < /proc/$p/environ; done | grep -E 'GitHubAccessToken|ClientSecret|test-tgs-'")
+        # The test's secrets have no KEY=, which systemd would skip in an EnvironmentFile
+        machine.succeed("test -z \"$(systemctl show -P EnvironmentFiles tgstation-server)\"")
+
     with subtest("TGS and its children have CAP_SYS_NICE only, and no new privileges"):
         status = machine.succeed(f"cat /proc/{main_pid()}/status")
         caps = {line.split(":")[0]: line.split()[1] for line in status.splitlines() if line.startswith(("Cap", "NoNewPrivs"))}
@@ -145,6 +154,20 @@ in {
         login = "mysql -h 127.0.0.1 -u game-${instance.name} ${instance.database.name} -e 'SELECT 1'"
         machine.succeed(f"{login} -p\"$(cat /run/agenix/game-database-password-${instance.name})\"")
         machine.fail(f"{login} -pwrong")
+
+    with subtest("from TGS's control group no private range but yt-dlp's and the VPN's peers"):
+        # Addresses on lo stand for each, one listener answers on all of them
+        peer = "${(builtins.head globals.vpn.peers).address}"
+        private = {peer: True, "${globals.ytdlp.container.address}": True, "${globals.vpn.address}": False, "10.1.2.3": False, "10.88.100.4": False}
+        for address in private:
+            machine.succeed(f"ip address add {address}/32 dev lo")
+        machine.succeed("systemd-run --unit listener ${pkgs.python3}/bin/python3 -m http.server --bind 0.0.0.0 8999")
+        machine.wait_for_open_port(8999)
+        for address, allowed in {"127.0.0.1": True, **private}.items():
+            machine.succeed(f"curl -sf --connect-timeout 1 http://{address}:8999/ >/dev/null")
+            command = f"sh -c 'echo $$ > ${cgroup}/cgroup.procs; exec curl -sf --connect-timeout 1 http://{address}:8999/ >/dev/null'"
+            (machine.succeed if allowed else machine.fail)(command)
+        machine.succeed("systemctl stop listener")
 
     # A stand-in for DreamDaemon, a process in TGS's control group that restarts must leave alone
     machine.succeed(

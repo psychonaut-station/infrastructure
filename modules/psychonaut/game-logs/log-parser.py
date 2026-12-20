@@ -43,14 +43,16 @@ def process_log_file(input_path: Path, output_path: Path) -> None:
                 if log.get('secret') or not log.get('msg'):
                     continue
 
-                ts: str = log.get('ts', '')
-                cat: str = log.get('cat', 'unknown').upper()
-                msg: str = log.get('msg', '')
+                ts: str = str(log.get('ts', ''))
+                cat: str = str(log.get('cat', 'unknown')).upper()
+                msg: str = str(log.get('msg', ''))
+
+                # just in case
+                msg = IP_PATTERN.sub('<SECRET-IP>', msg)
 
                 output_line: Optional[str] = None
 
                 if cat == 'GAME-ACCESS':
-                    msg = IP_PATTERN.sub('<SECRET-IP>', msg)
                     output_line = f'[{ts}] {cat}: {msg}'
                 elif cat == 'GAME-COMPAT':
                     if not msg.startswith('ADMINPRIVATE'):

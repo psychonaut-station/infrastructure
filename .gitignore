@@ -1,3 +1,9 @@
 result
 result-*
 .direnv
+
+persist/
+*host-identity*
+ssh_host_*_key
+*.key
+*.pem

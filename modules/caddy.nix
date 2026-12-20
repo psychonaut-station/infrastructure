@@ -28,6 +28,7 @@
         reverse_proxy ${site.upstream} {
           # Deploys restart it, hold requests until it is back
           lb_try_duration ${site.try-duration}
+          ${site.proxy-config}
         }
       ''
       ++ [site.extra-config]
@@ -47,6 +48,11 @@ in {
           type = lib.types.str;
           default = "30s";
           description = "How long a request waits for the upstream while a deploy restarts it.";
+        };
+        proxy-config = lib.mkOption {
+          type = lib.types.lines;
+          default = "";
+          description = "Added inside the site's reverse_proxy block.";
         };
         https-only = lib.mkOption {
           type = lib.types.bool;

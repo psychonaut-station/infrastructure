@@ -42,7 +42,7 @@
       GitHub = {
         RedirectUrl = "https://${globals.tgs.domain}/app/";
         ClientId = globals.tgs.oauth.github.client-id;
-        # ClientSecret is set by environment variable Security__OAuth__GitHub__ClientSecret
+        # ClientSecret is filled in at start (modules/tgs)
       };
     };
   };

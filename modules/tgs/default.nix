@@ -18,12 +18,24 @@
   database-passwords = builtins.listToAttrs (map (instance: lib.nameValuePair "game-database-password-${instance.name}" {file = instance.database.password;}) game-databases);
 
   secrets = {
-    # The GitHub OAuth app's secret (Security__OAuth__GitHub__ClientSecret)
+    # The GitHub OAuth app's secret
     tgs-oauth-github.file = globals.secrets.tgs-oauth-github;
-    # A GitHub personal access token (General__GitHubAccessToken), so TGS's GitHub API calls
-    # get the authenticated rate limit
+    # A GitHub personal access token, so TGS's GitHub API calls get the authenticated rate limit
     tgs-github-pat.file = globals.secrets.tgs-github-pat;
   };
+  # The secrets' placeholders in appsettings.Production.yml, which preStart fills in. In a file TGS's
+  # user reads, not its environment, which DreamDaemon inherit.
+  secret-settings = {
+    "@GITHUB_OAUTH_SECRET@" = {
+      credential = "tgs-oauth-github";
+      setting.Security.OAuth.GitHub.ClientSecret = "@GITHUB_OAUTH_SECRET@";
+    };
+    "@GITHUB_PAT@" = {
+      credential = "tgs-github-pat";
+      setting.General.GitHubAccessToken = "@GITHUB_PAT@";
+    };
+  };
+  runtime-appsettings = "/run/tgstation-server/appsettings.Production.yml";
 in {
   imports = [
     inputs.tgstation-server.nixosModules.default
@@ -38,7 +50,10 @@ in {
 
   services.tgstation-server = {
     enable = true;
-    production-appsettings = pkgs.writeText "appsettings.Production.yml" (lib.generators.toYAML {} appsettings);
+    # The template, preStart writes the file TGS reads (runtime-appsettings)
+    production-appsettings = pkgs.writeText "appsettings.Production.yml" (lib.generators.toYAML {} (
+      lib.foldl' lib.recursiveUpdate appsettings (map (secret: secret.setting) (lib.attrValues secret-settings))
+    ));
     home-directory = globals.tgs.root-path;
     # Appended to PATH by the module's wrapper script, not set on the unit, so it isn't in
     # `systemctl show -p Environment`, only in the running process's environment.
@@ -135,24 +150,40 @@ in {
       # PreCompile, reloads and restarts. Not the base's ~@resources: it holds setpriority, which
       # CAP_SYS_NICE is there for.
       SystemCallFilter = "@system-service";
+      # No private range but yt-dlp and the VPN, which password logins come over
+      IPAddressDeny = globals.private-ranges;
+      # The VPN's peers only, not the host's own address
+      IPAddressAllow = ["localhost" "${globals.ytdlp.container.address}/32"] ++ map (peer: "${peer.address}/32") globals.vpn.peers;
     }
     // {
-      EnvironmentFile = with config.age.secrets; [
-        tgs-oauth-github.path
-        tgs-github-pat.path
-      ];
+      RuntimeDirectory = "tgstation-server";
+      # agenix's files are root's, systemd hands the service a copy
+      LoadCredential = map (name: "${name}:${config.age.secrets.${name}.path}") (lib.attrNames secrets);
       # Graceful shutdown. On SIGTERM, the default, the watchdog dies without waiting for the
       # server, the game's end isn't recorded and after boot TGS reattaches to a dead game.
       KillSignal = "SIGUSR1";
     };
 
-  # Deploys restart TGS instead of upstream's reload. Both detach DreamDaemon with SIGUSR2
-  # (RestartKillSignal, ReloadSignal), but on reload TGS exits by itself and Restart= brings it
-  # back, which systemd counts like a crash (Service restarted alert).
   systemd.services.tgstation-server = {
+    preStart = ''
+      install -m 0600 ${config.services.tgstation-server.production-appsettings} ${runtime-appsettings}
+      ${lib.concatStrings (lib.mapAttrsToList (placeholder: secret: ''
+          ${pkgs.replace-secret}/bin/replace-secret ${placeholder} "$CREDENTIALS_DIRECTORY/${secret.credential}" ${runtime-appsettings}
+        '')
+        secret-settings)}
+    '';
+    # Deploys restart TGS instead of upstream's reload. Both detach DreamDaemon with SIGUSR2
+    # (RestartKillSignal, ReloadSignal), but on reload TGS exits by itself and Restart= brings it
+    # back, which systemd counts like a crash (Service restarted alert).
     reloadIfChanged = lib.mkForce false;
     stopIfChanged = false;
     restartTriggers = map (secret: secret.file) (builtins.attrValues secrets);
+  };
+
+  # A link to the file preStart writes.
+  environment.etc."tgstation-server.d/appsettings.Production.yml" = {
+    source = lib.mkForce runtime-appsettings;
+    mode = lib.mkForce "symlink";
   };
 
   # Owns persisted and backed-up files
@@ -243,6 +274,16 @@ in {
 
   psychonaut.http.sites.${globals.tgs.domain} = {
     upstream = "127.0.0.1:${toString globals.tgs.port}";
+    proxy-config = "header_up X-Forwarded-For {client_ip}";
+    extra-config = ''
+      # The game's channel to TGS (BridgeController), on localhost only
+      @bridge path /bridge /bridge/* /api/bridge /api/bridge/*
+      respond @bridge 404
+      # Logins with a password (Basic) only over the VPN, on its own port. From the
+      # internet only GitHub's (OAuth), so the default Admin and password guessing never reach TGS.
+      @password header_regexp Authorization ^(?i)basic\s
+      respond @password 403
+    '';
     log-format = ''
       format filter {
         # GitHub's OAuth code, on the redirect back to the panel

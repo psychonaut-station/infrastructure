@@ -78,13 +78,13 @@ let
     "game-db-password"
 
     # The secret of TGS's GitHub OAuth app (modules/tgs, its client ID is in globals.tgs.oauth),
-    # an environment file for TGS.
-    #   echo 'Security__OAuth__GitHub__ClientSecret=<secret>' | agenix -e <host>/tgs-oauth-github.age
+    # a bare value. preStart puts it in TGS's appsettings.
+    #   printf %s '<secret>' | agenix -e <host>/tgs-oauth-github.age
     "tgs-oauth-github"
 
     # A GitHub personal access token TGS's GitHub API calls use instead of the anonymous rate
-    # limit (modules/tgs), an environment file for TGS. It needs no access to any repository.
-    #   echo 'General__GitHubAccessToken=<token>' | agenix -e <host>/tgs-github-pat.age
+    # limit (modules/tgs), a bare value like the one above. It needs no access to any repository.
+    #   printf %s '<token>' | agenix -e <host>/tgs-github-pat.age
     "tgs-github-pat"
 
     # attic's environment file, with the key its tokens are signed with.
