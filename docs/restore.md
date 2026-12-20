@@ -100,7 +100,7 @@ sudo systemctl stop tgstation-server phpfpm-mediawiki psychonaut-api
 | --- | --- |
 | `tgstation-server` | `tgstation_server`, TGS's home. Stopping it stops the game at once. |
 | `phpfpm-mediawiki` | `mediawiki`, `/var/lib/mediawiki` |
-| `psychonaut-api` | `api`, and reads the game's database (`ss13`) |
+| `psychonaut-api` | `api`, and reads the game's database (the main instance's) |
 
 MariaDB keeps running, the imports need it. The website and the bot call the API and fail until it is back.
 
@@ -115,10 +115,11 @@ sudo restic-b2 restore $SNAP --target /persist/restore --include /backup/mysql
 sudo ls -l /persist/restore/backup/mysql
 ```
 
-Import each one into a new, empty database:
+Import each one into a new, empty database, with the game's set for the host:
 
 ```sh
-for d in api ss13 tgstation_server mediawiki; do
+GAME_DB=ss13
+for d in api $GAME_DB tgstation_server mediawiki; do
   sudo mariadb -e "DROP DATABASE \`$d\`; CREATE DATABASE \`$d\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
   sudo zstd -dc /persist/restore/backup/mysql/$d.zst | sudo mariadb $d
 done

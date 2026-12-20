@@ -31,7 +31,7 @@
       title = "Psychonaut Station";
       port = 3131;
       database = {
-        name = "ss13";
+        name = "psychonaut";
         password = globals.secrets.game-db-password;
       };
       event-scripts = [
