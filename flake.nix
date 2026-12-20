@@ -67,7 +67,7 @@
     systems = ["x86_64-linux" "aarch64-linux"];
     forAllSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
 
-    hosts = import ./systems;
+    hosts = import ./hosts;
     globals = lib.genAttrs hosts (import ./globals.nix);
 
     specialArgs = {inherit inputs nixpkgs;};
@@ -84,7 +84,7 @@
     };
     nodes = lib.genAttrs hosts (host: {
       deployment.targetHost = globals.${host}.deploy-address;
-      imports = [./systems/${host}];
+      imports = [./hosts/${host}];
     });
   in {
     colmenaHive = colmena.lib.makeHive ({inherit meta defaults;} // nodes);

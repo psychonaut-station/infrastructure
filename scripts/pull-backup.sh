@@ -14,7 +14,7 @@
 #
 # The first pull needs the host's VPN address in ~/.ssh/known_hosts, with the host key
 # from keys.nix:
-#   echo "<vpn address> $(nix eval --raw --file keys.nix systems.<host>.ssh)" >> ~/.ssh/known_hosts
+#   echo "<vpn address> $(nix eval --raw --file keys.nix hosts.<host>.ssh)" >> ~/.ssh/known_hosts
 set -euo pipefail
 
 if [[ $# -lt 1 || $# -gt 2 ]]; then
@@ -24,8 +24,8 @@ fi
 name=$1
 root="$(cd "$(dirname "$0")/.." && pwd)"
 # Also keeps the name safe to put into the Nix expression below
-if [[ ! $name =~ ^[a-z0-9-]+$ || ! -d "$root/systems/$name" ]]; then
-  echo "No host '$name' in $root/systems." >&2
+if [[ ! $name =~ ^[a-z0-9-]+$ || ! -d "$root/hosts/$name" ]]; then
+  echo "No host '$name' in $root/hosts." >&2
   exit 1
 fi
 

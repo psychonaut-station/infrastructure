@@ -10,7 +10,7 @@ in rec {
   # / is rolled back to empty on every boot (modules/impermanence.nix).
   # State survives only on the persistent dataset mounted at `root`.
   # persist.root and backup.root are dataset mountpoints, written into the ZFS pool at
-  # install (systems/<host>/disko.nix). Don't change them on an installed host.
+  # install (hosts/<host>/disko.nix). Don't change them on an installed host.
   persist = rec {
     root = "/persist";
     # Where environment.persistence keeps the directories it bind-mounts back into place

@@ -287,9 +287,9 @@ backup host="mina":
 snapshots host="mina":
     ssh deploy@$({{ just_executable() }} _vpn {{ host }}) sudo restic-b2 snapshots
 
-# Every host, from systems/default.nix
+# Every host, from hosts/default.nix
 _hosts:
-    @nix eval --raw --file systems --apply 'toString'
+    @nix eval --raw --file hosts --apply 'toString'
 
 # A host's VPN address, from globals.nix
 _vpn host:

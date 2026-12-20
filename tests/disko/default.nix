@@ -1,4 +1,4 @@
-# A host's disk layout (systems/<host>/disko.nix) with modules/impermanence.nix. disko formats
+# A host's disk layout (hosts/<host>/disko.nix) with modules/impermanence.nix. disko formats
 # the disks as at install, and the system is installed and booted from them. Checks that / is
 # rolled back on boot while /persist and its bind mounts are kept, and on a layout with more than
 # one disk that the host boots with its first disk blank.
@@ -13,7 +13,7 @@
   globals = import ../../globals.nix host;
   inherit (globals.persist) system;
 
-  layout = import ../../systems/${host}/disko.nix {inherit globals;};
+  layout = import ../../hosts/${host}/disko.nix {inherit globals;};
   disks = lib.attrValues layout.disko.devices.disk;
   # The firmware is UEFI where a disk has an ESP, else BIOS
   efi = lib.any (disk: lib.any (part: part.type or "" == "EF00") (lib.attrValues disk.content.partitions)) disks;
@@ -24,7 +24,7 @@
     specialArgs = specialArgs // {inherit globals;};
     modules = [
       inputs.disko.nixosModules.disko
-      ../../systems/${host}/disko.nix
+      ../../hosts/${host}/disko.nix
       ../../modules/impermanence.nix
       ({config, ...}: {
         nixpkgs.pkgs = pkgs;

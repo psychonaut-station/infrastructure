@@ -118,7 +118,7 @@ jobs:
         env:
           BASE: ${{ steps.lock.outputs.base }}
         run: |
-          list=$(nix eval --json --file systems | jq -r '.[]')
+          list=$(nix eval --json --file hosts | jq -r '.[]')
           [[ -n $list ]] || { echo "::error::No hosts"; exit 1; }
           mapfile -t hosts <<< "$list"
 

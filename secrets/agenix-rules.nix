@@ -61,12 +61,12 @@ let
     #   openssl rand -base64 24 | tr -d '\n' | agenix -e <host>/mediawiki-admin-password.age
     "mediawiki-admin-password"
 
-    # The Cloudflare tunnel's credentials (modules/cloudflared.nix, set in systems/<host>),
+    # The Cloudflare tunnel's credentials (modules/cloudflared.nix, set in hosts/<host>),
     # the JSON that `cloudflared tunnel create <tunnel-name>` writes
     "cloudflared"
 
     # The game's config files the server-config repository leaves out (its .gitignore;
-    # modules/psychonaut/server-config, set per instance in systems/<host>), each the file
+    # modules/psychonaut/server-config, set per instance in hosts/<host>), each the file
     # as the game reads it.
     #   agenix -e <host>/game-comms.age < comms.txt
     "game-comms"
@@ -113,13 +113,13 @@ let
   rules = host:
     map (name: {
       name = "${host}/${name}.age";
-      value.publicKeys = map (user: user.age) keys.all-users ++ [keys.systems.${host}.age];
+      value.publicKeys = map (user: user.age) keys.all-users ++ [keys.hosts.${host}.age];
     });
 in
   # One attribute per file, every host's in one set, as the agenix CLI reads it:
   #   {
-  #     "mina/monitor-password.age".publicKeys = [keys.users.sefa.age keys.systems.mina.age];
-  #     "celeste/monitor-password.age".publicKeys = [keys.users.sefa.age keys.systems.celeste.age];
+  #     "mina/monitor-password.age".publicKeys = [keys.users.sefa.age keys.hosts.mina.age];
+  #     "celeste/monitor-password.age".publicKeys = [keys.users.sefa.age keys.hosts.celeste.age];
   #     ...
   #   }
   builtins.listToAttrs (builtins.concatLists (builtins.attrValues (builtins.mapAttrs rules hosts)))

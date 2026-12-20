@@ -1,4 +1,4 @@
-# The TGS instances of this host, set in systems/<host>. Imported by the modules that read them, so
+# The TGS instances of this host, set in hosts/<host>. Imported by the modules that read them, so
 # they work without TGS too. Modules add their own fields by declaring psychonaut.tgs.instances
 # again with a submodule (the API: title, connection address).
 {

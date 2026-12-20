@@ -1,6 +1,6 @@
 # Installing `mina` from scratch
 
-How to install the `mina` host on a VPS that runs the provider's Ubuntu. nixos-anywhere replaces Ubuntu with the NixOS system in `systems/mina`, and the services then start empty and are set up by hand where they need it.
+How to install the `mina` host on a VPS that runs the provider's Ubuntu. nixos-anywhere replaces Ubuntu with the NixOS system in `hosts/mina`, and the services then start empty and are set up by hand where they need it.
 
 ## Contents
 
@@ -33,7 +33,7 @@ nixos-anywhere connects to Ubuntu over SSH and does the rest from your machine.
 | Phase | What happens |
 |---|---|
 | kexec | Ubuntu switches to a NixOS installer running in RAM, without a reboot through the firmware. The disk is not touched yet. |
-| disko | The disk is wiped and partitioned as `systems/mina/disko.nix` says (BIOS boot partition, ext4 `/boot`, swap, the ZFS pool `zroot` with its datasets). |
+| disko | The disk is wiped and partitioned as `hosts/mina/disko.nix` says (BIOS boot partition, ext4 `/boot`, swap, the ZFS pool `zroot` with its datasets). |
 | install | The system is built on your machine and copied onto the VPS's disk (the VPS fetches what cache.nixos.org has by itself), then installed. The files given with `--extra-files` are copied onto the new root. |
 | reboot | The pool is exported and the VPS boots the new system. |
 
@@ -49,9 +49,9 @@ The host's SSH key is made on your machine before the install, so its public hal
 |---|---|
 | KVM virtualization (`systemd-detect-virt` says `kvm` or `qemu`) | kexec boots its own kernel, which OpenVZ and LXC don't allow. |
 | x86_64 | The installer image is built for it. |
-| BIOS boot, one virtio disk `/dev/vda` | What `systems/mina/disko.nix` describes. A UEFI machine needs another layout. |
+| BIOS boot, one virtio disk `/dev/vda` | What `hosts/mina/disko.nix` describes. A UEFI machine needs another layout. |
 | 4 GB RAM or more | The installer lives in RAM. |
-| Static IPv4 | `systems/mina/hardware.nix` sets the address, there is no DHCP. |
+| Static IPv4 | `hosts/mina/hardware.nix` sets the address, there is no DHCP. |
 | Root SSH access on Ubuntu | nixos-anywhere logs in as root (or a user with passwordless sudo). |
 
 > [!TIP]
@@ -96,7 +96,7 @@ ssh-copy-id -i ~/.ssh/id_ed25519.pub root@$IP      # with the provider's root pa
 ssh root@$IP true                                  # must not ask for a password
 ```
 
-Then compare the machine with `systems/mina`:
+Then compare the machine with `hosts/mina`:
 
 ```sh
 ssh root@$IP '
@@ -113,12 +113,12 @@ ssh root@$IP '
 
 | Value | Must match | In |
 | --- | --- | --- |
-| Firmware | `BIOS` | `systems/mina/disko.nix` |
-| Disk | `vda` | `systems/mina/disko.nix`, `device` |
-| RAM | the ARC cap (1 GiB) and swap (4G) are sized for 4 GB | `systems/mina/hardware.nix`, `systems/mina/disko.nix` |
-| MAC of the network card | `mac` | `systems/mina/hardware.nix` |
-| Address and prefix | `address` | `systems/mina/hardware.nix` |
-| Gateway | `routes` | `systems/mina/hardware.nix` |
+| Firmware | `BIOS` | `hosts/mina/disko.nix` |
+| Disk | `vda` | `hosts/mina/disko.nix`, `device` |
+| RAM | the ARC cap (1 GiB) and swap (4G) are sized for 4 GB | `hosts/mina/hardware.nix`, `hosts/mina/disko.nix` |
+| MAC of the network card | `mac` | `hosts/mina/hardware.nix` |
+| Address and prefix | `address` | `hosts/mina/hardware.nix` |
+| Gateway | `routes` | `hosts/mina/hardware.nix` |
 
 The network settings are matched by MAC, not by the card's name (Ubuntu and NixOS name it differently). If any of these differ, fix the repository first. A wrong MAC, address or gateway brings the new system up without network.
 
@@ -151,8 +151,8 @@ mkdir -m 0700 $FILES/persist/age
 ssh-keygen -t mldsa44-ed25519 -N "" -C "" -f $FILES/persist/ssh/ssh_host_mldsa44_ed25519_key
 (umask 077; age-keygen -pq -o $FILES/persist/age/host-identity) && chmod 400 $FILES/persist/age/host-identity
 
-cat $FILES/persist/ssh/ssh_host_mldsa44_ed25519_key.pub    # systems.mina.ssh in keys.nix
-age-keygen -y $FILES/persist/age/host-identity             # systems.mina.age in keys.nix
+cat $FILES/persist/ssh/ssh_host_mldsa44_ed25519_key.pub    # hosts.mina.ssh in keys.nix
+age-keygen -y $FILES/persist/age/host-identity             # hosts.mina.age in keys.nix
 ```
 
 | File | Why |
@@ -162,10 +162,10 @@ age-keygen -y $FILES/persist/age/host-identity             # systems.mina.age in
 
 The WireGuard keys are not made here. `wireguard-keygen.service` generates the private key and a preshared key per client on the first boot, and they never leave the host but to the clients.
 
-Now put the new public keys into `keys.nix` (`systems.mina`) and re-encrypt the secrets, so `secrets/mina/*.age` are readable by the new identity:
+Now put the new public keys into `keys.nix` (`hosts.mina`) and re-encrypt the secrets, so `secrets/mina/*.age` are readable by the new identity:
 
 ```sh
-$EDITOR keys.nix          # systems.mina = { ssh = "ssh-mldsa44-ed25519 AAAA..."; age = "age1pq1..."; };
+$EDITOR keys.nix          # hosts.mina = { ssh = "ssh-mldsa44-ed25519 AAAA..."; age = "age1pq1..."; };
 just rekey
 just eval mina
 nix flake check           # the secrets check fails if a file has more or fewer recipients than its rule
@@ -209,7 +209,7 @@ The host's key is the one made in [4](#4-prepare-the-hosts-identity), not Ubuntu
 
 ```sh
 ssh-keygen -R $IP
-echo "$IP $(nix eval --raw --file keys.nix systems.mina.ssh)" >> ~/.ssh/known_hosts
+echo "$IP $(nix eval --raw --file keys.nix hosts.mina.ssh)" >> ~/.ssh/known_hosts
 ssh deploy@$IP
 ```
 
@@ -259,7 +259,7 @@ The host key is the same over the VPN, add its VPN address to `known_hosts` too:
 ```sh
 VPN=$(nix eval --raw --file globals.nix --apply 'g: (g "mina").vpn.address')
 ssh-keygen -R $VPN
-echo "$VPN $(nix eval --raw --file keys.nix systems.mina.ssh)" >> ~/.ssh/known_hosts
+echo "$VPN $(nix eval --raw --file keys.nix hosts.mina.ssh)" >> ~/.ssh/known_hosts
 ```
 
 Then `just ssh` (it connects over the VPN) must work. Services meant only for the admins are reachable only over the VPN, and so are deploys (`globals.deploy-address`).
@@ -298,7 +298,7 @@ Every service starts on its own after the first boot. Some start empty and need 
 <details>
 <summary><b>Setting up the game</b></summary>
 
-TGS runs with an empty database and no instance. The instance is made in its panel and must match what `systems/mina/default.nix` declares in `psychonaut.tgs.instances` (today one, named `tgstation`, on port 1337).
+TGS runs with an empty database and no instance. The instance is made in its panel and must match what `hosts/mina/default.nix` declares in `psychonaut.tgs.instances` (today one, named `tgstation`, on port 1337).
 
 #### Panel login
 
@@ -415,13 +415,13 @@ If the installer was restarted, boot the provider's rescue system and start over
 <details>
 <summary><b>disko can't find the disk</b></summary>
 
-`device` in `systems/mina/disko.nix` doesn't match. Fix it, `just eval mina`, and rerun with `--phases disko,install,reboot` while the installer is up.
+`device` in `hosts/mina/disko.nix` doesn't match. Fix it, `just eval mina`, and rerun with `--phases disko,install,reboot` while the installer is up.
 </details>
 
 <details>
 <summary><b>The VPS doesn't answer after the reboot</b></summary>
 
-Most likely the MAC, address or gateway in `systems/mina/hardware.nix` doesn't match ([3](#3-prepare-the-ubuntu-vps)). The console can't log in, so the rescue system is the way in. To be able to use the console on the first boot, set a temporary root password before the install and remove it once everything works:
+Most likely the MAC, address or gateway in `hosts/mina/hardware.nix` doesn't match ([3](#3-prepare-the-ubuntu-vps)). The console can't log in, so the rescue system is the way in. To be able to use the console on the first boot, set a temporary root password before the install and remove it once everything works:
 
 ```nix
 # TEMPORARY, for the VNC console on the first boot. Remove and deploy afterwards.
@@ -440,7 +440,7 @@ The pool wasn't exported or `networking.hostId` changed. From the rescue system,
 <details>
 <summary><b>agenix can't decrypt the secrets</b></summary>
 
-`journalctl -b | grep -i agenix`. The identity in `/persist/age` isn't the one the secrets are encrypted to, or it is missing. Compare `sudo age-keygen -y /persist/age/host-identity` (`nix shell nixpkgs#age` if `age` isn't there) with `systems.mina.age` in `keys.nix`, fix `keys.nix`, `just rekey`, `just deploy mina`.
+`journalctl -b | grep -i agenix`. The identity in `/persist/age` isn't the one the secrets are encrypted to, or it is missing. Compare `sudo age-keygen -y /persist/age/host-identity` (`nix shell nixpkgs#age` if `age` isn't there) with `hosts.mina.age` in `keys.nix`, fix `keys.nix`, `just rekey`, `just deploy mina`.
 </details>
 
 <details>
@@ -464,7 +464,7 @@ The pool wasn't exported or `networking.hostId` changed. From the rescue system,
 - [ ] VPS is KVM, x86_64, BIOS, `/dev/vda`, 4 GB
 - [ ] VNC console and rescue system found (recommended)
 - [ ] `ssh root@$IP true` works without a password
-- [ ] MAC, address and gateway match `systems/mina/hardware.nix`, address matches `globals.nix`
+- [ ] MAC, address and gateway match `hosts/mina/hardware.nix`, address matches `globals.nix`
 - [ ] Host key and age identity in `$FILES`, `keys.nix` updated, `just rekey`, `nix flake check` passes, the identity decrypts every `secrets/mina/*.age`
 - [ ] `git status` reviewed
 

@@ -1,4 +1,4 @@
-# The ZFS pool every host uses, for disko (systems/<host>/disko.nix adds its disks).
+# The ZFS pool every host uses, for disko (hosts/<host>/disko.nix adds its disks).
 # Datasets and the @blank snapshot are what modules/impermanence.nix and modules/backup expect.
 # Applied only at install, changing it later changes nothing on an installed pool.
 {globals}: {

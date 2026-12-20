@@ -64,4 +64,4 @@
 
   disko = host: lib.nameValuePair "disko-${host}" (import ./disko {inherit pkgs specialArgs host;});
 in
-  lib.genAttrs names test // lib.listToAttrs (map disko (import ../systems))
+  lib.genAttrs names test // lib.listToAttrs (map disko (import ../hosts))

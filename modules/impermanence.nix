@@ -1,5 +1,5 @@
 # Impermanence: every boot starts from an empty /, so all state the host keeps must be declared.
-# Expects the ZFS layout of systems/<host>/disko.nix: pool zroot, dataset zroot/root with its @blank
+# Expects the ZFS layout of hosts/<host>/disko.nix: pool zroot, dataset zroot/root with its @blank
 # snapshot, and the persistent dataset at globals.persist.root.
 #
 # Each module persists its own state next to its service:
