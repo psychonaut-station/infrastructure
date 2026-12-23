@@ -2,7 +2,6 @@
 {
   config,
   lib,
-  globals,
   ...
 }: let
   inherit (config.services.mysql) enable;
@@ -15,17 +14,15 @@ in {
 
   config = lib.mkIf enable {
     # A dump is consistent, while copying MariaDB's files during writes can give a copy that does
-    # not start. InnoDB dumps in one transaction without locking the tables.
+    # not start. InnoDB dumps in one transaction without locking the tables. The dumps are not
+    # persisted, since every backup makes new ones first.
     services.mysqlBackup = {
       enable = true;
       # Every database a module declares
       databases = config.services.mysql.ensureDatabases;
       singleTransaction = true;
       compressionAlg = "zstd";
-      location = "${globals.backup.root}/mysql";
     };
-    # Owns the dumps on the persistent /backup (globals.ids)
-    users.users.${config.services.mysqlBackup.user}.uid = globals.ids.mysqlbackup;
     # Dumps run right before each restic backup (below), not on their own timer.
     systemd.timers.mysql-backup.enable = false;
 

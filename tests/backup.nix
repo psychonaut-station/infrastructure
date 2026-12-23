@@ -1,14 +1,19 @@
-# The local backup (modules/backup): what it saves and leaves out, the dump before it, a
-# failed dump failing it, a stale lock not blocking it.
+# Tests what the backups (modules/backup) save and leave out, that they dump the databases first,
+# that a failed dump fails them and that a stale lock doesn't block them. The repository is local.
 {globals, ...}: let
   inherit (globals.persist) system;
+  repository = "/var/lib/restic-repository";
 in {
   name = "backup";
 
   nodes.machine = {
-    imports = [../modules/mariadb.nix ../modules/backup/local.nix];
-    # The test starts every backup itself, one at 06:00 would add a snapshot or hold the lock
-    systemd.timers.restic-backups-local.enable = false;
+    imports = [../modules/mariadb.nix ../modules/backup/common.nix];
+
+    services.restic.backups.local = {
+      inherit repository;
+      # The test starts every backup itself, a timer's would add a snapshot or hold the lock
+      timerConfig = null;
+    };
 
     services.mysql.ensureDatabases = ["test"];
     # A service's state, declared as a module would
@@ -56,7 +61,7 @@ in {
         # A restic killed while it holds the repository's lock (a check stopped by the
         # timeout) leaves the lock behind. `key passwd` locks, then waits for a password.
         machine.succeed("systemd-run --unit=locker -E PATH=$PATH sh -c 'sleep infinity | restic-local key passwd'")
-        machine.wait_until_succeeds("test -n \"$(ls ${globals.backup.repo}/locks)\"")
+        machine.wait_until_succeeds("test -n \"$(ls ${repository}/locks)\"")
         machine.succeed("systemctl kill --signal=KILL locker")
         machine.fail("restic-local cat config")
         machine.succeed("systemctl start restic-backups-local.service")

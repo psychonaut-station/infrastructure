@@ -9,19 +9,12 @@ in rec {
 
   # / is rolled back to empty on every boot (modules/impermanence.nix).
   # State survives only on the persistent dataset mounted at `root`.
-  # persist.root and backup.root are dataset mountpoints, written into the ZFS pool at
-  # install (hosts/<host>/disko.nix). Don't change them on an installed host.
+  # persist.root is the dataset's mountpoint, written into the ZFS pool at install
+  # (hosts/<host>/disko.nix). Don't change it on an installed host.
   persist = rec {
     root = "/persist";
     # Where environment.persistence keeps the directories it bind-mounts back into place
     system = "${root}/system";
-  };
-
-  backup = rec {
-    # The local restic repository and the database dumps (modules/backup), on their own
-    # dataset outside /persist so the backup does not back up itself
-    root = "/backup";
-    repo = "${root}/restic";
   };
 
   # Fixed UIDs and GIDs of the users and groups that own persisted files, so every host and every
@@ -33,7 +26,6 @@ in rec {
     mediawiki = 2005; # user and group
     game-logs = 2006; # group
     cdn = 2007; # group
-    mysqlbackup = 2008; # user, its group is nogroup
     atticd = 2009; # user and group
     https-proxy = 2010; # user and group
   };

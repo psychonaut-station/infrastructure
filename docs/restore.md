@@ -37,7 +37,7 @@ Every night the host dumps its databases and backs up the dumps together with th
 
 | In a snapshot | What it is | Restored in |
 | --- | --- | --- |
-| `/backup/mysql/<database>.zst` | A dump of each database the modules declare (`services.mysql.ensureDatabases`) | [5](#5-databases) |
+| `/var/backup/mysql/<database>.zst` | A dump of each database the modules declare (`services.mysql.ensureDatabases`) | [5](#5-databases) |
 | `/persist/system/var/lib/tgstation-server` | TGS's home: each instance's configuration, its BYOND versions and the game's `data/` | [6](#6-files) |
 | `/persist/system/var/lib/mediawiki` | The wiki's uploads and `secret.key` | [6](#6-files) |
 | `/persist/system/var/lib/game-logs` | The public round logs | [6](#6-files) |
@@ -82,7 +82,7 @@ Everything from here on runs on the host (`just ssh $HOST`). Set the snapshot th
 
 ```sh
 SNAP=<id>
-sudo restic-b2 ls --long $SNAP /backup/mysql
+sudo restic-b2 ls --long $SNAP /var/backup/mysql
 sudo restic-b2 ls $SNAP /persist/system/var/lib/tgstation-server/instances
 ```
 
@@ -111,8 +111,8 @@ MariaDB keeps running, the imports need it. The website and the bot call the API
 Take the dumps out of the snapshot into a staging directory on `/persist`, which a reboot keeps and no backup includes:
 
 ```sh
-sudo restic-b2 restore $SNAP --target /persist/restore --include /backup/mysql
-sudo ls -l /persist/restore/backup/mysql
+sudo restic-b2 restore $SNAP --target /persist/restore --include /var/backup/mysql
+sudo ls -l /persist/restore/var/backup/mysql
 ```
 
 Import each one into a new, empty database, with the game's set for the host:
@@ -121,7 +121,7 @@ Import each one into a new, empty database, with the game's set for the host:
 GAME_DB=ss13
 for d in api $GAME_DB tgstation_server mediawiki; do
   sudo mariadb -e "DROP DATABASE \`$d\`; CREATE DATABASE \`$d\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-  sudo zstd -dc /persist/restore/backup/mysql/$d.zst | sudo mariadb $d
+  sudo zstd -dc /persist/restore/var/backup/mysql/$d.zst | sudo mariadb $d
 done
 ```
 

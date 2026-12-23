@@ -33,7 +33,4 @@
       Persistent = true;
     };
   };
-
-  # Not at the same time, if the host has the local backup too
-  systemd.services.restic-backups-b2.after = ["restic-backups-local.service"];
 }

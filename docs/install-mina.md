@@ -217,8 +217,8 @@ ssh deploy@$IP
 
 ```sh
 zpool status zroot                               # ONLINE, no errors
-zfs list -o name,used,avail,mountpoint           # root, nix, persist, backup, reserved
-findmnt / /nix /persist /backup /boot            # all mounted
+zfs list -o name,used,avail,mountpoint           # root, nix, persist, reserved
+findmnt / /nix /persist /boot                    # all mounted
 systemctl --failed                               # empty
 sudo ls /run/agenix                              # every secret decrypted
 sudo find /persist -xdev -maxdepth 4 -printf '%u:%g %p\n'
