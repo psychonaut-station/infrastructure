@@ -228,6 +228,14 @@ in rec {
         };
         public-key = "ZEl5AlYsFAw/mjOzxjo5QY/zqs9SwJpB4jVTUWDf+0U=";
       }
+      {
+        name = "loanselot";
+        address = per-host {
+          celeste = "10.249.0.8";
+          mina = "10.248.0.8";
+        };
+        public-key = "o8+uNonfNSyDgG1L0kO770Dhot7cfSRxEWuTFbHTVyk=";
+      }
     ];
   };
 }
