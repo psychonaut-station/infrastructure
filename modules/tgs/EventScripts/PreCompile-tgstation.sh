@@ -35,6 +35,8 @@ build_rust_lib() {
 
 build_rust_lib rust-g https://github.com/tgstation/rust-g "$RUST_G_VERSION" librust_g.so
 build_rust_lib dreamluau "https://github.com/${DREAMLUAU_REPO:-tgstation/dreamluau}" "$DREAMLUAU_VERSION" libdreamluau.so
+# tg haven't updated dependencies.sh or PreCompile.sh to include navmap_pathfinder yet
+build_rust_lib navmap_pathfinder "https://github.com/CabinetOnFire/navmap-pathfinder" "v1.0.14" libnavmap_pathfinder.so
 
 # tgui. javascript.sh uses the bun on PATH and only downloads one when none is found.
 cd "$deploy_dir"
