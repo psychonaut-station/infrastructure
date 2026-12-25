@@ -64,6 +64,11 @@ in {
       ${domain} = {
         upstream = "${cfg.hostname}:${toString cfg.port}";
         extra-config = redirs;
+        # Discord's OAuth code, on the redirect back to NextAuth's callback
+        log-filters = {
+          "request>uri query" = "delete code";
+          "resp_headers>Location query" = "delete code";
+        };
       };
     }
     # Only at the zone's apex, since below a subdomain (testing.ss13.tr) www would be two levels down,

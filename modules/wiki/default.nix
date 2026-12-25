@@ -180,46 +180,50 @@ in {
   # with it; extraGroups would only reload it, keeping the old groups.
   systemd.services.caddy.serviceConfig.SupplementaryGroups = ["mediawiki"];
 
-  psychonaut.http.sites.${domain}.extra-config = let
-    # Entry points run by PHP and files served as they are. Everything else is a page title.
-    php-files = ''^/(index|load|api|thumb|opensearch_desc|rest|img_auth)\.php'';
-    static-files = ''^/(resources/(assets|lib|src)/|(skins|extensions)/.+\.(css|js|gif|jpg|jpeg|png|svg|wasm|ttf|woff|woff2)$)'';
-  in ''
-    root ${cfg.finalPackage}/share/mediawiki
+  psychonaut.http.sites.${domain} = {
+    extra-config = let
+      # Entry points run by PHP and files served as they are. Everything else is a page title.
+      php-files = ''^/(index|load|api|thumb|opensearch_desc|rest|img_auth)\.php'';
+      static-files = ''^/(resources/(assets|lib|src)/|(skins|extensions)/.+\.(css|js|gif|jpg|jpeg|png|svg|wasm|ttf|woff|woff2)$)'';
+    in ''
+      root ${cfg.finalPackage}/share/mediawiki
 
-    @php path_regexp ${php-files}
-    @static path_regexp ${static-files}
-    @page {
-      not path /images/*
-      not path_regexp ${php-files}
-      not path_regexp ${static-files}
-    }
-    # MediaWiki keeps these private: deleted files, unfinished uploads, its locks
-    @private-uploads path /images/deleted/* /images/temp/* /images/lockdir/*
+      @php path_regexp ${php-files}
+      @static path_regexp ${static-files}
+      @page {
+        not path /images/*
+        not path_regexp ${php-files}
+        not path_regexp ${static-files}
+      }
+      # MediaWiki keeps these private: deleted files, unfinished uploads, its locks
+      @private-uploads path /images/deleted/* /images/temp/* /images/lockdir/*
 
-    # MediaWiki reads the title from the original URI
-    rewrite @page /index.php
+      # MediaWiki reads the title from the original URI
+      rewrite @page /index.php
 
-    handle @private-uploads {
-      respond 404
-    }
-    handle_path /images/* {
-      root ${cfg.uploadsDir}
-      header X-Content-Type-Options nosniff
-      file_server
-    }
-    handle @php {
-      php_fastcgi unix/${config.services.phpfpm.pools.mediawiki.socket}
-    }
-    handle @static {
-      header Cache-Control "public"
-      file_server
-    }
-    # the rest of the source
-    handle {
-      respond 404
-    }
-  '';
+      handle @private-uploads {
+        respond 404
+      }
+      handle_path /images/* {
+        root ${cfg.uploadsDir}
+        header X-Content-Type-Options nosniff
+        file_server
+      }
+      handle @php {
+        php_fastcgi unix/${config.services.phpfpm.pools.mediawiki.socket}
+      }
+      handle @static {
+        header Cache-Control "public"
+        file_server
+      }
+      # the rest of the source
+      handle {
+        respond 404
+      }
+    '';
+    # The CSRF token MediaWiki puts in its rollback and patrol links
+    log-filters."request>uri query" = "delete token";
+  };
 
   services.prometheus.exporters.process.settings.process_names = [
     {

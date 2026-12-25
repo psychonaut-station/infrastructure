@@ -170,14 +170,12 @@ in {
   psychonaut.http.sites.${domain} = {
     upstream = "127.0.0.1:${toString port}";
     try-duration = "10s";
-    log-format = ''
-      format filter {
-        # Caddy hides only Cookie and Authorization, not the API's key headers
-        request>headers>X-Api-Key delete
-        request>headers>X-Dev-Key delete
-        request>headers>X-Exp-Key delete
-      }
-    '';
+    # Caddy hides only Cookie and Authorization, not the API's key headers
+    log-filters = {
+      "request>headers>X-Api-Key delete" = "";
+      "request>headers>X-Dev-Key delete" = "";
+      "request>headers>X-Exp-Key delete" = "";
+    };
   };
 
   services.prometheus.exporters.process.settings.process_names = [

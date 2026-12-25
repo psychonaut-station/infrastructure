@@ -25,6 +25,8 @@ in {
     ];
     # It would download itself from GitHub. Its user, directories and event scripts are enough.
     systemd.services.tgstation-server.wantedBy = lib.mkForce [];
+    # A 502 soon once its stand-in is gone
+    psychonaut.http.sites.${globals.tgs.domain}.try-duration = "1s";
 
     virtualisation.memorySize = 2048;
     virtualisation.cores = 2;
@@ -196,6 +198,14 @@ in {
         assert status(tgs, "/api", "-X POST", "-H 'Authorization: OAuth code'", "-H 'OAuthProvider: GitHub'") == 200
         assert status(tgs, "/api/Instance", "-H 'Authorization: Bearer token'") == 200
         machine.succeed("systemctl stop tgs-stand-in")
+        # Caddy's own log holds a request it fails whole, filtered as the sites' logs are
+        # Cloudflare Access's token too, which it adds on every host it guards
+        response = curl(tgs, "/app/?code=secret-code&state=failed-request", "-H 'Cf-Access-Jwt-Assertion: secret-token'")
+        assert response.split()[1] == "502", response
+        for command in ["journalctl -u caddy.service -o cat", f"cat /var/log/caddy/access-{tgs}.log"]:
+            output = machine.succeed(command)
+            assert "failed-request" in output, output[-3000:]
+            assert "secret-code" not in output and "secret-token" not in output, output[-3000:]
 
     with subtest("wiki: PHP answers, with the visitor's address from cloudflared"):
         machine.wait_until_succeeds(f"curl -sf -H 'Host: {wiki}' 'http://127.0.0.1:${toString port}/api.php?action=query&meta=siteinfo&format=json'")

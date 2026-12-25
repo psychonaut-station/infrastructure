@@ -284,17 +284,11 @@ in {
       @password header_regexp Authorization ^(?i)basic\s
       respond @password 403
     '';
-    log-format = ''
-      format filter {
-        # GitHub's OAuth code, on the redirect back to the panel
-        request>uri query {
-          delete code
-        }
-        resp_headers>Location query {
-          delete code
-        }
-      }
-    '';
+    # GitHub's OAuth code, on the redirect back to the panel
+    log-filters = {
+      "request>uri query" = "delete code";
+      "resp_headers>Location query" = "delete code";
+    };
   };
 
   # TGS's own metrics: game status, deployments, sessions, jobs.

@@ -29,18 +29,41 @@
   '';
   access-header = "Cf-Access-Jwt-Assertion";
 
+  # What a site's requests carry that no log may keep. The Access token on every site, since
+  # Cloudflare Access adds it to whatever it guards, mina's *-testing hosts among them.
+  log-filters = site: merge-filters [{"request>headers>${access-header} delete" = "";} site.log-filters];
+  all-filters = merge-filters (map log-filters (lib.attrValues cfg.sites));
+
+  words = text: lib.filter (word: lib.isString word && word != "") (builtins.split "[[:space:]]+" text);
+  # The same filter's bodies as one, each line once, so two sites' query actions on a field add up.
+  # Keys by their words, so one written differently is the same.
+  merge-filters = sets:
+    lib.zipAttrsWith (_: bodies: lib.concatStringsSep "\n" (lib.unique (lib.concatMap (body: lib.filter (line: line != "") (map lib.trim (lib.splitString "\n" body))) bodies)))
+    (map (lib.mapAttrs' (filter: lib.nameValuePair (toString (words filter)))) sets);
+  # Caddy refuses a second filter on a field, and with it the whole config
+  by-field = lib.groupBy (filter: builtins.head (words filter)) (lib.attrNames all-filters);
+
+  format-filter = filters:
+    lib.optionalString (filters != {}) ''
+      format filter {
+        ${lib.concatStringsSep "\n" (lib.mapAttrsToList (filter: body:
+        if body == ""
+        then filter
+        else ''
+          ${filter} {
+            ${body}
+          }
+        '')
+      filters)}
+      }
+    '';
+
   site = domain: site: {
-    # One access log per site. A site adds to it (a format filter).
-    logFormat = lib.concatStringsSep "\n" (
-      ["output file ${logDir}/access-${domain}.log"]
-      ++ lib.optional (site.log-format != "") site.log-format
-      # Caddy hides Cookie (Access's CF_Authorization) and Authorization, not the token's own header
-      ++ lib.optional (behind-access site) ''
-        format filter {
-          request>headers>${access-header} delete
-        }
-      ''
-    );
+    # One access log per site
+    logFormat = ''
+      output file ${logDir}/access-${domain}.log
+      ${format-filter (log-filters site)}
+    '';
     extraConfig = lib.concatStringsSep "\n" (
       # Only types that shrink, for the tunnel. Cloudflare compresses for the visitor anyway.
       ["encode gzip zstd\n"]
@@ -95,10 +118,19 @@ in {
           default = "";
           description = "The site's own Caddyfile directives.";
         };
-        log-format = lib.mkOption {
-          type = lib.types.lines;
-          default = "";
-          description = "Added to the site's access log block, after its output (a format filter).";
+        log-filters = lib.mkOption {
+          type = lib.types.attrsOf lib.types.lines;
+          default = {};
+          example = {
+            "request>headers>X-Api-Key delete" = "";
+            "request>uri query" = "delete code";
+          };
+          description = ''
+            Fields of the site's requests and responses that no log keeps, a field and Caddy's
+            filter for it (its filter encoder) to the filter's block, "" for none. Both its access
+            log and Caddy's own log get them, where a request Caddy fails is logged whole. Two
+            sites' blocks for the same filter add up, a field takes only one kind of filter.
+          '';
         };
         cloudflare-access.audience = lib.mkOption {
           type = lib.types.nullOr (lib.types.strMatching "[0-9a-f]{64}");
@@ -127,11 +159,11 @@ in {
           message = "services.caddy.virtualHosts has ${lib.concatStringsSep ", " others}, which cloudflared doesn't route. Declare them in psychonaut.http.sites.";
         }
       ]
-      ++ lib.mapAttrsToList (domain: site: {
-        assertion = !(behind-access site) || site.log-format == "";
-        message = "psychonaut.http.sites.${domain} is behind Cloudflare Access, which filters its log, so it can't set log-format.";
+      ++ lib.mapAttrsToList (field: filters: {
+        assertion = lib.length filters == 1;
+        message = "psychonaut.http.sites' log-filters give ${field} ${toString (lib.length filters)} filters, Caddy takes one per field: ${lib.concatStringsSep ", " filters}";
       })
-      cfg.sites;
+      by-field;
 
     services.caddy = {
       enable = true;
@@ -141,6 +173,12 @@ in {
         hash = "sha256-pleCfsrJiPYOuCA16nfeQQNndzhLRSZIOEQi7OQUXGU=";
       };
       httpPort = port;
+      # Where a request Caddy fails with a 5xx is logged, with its headers and URI, past the
+      # sites' access logs, so every site's filters apply
+      logFormat = ''
+        level ERROR
+        ${format-filter all-filters}
+      '';
       globalConfig = ''
         # Only http:// site addresses, no certificates
         auto_https off
