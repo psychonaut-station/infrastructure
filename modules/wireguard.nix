@@ -93,7 +93,6 @@ in {
   };
 
   networking.firewall.allowedUDPPorts = [vpn.port];
-  networking.firewall.trustedInterfaces = [vpn.interface];
 
   environment.systemPackages = [pkgs.wireguard-tools];
 }
