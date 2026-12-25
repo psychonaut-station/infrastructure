@@ -5,6 +5,7 @@
 {
   config,
   lib,
+  pkgs,
   globals,
   ...
 }: let
@@ -12,12 +13,39 @@
   inherit (config.services.caddy) logDir;
   cfg = config.psychonaut.http;
 
+  behind-access = site: site.cloudflare-access.audience != null;
+
+  # Cloudflare Access sends the visitor's login as a JWT, signed with the team's keys, which
+  # cloudflare-access.nix keeps a copy of on localhost.
+  access-config = audience: ''
+    jwtauth {
+      disable_authorization_fallback
+      jwk_url http://127.0.0.1:${toString globals.caddy.access-certs-port}/certs
+      from_header ${access-header}
+      issuer_whitelist https://${globals.cloudflare.access.team}.cloudflareaccess.com
+      audience_whitelist ${audience}
+      user_claims email
+    }
+  '';
+  access-header = "Cf-Access-Jwt-Assertion";
+
   site = domain: site: {
     # One access log per site. A site adds to it (a format filter).
-    logFormat = lib.concatStringsSep "\n" (["output file ${logDir}/access-${domain}.log"] ++ lib.optional (site.log-format != "") site.log-format);
+    logFormat = lib.concatStringsSep "\n" (
+      ["output file ${logDir}/access-${domain}.log"]
+      ++ lib.optional (site.log-format != "") site.log-format
+      # Caddy hides Cookie (Access's CF_Authorization) and Authorization, not the token's own header
+      ++ lib.optional (behind-access site) ''
+        format filter {
+          request>headers>${access-header} delete
+        }
+      ''
+    );
     extraConfig = lib.concatStringsSep "\n" (
       # Only types that shrink, for the tunnel. Cloudflare compresses for the visitor anyway.
       ["encode gzip zstd\n"]
+      # Ordered first, so nothing is answered without a login but a 401
+      ++ lib.optional (behind-access site) (access-config site.cloudflare-access.audience)
       # cloudflared passes the visitor's scheme in X-Forwarded-Proto
       ++ lib.optional site.https-only ''
         @http header X-Forwarded-Proto http
@@ -72,25 +100,46 @@ in {
           default = "";
           description = "Added to the site's access log block, after its output (a format filter).";
         };
+        cloudflare-access.audience = lib.mkOption {
+          type = lib.types.nullOr (lib.types.strMatching "[0-9a-f]{64}");
+          default = null;
+          description = ''
+            The AUD tag of the site's Cloudflare Access application. Caddy then answers only
+            requests with a valid Access token for it, everything else 401. null for a public site.
+          '';
+        };
       };
     });
     default = {};
     description = "Sites Caddy serves behind the tunnel, by domain.";
   };
 
+  imports = [./cloudflare-access.nix];
+
   config = {
     assertions = let
       # cloudflared routes only psychonaut.http.sites to Caddy
       others = lib.subtractLists (["http://"] ++ map (domain: "http://${domain}") (lib.attrNames cfg.sites)) (lib.attrNames config.services.caddy.virtualHosts);
-    in [
-      {
-        assertion = others == [];
-        message = "services.caddy.virtualHosts has ${lib.concatStringsSep ", " others}, which cloudflared doesn't route. Declare them in psychonaut.http.sites.";
-      }
-    ];
+    in
+      [
+        {
+          assertion = others == [];
+          message = "services.caddy.virtualHosts has ${lib.concatStringsSep ", " others}, which cloudflared doesn't route. Declare them in psychonaut.http.sites.";
+        }
+      ]
+      ++ lib.mapAttrsToList (domain: site: {
+        assertion = !(behind-access site) || site.log-format == "";
+        message = "psychonaut.http.sites.${domain} is behind Cloudflare Access, which filters its log, so it can't set log-format.";
+      })
+      cfg.sites;
 
     services.caddy = {
       enable = true;
+      # jwtauth checks Cloudflare Access's tokens (cloudflare-access.nix)
+      package = pkgs.caddy.withPlugins {
+        plugins = ["github.com/ggicci/caddy-jwt@v1.5.0"];
+        hash = "sha256-pleCfsrJiPYOuCA16nfeQQNndzhLRSZIOEQi7OQUXGU=";
+      };
       httpPort = port;
       globalConfig = ''
         # Only http:// site addresses, no certificates

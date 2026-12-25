@@ -62,6 +62,8 @@ in rec {
   caddy = {
     port = 8080;
     metrics-port = 2019; # for Prometheus
+    # Where Caddy serves itself the Cloudflare Access keys (modules/cloudflare-access.nix)
+    access-certs-port = 2020;
   };
 
   containers.subnet = "10.88.100.0/24";
@@ -86,6 +88,10 @@ in rec {
     name = "ss13.tr";
     id = "960ba0031de04573b8e81f484c8924df";
   };
+
+  # The Cloudflare Access team in front of the sites that need a login (modules/cloudflare-access.nix),
+  # <team>.cloudflareaccess.com
+  cloudflare.access.team = "csqdyqdx";
 
   website = {
     port = 3001;
