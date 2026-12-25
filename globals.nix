@@ -185,6 +185,20 @@ in rec {
     mina = "cdn-testing.ss13.tr";
   };
 
+  # The game's old raw logs, in a B2 bucket of the host's own
+  # (modules/psychonaut/game-logs/archive.nix), served behind Cloudflare Access.
+  logs-archive = {
+    domain = per-host {
+      celeste = "logs-archive.ss13.tr";
+      mina = "logs-archive-testing.ss13.tr";
+    };
+    # The Access application's AUD tag, on its page in Zero Trust
+    access-audience = per-host {
+      celeste = "963651f4bec572e881aac772286430baf57ad61cfca32fdeadb09873dc5d8064";
+      mina = "52b6b50cf7ba31fcaf07117b8ae5ed70ce6663b6a8c8fed5415477a3b41a178f";
+    };
+  };
+
   # The host's public IPv4, where players connect
   public-address = per-host {
     celeste = "88.99.198.158";

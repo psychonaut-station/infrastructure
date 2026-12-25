@@ -16,6 +16,7 @@
     ../../modules/psychonaut/bot
     ../../modules/psychonaut/api
     ../../modules/psychonaut/game-logs
+    ../../modules/psychonaut/game-logs/archive.nix
     ../../modules/psychonaut/server-config
     ../../modules/psychonaut/cdn
     ../../modules/psychonaut/ytdlp
@@ -39,6 +40,7 @@
         ../../modules/tgs/EventScripts/DeploymentActivation-rsc.sh
         ../../modules/psychonaut/game-logs/WorldReboot-game-logs.sh
       ];
+      logs-archive.enable = true;
       server-config = {
         enable = true;
         repository = "https://github.com/psychonaut-station/server-config";
@@ -81,6 +83,8 @@
     id = "4a31d449-7f80-48e3-a224-9a6a7d08953b";
     credentials = globals.secrets.cloudflared;
   };
+
+  psychonaut.logs-archive.bwlimit = "1M";
 
   # PHP workers for the wiki, each can take PHP's 128 MB. The module's 32 don't fit in 4 GB.
   services.mediawiki.poolConfig."pm.max_children" = 8;

@@ -91,6 +91,14 @@ let
     # A new one invalidates every token.
     #   printf 'ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64=%s\n' "$(openssl genrsa -traditional 4096 | base64 -w0)" | agenix -e <host>/attic-env.age
     "attic-env"
+
+    # The game's log archive's B2 keys (modules/psychonaut/game-logs/archive.nix has their rights),
+    # each with the bucket:
+    #   RCLONE_CONFIG_B2_ACCOUNT=<keyID>
+    #   RCLONE_CONFIG_B2_KEY=<applicationKey>
+    #   RCLONE_CONFIG_ARCHIVE_REMOTE=b2:<bucket>
+    "game-logs-b2-writer-env"
+    "game-logs-b2-reader-env"
   ];
 
   celeste = [

@@ -17,6 +17,7 @@
     ../../modules/psychonaut/bot
     ../../modules/psychonaut/api
     ../../modules/psychonaut/game-logs
+    ../../modules/psychonaut/game-logs/archive.nix
     ../../modules/psychonaut/server-config
     ../../modules/psychonaut/cdn
     ../../modules/psychonaut/ytdlp
@@ -41,6 +42,7 @@
         ../../modules/tgs/EventScripts/PostCompile-achievements.sh
         ../../modules/psychonaut/game-logs/WorldReboot-game-logs.sh
       ];
+      logs-archive.enable = true;
       server-config = {
         enable = true;
         repository = "https://github.com/psychonaut-station/server-config";
