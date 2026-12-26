@@ -30,6 +30,17 @@ in rec {
     https-proxy = 2010; # user and group
   };
 
+  # When our timers run, in UTC (modules/base.nix). Calendar times as in systemd.time(7), "daily" is
+  # 00:00 and "weekly" Monday 00:00.
+  timers = {
+    attic-analyze = "daily";
+    backup = "06:30"; # with a fresh database dump
+    cloudflare-access-certs = "1h"; # interval
+    game-logs-archive = "05:00";
+    podman-auto-update = "*:0/5"; # every 5 minutes
+    podman-prune = "weekly";
+  };
+
   cockpit.port = 9090;
 
   # Metrics history (modules/monitoring).

@@ -154,7 +154,7 @@ in {
       systemd.timers.${name} = {
         wantedBy = ["timers.target"];
         timerConfig = {
-          OnCalendar = "05:00";
+          OnCalendar = globals.timers.game-logs-archive;
           Persistent = true;
         };
       };
