@@ -59,6 +59,11 @@ in {
     specialisation.unit-changed.configuration = {
       systemd.services.tgstation-server.environment.TGS_TEST_UNIT_CHANGED = "1";
     };
+    # One that changes MariaDB's too, which is stopped before the switch and started after TGS's restart
+    specialisation.mariadb-changed.configuration = {
+      systemd.services.tgstation-server.environment.TGS_TEST_UNIT_CHANGED = "2";
+      services.mysql.settings.mysqld.max_connections = 123;
+    };
 
     virtualisation.memorySize = 2048;
     virtualisation.cores = 2;
@@ -193,6 +198,14 @@ in {
         assert new_pid != pid
         machine.succeed(f"tr '\\0' '\\n' < /proc/{new_pid}/environ | grep -x TGS_TEST_UNIT_CHANGED=1")
         assert journal_count(usr2) == forwards + 1
+        machine.succeed(f"grep -x {stand_in} ${cgroup}/cgroup.procs")
+
+    with subtest("a deploy that changes MariaDB too starts it before TGS"):
+        mariadb_pid = machine.succeed("systemctl show --property MainPID --value mysql.service")
+        assert switch("mariadb-changed") == ["restarting"]
+        assert machine.succeed("systemctl show --property MainPID --value mysql.service") != mariadb_pid
+        assert restarts() == 0
+        machine.wait_until_succeeds(api("GET", ""), timeout=120)
         machine.succeed(f"grep -x {stand_in} ${cgroup}/cgroup.procs")
 
     with subtest("a stop is a graceful shutdown (SIGUSR1)"):
