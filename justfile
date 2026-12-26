@@ -4,6 +4,7 @@
 # Commands that reach a host connect over the VPN as deploy.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
+set unstable
 
 export NIX_CONFIG := "experimental-features = nix-command flakes"
 
@@ -23,7 +24,7 @@ eval host="mina":
 eval-all:
     #!/usr/bin/env bash
     set -euo pipefail
-    hosts=$({{ just_executable() }} _hosts)
+    hosts="{{ hosts() }}"
     for h in $hosts; do
       drv=$(nix eval --raw .#nixosConfigurations.$h.config.system.build.toplevel.drvPath)
       echo "$h: $drv"
@@ -112,7 +113,7 @@ deployed host="mina":
     #!/usr/bin/env bash
     set -euo pipefail
     local=$(nix eval --raw .#nixosConfigurations.{{ host }}.config.system.build.toplevel.outPath)
-    remote=$(ssh deploy@$({{ just_executable() }} _vpn {{ host }}) readlink -f /run/current-system)
+    remote=$(ssh deploy@{{ vpn(host) }} readlink -f /run/current-system)
     if [[ "$local" == "$remote" ]]; then
       echo "deployed: $local"
     else
@@ -208,7 +209,7 @@ attic-token host sub *flags:
     set -euo pipefail
     shift 2
     if (( $# == 0 )); then
-      read -r cache _ <<< "$({{ just_executable() }} _attic {{ host }})"
+      read -r cache _ <<< "{{ attic(host) }}"
       set -- --pull "$cache" --push "$cache"
     fi
     validity=()
@@ -227,7 +228,7 @@ attic-token host sub *flags:
 attic-login host="mina" token="" generate="false" use="false":
     #!/usr/bin/env bash
     set -euo pipefail
-    read -r cache endpoint <<< "$({{ just_executable() }} _attic {{ host }})"
+    read -r cache endpoint <<< "{{ attic(host) }}"
     token={{ quote(token) }}
     if [[ {{ generate }} == true ]]; then
       [[ -z $token ]] || { echo "a token or -g, not both" >&2; exit 1; }
@@ -246,7 +247,7 @@ attic-login host="mina" token="" generate="false" use="false":
 attic-push host="mina" *paths:
     #!/usr/bin/env bash
     set -euo pipefail
-    read -r cache _ <<< "$({{ just_executable() }} _attic {{ host }})"
+    read -r cache _ <<< "{{ attic(host) }}"
     paths=({{ paths }})
     if (( ${#paths[@]} == 0 )); then
       paths=("$(nix build --no-link --print-out-paths .#nixosConfigurations.{{ host }}.config.system.build.toplevel)")
@@ -258,43 +259,42 @@ attic-push host="mina" *paths:
 # SSH into a host over the VPN, or run a command there
 [group('host')]
 ssh host="mina" user="deploy" *cmd:
-    ssh -t {{ user }}@$({{ just_executable() }} _vpn {{ host }}) {{ cmd }}
+    ssh -t {{ user }}@{{ vpn(host) }} {{ cmd }}
 
 # Failed units on a host
 [group('host')]
 failed host="mina":
-    ssh deploy@$({{ just_executable() }} _vpn {{ host }}) systemctl --failed
+    ssh deploy@{{ vpn(host) }} systemctl --failed
 
 # Follow a unit's journal: `just logs mina caddy`
 [group('host')]
 logs host unit:
-    ssh -t deploy@$({{ just_executable() }} _vpn {{ host }}) journalctl -f -u {{ unit }}
+    ssh -t deploy@{{ vpn(host) }} journalctl -f -u {{ unit }}
 
 # Follow today's TGS job log in less: Ctrl+C stops following to scroll and search, F follows again, q quits
 [group('host')]
 tgs-log host="mina":
-    ssh -t deploy@$({{ just_executable() }} _vpn {{ host }}) 'sudo less -R +F /var/log/tgstation-server/tgs-$(date +%Y%m%d).log'
+    ssh -t deploy@{{ vpn(host) }} 'sudo less -R +F /var/log/tgstation-server/tgs-$(date +%Y%m%d).log'
 
 # --- Backup ---
 
 # Run the B2 backup now (dump first), waits until it ends
 [group('backup')]
 backup host="mina":
-    ssh deploy@$({{ just_executable() }} _vpn {{ host }}) sudo systemctl start restic-backups-b2
+    ssh deploy@{{ vpn(host) }} sudo systemctl start restic-backups-b2
 
 # List the host's snapshots in B2
 [group('backup')]
 snapshots host="mina":
-    ssh deploy@$({{ just_executable() }} _vpn {{ host }}) sudo restic-b2 snapshots
+    ssh deploy@{{ vpn(host) }} sudo restic-b2 snapshots
+
+# --- Helpers ---
 
 # Every host, from hosts/default.nix
-_hosts:
-    @nix eval --raw --file hosts --apply 'toString'
+hosts() := shell("nix eval --raw --file hosts --apply 'toString'")
 
 # A host's VPN address, from globals.nix
-_vpn host:
-    @nix eval --raw --file globals.nix --apply 'g: (g "{{ host }}").vpn.address'
+vpn(host) := shell('nix eval --raw --file globals.nix --apply "g: (g \"$1\").vpn.address"', host)
 
 # A host's attic cache and API endpoint (the push site), from globals.nix
-_attic host:
-    @nix eval --raw --file globals.nix --apply 'g: let a = (g "{{ host }}").attic; in "${a.cache} https://${a.push-domain}/"'
+attic(host) := shell('nix eval --raw --file globals.nix --apply "g: let a = (g \"$1\").attic; in \"\${a.cache} https://\${a.push-domain}/\""', host)
