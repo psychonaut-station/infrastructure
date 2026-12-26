@@ -110,7 +110,7 @@ in {
   systemd.services.attic-analyze = {
     description = "Update the query planner's statistics in attic's database";
     after = ["atticd.service"];
-    startAt = "daily";
+    startAt = globals.timers.attic-analyze;
     serviceConfig =
       import ../lib/hardening.nix {
         PrivateNetwork = true;

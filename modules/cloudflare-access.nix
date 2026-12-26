@@ -1,7 +1,7 @@
 # The keys Caddy checks Cloudflare Access's tokens with, for the sites that set
 # psychonaut.http.sites.<domain>.cloudflare-access.audience (caddy.nix). Caddy's unit reaches
 # localhost only, so it can't fetch them from Cloudflare itself. A unit of its own downloads them
-# every hour, and Caddy serves the copy to itself on localhost, where its jwtauth reads them.
+# periodically, and Caddy serves the copy to itself on localhost, where its jwtauth reads them.
 # Without a copy every request is refused.
 {
   config,
@@ -89,8 +89,8 @@ in {
     systemd.timers.${name} = {
       wantedBy = ["timers.target"];
       timerConfig = {
-        OnUnitActiveSec = "1h";
-        OnBootSec = "1h";
+        OnUnitActiveSec = globals.timers.cloudflare-access-certs;
+        OnBootSec = globals.timers.cloudflare-access-certs;
       };
     };
   };

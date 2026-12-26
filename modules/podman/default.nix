@@ -23,7 +23,7 @@ in {
   systemd.timers.podman-auto-update = {
     wantedBy = ["timers.target"];
     timerConfig = {
-      OnCalendar = ["" "*:0/5"]; # every 5 minutes
+      OnCalendar = ["" globals.timers.podman-auto-update];
       RandomizedDelaySec = 0;
     };
   };
@@ -31,7 +31,7 @@ in {
   # Removes unused images.
   virtualisation.podman.autoPrune = {
     enable = true;
-    dates = "weekly";
+    dates = globals.timers.podman-prune;
     flags = ["--all"];
   };
 

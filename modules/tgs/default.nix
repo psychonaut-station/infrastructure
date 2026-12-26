@@ -165,6 +165,8 @@ in {
     };
 
   systemd.services.tgstation-server = {
+    # A deploy that changes both restarts TGS while MariaDB is stopped, this starts it first
+    wants = ["mysql.service"];
     preStart = ''
       install -m 0600 ${config.services.tgstation-server.production-appsettings} ${runtime-appsettings}
       ${lib.concatStrings (lib.mapAttrsToList (placeholder: secret: ''

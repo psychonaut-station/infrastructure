@@ -29,7 +29,7 @@
   services.restic.backups.b2 = {
     environmentFile = config.age.secrets.b2-env.path;
     timerConfig = {
-      OnCalendar = "06:30";
+      OnCalendar = globals.timers.backup;
       Persistent = true;
     };
   };
