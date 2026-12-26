@@ -176,7 +176,7 @@ in {
         restartTriggers = [globals.secrets.game-logs-b2-reader-env];
         serviceConfig = import ../../../lib/hardening.nix {
           # Takes the socket from systemd, --addr is ignored
-          ExecStart = "${rclone} serve http archive: --read-only --dir-cache-time 5m";
+          ExecStart = "${rclone} serve http archive: --read-only --disable-zip --dir-cache-time 5m";
           EnvironmentFile = [reader-env];
           DynamicUser = true;
           CacheDirectory = "${name}-http";
